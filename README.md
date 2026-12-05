@@ -1,0 +1,13 @@
+# Porta
+
+Chat privado por link/QR entre aparelhos (iPad, desktop, celular) — sem número, sem cadastro.
+
+- **Página:** `index.html` (GitHub Pages)
+- **API:** `api/porta-api.mjs` — roda numa Neon Function, que baixa este arquivo ao iniciar. Fonte legível em `api/source.mjs`.
+- **Banco / tempo real / arquivos:** Neon (Postgres + Realtime + Object Storage), projeto `ponte-chat`.
+
+Cada sala é `#sala.chave` no fim do link. Quem tem o link (ou o QR) entra. Para cortar acesso, crie uma sala nova.
+
+Nenhum segredo fica neste repositório: as credenciais estão só nas variáveis da Function no Neon.
+
+> Atualizar a API: editar `api/source.mjs`, gerar `api/porta-api.mjs` com esbuild e dar push. A Function pega a versão nova quando reinicia.

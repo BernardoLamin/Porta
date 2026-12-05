@@ -1,0 +1,154 @@
+// Porta — API (Neon Function)
+import pg from 'pg';
+import { attachDatabasePool } from '@neon/functions';
+import { createRealtime, rawSql } from '@neon/realtime/server';
+import { AwsClient } from 'aws4fetch';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+
+const pool = new pg.Pool({ connectionString: process.env.PORTA_DB_URL || process.env.DATABASE_URL, max: 5 });
+attachDatabasePool(pool);
+
+const realtime = createRealtime({ secret: process.env.NEON_REALTIME_SECRET, db: 'neondb' });
+
+const S3 = process.env.S3_ENDPOINT, BUCKET = process.env.S3_BUCKET || 'ponte-media';
+const aws = new AwsClient({
+  accessKeyId: process.env.S3_KEY_ID,
+  secretAccessKey: process.env.S3_SECRET,
+  region: process.env.S3_REGION || 'us-east-1',
+  service: 's3',
+});
+
+const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://bernardolamin.github.io').split(',');
+const MAX_FILE = 100 * 1024 * 1024;
+
+const ROOM_RE = /^[a-z0-9-]{3,40}$/;
+const KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
+
+function cors(req) {
+  const o = req.headers.get('origin');
+  const h = { 'Vary': 'Origin' };
+  if (o && (ORIGINS.includes(o) || ORIGINS.includes('*'))) {
+    h['Access-Control-Allow-Origin'] = o;
+    h['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type, X-Room, X-Key, X-Name';
+    h['Access-Control-Max-Age'] = '86400';
+  }
+  return h;
+}
+const json = (req, body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } });
+
+const hash = (room, key) => createHash('sha256').update(room + ':' + key).digest('hex');
+const eq = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// Verifica a chave da sala. create=true cria a sala se ainda não existir (primeiro acesso define a chave).
+async function auth(room, key, create = false) {
+  if (!ROOM_RE.test(room || '') || !KEY_RE.test(key || '')) return false;
+  const h = hash(room, key);
+  if (create) await pool.query('INSERT INTO rooms (id, key_hash) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [room, h]);
+  const { rows } = await pool.query('SELECT key_hash FROM rooms WHERE id = $1', [room]);
+  return rows.length > 0 && eq(rows[0].key_hash, h);
+}
+
+const liveQuery = (room) =>
+  rawSql(`SELECT id, dev, sender, body, media, ts FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 300`, [room]);
+
+const objUrl = (obj) => `${S3}/${BUCKET}/${obj.split('/').map(encodeURIComponent).join('/')}`;
+async function presign(obj, method, seconds, headers = {}) {
+  const u = new URL(objUrl(obj));
+  u.searchParams.set('X-Amz-Expires', String(seconds));
+  const signed = await aws.sign(new Request(u, { method, headers }), { aws: { signQuery: true } });
+  return signed.url;
+}
+const cleanName = (n) => String(n || 'arquivo').normalize('NFKD').replace(/[^\w.\- ]+/g, '').trim().slice(0, 100) || 'arquivo';
+
+async function handle(req) {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+
+  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta' });
+
+  // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
+  if (req.method === 'GET' && path === '/f') {
+    const r = url.searchParams.get('r'), k = url.searchParams.get('k'), o = url.searchParams.get('o') || '';
+    if (!o.startsWith(r + '/') || o.includes('..') || !(await auth(r, k))) return new Response('não autorizado', { status: 403 });
+    const dl = url.searchParams.get('d') === '1';
+    let target = await presign(o, 'GET', 3600);
+    if (dl) {
+      const u = new URL(objUrl(o));
+      u.searchParams.set('X-Amz-Expires', '3600');
+      u.searchParams.set('response-content-disposition', `attachment; filename="${o.split('/').pop().replace(/"/g, '')}"`);
+      target = (await aws.sign(new Request(u, { method: 'GET' }), { aws: { signQuery: true } })).url;
+    }
+    return new Response(null, { status: 302, headers: { Location: target, 'Cache-Control': 'private, max-age=3000' } });
+  }
+
+  if (req.method !== 'POST') return json(req, { error: 'método' }, 405);
+
+  // Upload: corpo = bytes do arquivo; sala/chave/nome nos cabeçalhos
+  if (path === '/put') {
+    const room = req.headers.get('x-room'), key = req.headers.get('x-key');
+    if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
+    const len = Number(req.headers.get('content-length') || 0);
+    if (len > MAX_FILE) return json(req, { error: 'arquivo acima do limite' }, 413);
+    const type = (req.headers.get('content-type') || 'application/octet-stream').slice(0, 100);
+    const name = cleanName(decodeURIComponent(req.headers.get('x-name') || 'arquivo'));
+    const buf = Buffer.from(await req.arrayBuffer());
+    if (buf.length > MAX_FILE) return json(req, { error: 'arquivo acima do limite' }, 413);
+    const obj = `${room}/${randomUUID()}/${name}`;
+    const r = await aws.fetch(objUrl(obj), { method: 'PUT', body: buf, headers: { 'Content-Type': type } });
+    if (!r.ok) { console.error('s3 put', r.status, await r.text().catch(() => '')); return json(req, { error: 'falha no armazenamento' }, 502); }
+    return json(req, { obj, type, name, size: buf.length });
+  }
+
+  let b;
+  try { b = await req.json(); } catch { return json(req, { error: 'json' }, 400); }
+  const { room, key } = b || {};
+
+  if (path === '/join') {
+    if (!(await auth(room, key, true))) return json(req, { error: 'chave inválida para esta sala' }, 403);
+    return json(req, { sealed: await realtime.seal({ query: liveQuery(room) }), realtimeUrl: process.env.NEON_REALTIME_URL });
+  }
+
+  if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
+
+  if (path === '/send') {
+    const id = /^[0-9a-f-]{36}$/.test(b.id || '') ? b.id : randomUUID();
+    const body = String(b.body || '').slice(0, 8000);
+    let media = null;
+    if (b.media && typeof b.media === 'object') {
+      const o = String(b.media.obj || '');
+      if (!o.startsWith(room + '/') || o.includes('..')) return json(req, { error: 'mídia inválida' }, 400);
+      media = { obj: o, type: String(b.media.type || '').slice(0, 100), name: cleanName(b.media.name), size: Number(b.media.size) || 0 };
+    }
+    if (!body && !media) return json(req, { error: 'vazio' }, 400);
+    await pool.query(
+      'INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING',
+      [id, room, String(b.dev || '').slice(0, 40), String(b.sender || '').slice(0, 40), body, media, Date.now()]
+    );
+    return json(req, { ok: true, id });
+  }
+
+  if (path === '/del') {
+    const { rows } = await pool.query('DELETE FROM messages WHERE id = $1 AND room = $2 RETURNING media', [b.id, room]);
+    const m = rows[0]?.media;
+    if (m?.obj) await aws.fetch(objUrl(m.obj), { method: 'DELETE' }).catch(() => {});
+    return json(req, { ok: true });
+  }
+
+  if (path === '/clear') {
+    const { rows } = await pool.query('DELETE FROM messages WHERE room = $1 RETURNING media', [room]);
+    await Promise.all(rows.filter((r) => r.media?.obj).map((r) => aws.fetch(objUrl(r.media.obj), { method: 'DELETE' }).catch(() => {})));
+    return json(req, { ok: true, removed: rows.length });
+  }
+
+  return json(req, { error: 'rota' }, 404);
+}
+
+export default {
+  async fetch(req) {
+    try { return await handle(req); }
+    catch (e) { console.error(e); return json(req, { error: 'erro interno' }, 500); }
+  },
+};

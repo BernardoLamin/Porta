@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#3b3fd8">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Porta">
+<title>Porta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233b3fd8'/%3E%3Crect x='20' y='12' width='24' height='40' rx='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='33' r='3' fill='%23ff6b4a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Porta — chat privado por link/QR entre dois aparelhos.
+   Fundo índigo-noite / papel claro; bolha própria coral; Figtree. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f6,#12141c);--panel:light-dark(#ffffff,#1b1e2a);--ink:light-dark(#151826,#eceef6);--mute:light-dark(#5f667d,#9aa1b8);--line:light-dark(#d9dceb,#2a2e3f);--me:light-dark(#ff6b4a,#e85a3a);--them:light-dark(#ffffff,#232736);--acc:light-dark(#3b3fd8,#8f93ff)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none}
+.av svg{width:22px;height:22px}
+.tt{flex:1}
+.tt b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt small{color:var(--mute);font-size:13px;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa1b8;flex:none}.dot.live{background:#22b573}.dot.err{background:#e5484d}
+.ib{padding:0 11px;color:var(--acc);font-weight:600;font-size:14px}
+.ib:hover{background:var(--bg)}
+
+.feed{overflow-y:auto;padding:16px 12px 8px;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.day{align-self:center;font-size:13px;color:var(--mute);background:var(--panel);padding:3px 12px;border-radius:99px;margin:10px 0 6px;border:1px solid var(--line)}
+.m{max-width:min(80%,520px);padding:8px 11px 6px;border-radius:16px;background:var(--them);box-shadow:0 1px 0 var(--line);align-self:flex-start;position:relative;animation:pop .18s ease-out}
+.m.me{align-self:flex-end;background:var(--me);color:#fff;box-shadow:none}
+.m .who{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.m .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.m .tx a{color:inherit;text-decoration:underline}
+.m .ft{font-size:13px;opacity:.75;text-align:right;margin-top:2px;white-space:nowrap}
+.m img,.m video{display:block;max-width:100%;max-height:380px;border-radius:10px;margin:2px 0 4px;background:#0002;min-height:60px}
+.m audio{width:260px;max-width:100%;margin:4px 0}
+.file{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:#0000000f;text-decoration:none;color:inherit;margin:2px 0 4px}
+.m.me .file{background:#ffffff26}
+.file i{font-style:normal;width:38px;height:44px;border-radius:6px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.file span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file small{opacity:.8;font-size:13px}
+.dl{display:inline-block;font-size:13px;color:inherit;opacity:.85;margin-bottom:2px}
+.bar{height:4px;border-radius:2px;background:#ffffff55;margin:6px 0 2px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;width:0;transition:width .2s}
+.m .del{position:absolute;top:2px;right:4px;min-height:28px;padding:0 8px;font-size:13px;opacity:0;color:inherit;background:#0003;border-radius:8px}
+.m:hover .del,.m:focus-within .del{opacity:1}
+@media (hover:none){.m .del{opacity:.55}}
+.m.sending{opacity:.7}
+.m.fail{outline:2px solid #e5484d}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:380px;padding:24px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+
+.comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.comp textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:11px 16px;font-size:16px;max-height:140px;min-height:44px;line-height:1.35}
+.rnd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
+.att{color:var(--acc);border:1px solid var(--line)}
+.send{background:var(--me);color:#fff}
+.send:disabled{opacity:.45;cursor:default}
+.rnd svg{width:22px;height:22px}
+.drop{position:fixed;inset:0;background:color-mix(in srgb,var(--acc) 25%,transparent);border:3px dashed var(--acc);display:none;place-items:center;font-size:22px;font-weight:700;z-index:5}
+.drop.on{display:grid}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+
+.dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:10}
+.dlg.on{display:grid}
+.card{background:var(--panel);border-radius:18px;padding:22px;width:min(420px,100%);display:grid;gap:12px;max-height:92dvh;overflow:auto}
+.card h2{margin:0;font-size:22px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card input{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;width:100%}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pri{background:var(--acc);color:#fff;padding:0 18px;font-weight:600}
+.sec{padding:0 14px;color:var(--mute)}
+.danger{padding:0 14px;color:#e5484d}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);padding:0 12px;border-radius:99px;font-size:14px;min-height:36px}
+.qrbox{background:#fff;border-radius:14px;padding:10px;display:grid;place-items:center;aspect-ratio:1;width:min(270px,72vw);margin:0 auto}
+.qrbox svg{width:100%;height:100%}
+.lnk{font-size:13px;color:var(--mute);overflow-wrap:anywhere;text-align:center;background:var(--bg);border-radius:10px;padding:8px 10px;user-select:all}
+.warn{font-size:13px;color:var(--mute);border-left:3px solid var(--me);padding-left:10px}
+
+.hero{margin:auto;max-width:420px;padding:28px 20px;text-align:center;display:grid;gap:14px}
+.hero .door{width:88px;height:88px;margin:0 auto;border-radius:24px;background:var(--acc);display:grid;place-items:center;box-shadow:0 14px 30px -12px var(--acc)}
+.hero h1{margin:0;font-size:34px;line-height:1.05}
+.hero p{margin:0;color:var(--mute)}
+.hero .pri{min-height:52px;font-size:17px;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
+    <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span></small></div>
+    <button class="ib" id="btnQr" hidden>QR</button>
+    <button class="ib" id="btnMenu" hidden>Sala</button>
+    <button class="ib" id="btnMe">Eu</button>
+  </header>
+
+  <main class="feed" id="feed" aria-live="polite">
+    <section class="hero" id="hero">
+      <div class="door"><svg width="44" height="44" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
+      <h1>Porta</h1>
+      <p>Uma conversa privada entre seus aparelhos — ou com alguém — só pelo link. Sem número, sem cadastro. Texto, fotos, vídeos e arquivos de até 100 MB.</p>
+      <button class="pri" id="btnNew">Criar nova sala</button>
+      <p style="font-size:14px">Já tem uma? Escaneie o QR ou abra o link que recebeu.</p>
+    </section>
+  </main>
+
+  <footer class="comp" id="comp" hidden>
+    <button class="rnd att" id="btnAtt" title="Anexar foto, vídeo ou arquivo" aria-label="Anexar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3"/></svg>
+    </button>
+    <input type="file" id="file" multiple hidden>
+    <textarea id="txt" rows="1" placeholder="Mensagem" aria-label="Mensagem" enterkeyhint="send"></textarea>
+    <button class="rnd send" id="btnSend" aria-label="Enviar" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5a1 1 0 000-1.8L3.4 3.6a1 1 0 00-1.4 1.1L4 11l9 1-9 1-2 6.3a1 1 0 001.4 1.1z"/></svg>
+    </button>
+  </footer>
+</div>
+
+<div class="dlg" id="dlgMe" role="dialog" aria-modal="true" aria-labelledby="hMe">
+  <form class="card" id="fMe">
+    <h2 id="hMe">Quem é você neste aparelho?</h2>
+    <p>Aparece nas suas mensagens. Fica salvo só neste aparelho.</p>
+    <input id="inMe" maxlength="30" placeholder="ex.: Bernardo · iPad" autocomplete="off">
+    <div class="chips" id="chipsMe"></div>
+    <div class="row"><button type="button" class="sec" data-close="dlgMe">Cancelar</button><button class="pri">Salvar</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgQr" role="dialog" aria-modal="true" aria-labelledby="hQr">
+  <div class="card">
+    <h2 id="hQr">Abrir em outro aparelho</h2>
+    <p>Aponte a câmera do celular ou iPad. Abre direto nesta conversa.</p>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="lnk" id="qrLink"></div>
+    <p class="warn">Quem tiver este QR ou link entra na sala. Para cortar o acesso, use Sala → Nova sala.</p>
+    <div class="row"><button type="button" class="sec" data-close="dlgQr">Fechar</button><button type="button" class="pri" id="btnCopy">Copiar link</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlgMenu" role="dialog" aria-modal="true" aria-labelledby="hMenu">
+  <div class="card">
+    <h2 id="hMenu">Sala</h2>
+    <p id="menuInfo"></p>
+    <div class="row" style="justify-content:stretch;flex-direction:column">
+      <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
+      <button type="button" class="sec" id="btnNew2">Nova sala (link novo)</button>
+      <button type="button" class="danger" id="btnClear">Apagar todas as mensagens e arquivos</button>
+      <button type="button" class="sec" data-close="dlgMenu">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="drop" id="drop">Solte para enviar</div>
+<div class="toast" id="toast"></div>
+
+<script src="qrcode.js"></script>
+<script type="module">
+import { createRealtimeClient } from './realtime-client.js';
+
+const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
+const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
+const MAX = 100 * 1024 * 1024;
+
+const $ = id => document.getElementById(id);
+const feed = $('feed'), txt = $('txt'), btnSend = $('btnSend');
+const LS = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const devId = LS.get('porta.dev') || (() => { const v = 'd' + uuid().slice(0, 8); LS.set('porta.dev', v); return v })();
+let me = LS.get('porta.me') || '';
+let room = '', key = '', msgs = [], pending = new Map(), client = null, sub = null, renewTimer = null, unread = 0, firstLoad = true, seen = new Set();
+
+const guessDev = () => { const u = navigator.userAgent; if (/iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1) return 'iPad'; if (/iPhone/.test(u)) return 'iPhone'; if (/Android/.test(u)) return 'Celular'; return 'Desktop' };
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800) }
+function status(s, cls=''){ $('status').textContent = s; $('dot').className = 'dot ' + cls }
+const open = id => { $(id).classList.add('on'); const i = $(id).querySelector('input'); if (i) setTimeout(() => i.focus(), 50) };
+const close = id => $(id).classList.remove('on');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => close(b.dataset.close));
+document.querySelectorAll('.dlg').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.classList.remove('on') }));
+
+/* ---------- link da sala: #sala.chave ---------- */
+const rand = (n) => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => a[x % a.length]).join('') };
+function parseHash(){ const m = location.hash.slice(1).match(/^([a-z0-9-]{3,40})\.([A-Za-z0-9_-]{16,64})$/); return m ? { r: m[1], k: m[2] } : null }
+const link = () => location.origin + location.pathname + '#' + room + '.' + key;
+
+async function api(path, body){
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, key, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || ('HTTP ' + r.status)), { status: r.status });
+  return j;
+}
+
+/* ---------- render ---------- */
+const fmtT = ts => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fmtD = ts => { const d = new Date(ts), n = new Date(); const k = x => x.toDateString(); if (k(d) === k(n)) return 'Hoje'; const y = new Date(n); y.setDate(n.getDate() - 1); if (k(d) === k(y)) return 'Ontem'; return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }) };
+const fmtS = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const fileUrl = (obj, dl) => `${API}f?r=${encodeURIComponent(room)}&k=${encodeURIComponent(key)}&o=${encodeURIComponent(obj)}${dl ? '&d=1' : ''}`;
+function mediaHtml(md){
+  if (!md || typeof md.obj !== 'string') return '';
+  const u = esc(fileUrl(md.obj)), d = esc(fileUrl(md.obj, true)), ty = String(md.type || '');
+  if (ty.startsWith('image/')) return `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(md.name)}" loading="lazy"></a><a class="dl" href="${d}">baixar · ${fmtS(md.size || 0)}</a>`;
+  if (ty.startsWith('video/')) return `<video src="${u}" controls playsinline preload="metadata"></video><a class="dl" href="${d}">baixar · ${fmtS(md.size || 0)}</a>`;
+  if (ty.startsWith('audio/')) return `<audio src="${u}" controls preload="metadata"></audio>`;
+  const ext = (String(md.name || '').split('.').pop() || 'ARQ').slice(0, 4).toUpperCase();
+  return `<a class="file" href="${d}"><i>${esc(ext)}</i><div><span>${esc(md.name || 'arquivo')}</span><small>${fmtS(md.size || 0)} · baixar</small></div></a>`;
+}
+function render(force){
+  const all = [...msgs, ...[...pending.values()].filter(p => !msgs.some(m => m.id === p.id))].sort((a, b) => a.ts - b.ts);
+  if (!all.length){ feed.innerHTML = `<div class="empty"><b>Sala pronta</b>Toque em <b style="display:inline;font-size:inherit">QR</b> para abrir no outro aparelho e mande a primeira mensagem — ou arraste um arquivo aqui.</div>`; return }
+  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140;
+  let last = '', prevDev = '';
+  feed.innerHTML = all.map(m => {
+    let h = ''; const d = fmtD(m.ts); if (d !== last){ h += `<div class="day">${d}</div>`; last = d; prevDev = '' }
+    const mine = m.dev === devId, showWho = !mine && m.dev !== prevDev; prevDev = m.dev;
+    h += `<div class="m${mine ? ' me' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
+      (showWho ? `<div class="who">${esc(m.sender || 'Anônimo')}</div>` : '') +
+      (m._up ? `<div class="tx">📎 ${esc(m._up.name)}</div><div class="bar"><i style="width:${m._up.pct}%"></i></div>` : mediaHtml(m.media)) +
+      (m.body ? `<div class="tx">${linkify(m.body)}</div>` : '') +
+      `<div class="ft">${mine && m.sender ? esc(m.sender) + ' · ' : ''}${m._f ? 'falhou — toque para tentar de novo' : m._p ? (m._up ? m._up.pct + '%' : 'enviando') : fmtT(m.ts)}</div>` +
+      (mine && !m._p ? `<button class="del" data-del="${esc(m.id)}" aria-label="Apagar mensagem">apagar</button>` : '') + `</div>`;
+    return h }).join('');
+  if (atBottom || force) requestAnimationFrame(() => feed.scrollTop = feed.scrollHeight);
+}
+feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 500) feed.scrollTop = feed.scrollHeight }, true);
+feed.addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]');
+  if (b){ if (b.dataset.armed){ b.textContent = '…'; try { await api('del', { id: b.dataset.del }) } catch { toast('Não deu pra apagar') } } else { b.dataset.armed = 1; b.textContent = 'confirmar?'; setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.textContent = 'apagar' } }, 3000) } return }
+  const f = e.target.closest('.m.fail'); if (f){ const p = pending.get(f.dataset.id); if (p && p._retry){ p._f = false; render(); p._retry() } }
+});
+
+/* ---------- tempo real ---------- */
+function onRows(rows){
+  const next = (rows || []).map(r => ({ id: r.id, dev: r.dev, sender: r.sender, body: r.body, media: typeof r.media === 'string' ? JSON.parse(r.media) : r.media, ts: Number(r.ts) }));
+  for (const m of next){
+    pending.delete(m.id);
+    if (!seen.has(m.id)){ seen.add(m.id); if (!firstLoad && m.dev !== devId) notify(m) }
+  }
+  firstLoad = false; msgs = next; render();
+}
+async function connect(){
+  status('conectando…');
+  try {
+    const j = await api('join');
+    if (!client) client = createRealtimeClient({ url: RT_URL });
+    if (sub){ try { sub.unsubscribe() } catch {} }
+    sub = client.subscribe(j.sealed);
+    sub.onChange(s => {
+      if (s.data) onRows(s.data);
+      if (s.status === 'live') status(me ? 'ao vivo · ' + me : 'ao vivo', 'live');
+      else if (s.status === 'connecting') status('conectando…');
+      else if (s.status === 'stale') status('reconectando…');
+      else if (s.status === 'error'){ status('conexão caiu — tentando de novo', 'err'); setTimeout(connect, 3000) }
+    });
+    scheduleRenew(j.sealed.expiresAt);
+  } catch (e) {
+    if (e.status === 403){ status('link inválido', 'err'); feed.innerHTML = `<div class="empty"><b>Link inválido</b>A chave desta sala não confere. Peça o QR de novo para quem criou a sala.</div>`; return }
+    status('sem conexão — tentando de novo', 'err'); setTimeout(connect, 4000);
+  }
+}
+function scheduleRenew(exp){
+  clearTimeout(renewTimer);
+  renewTimer = setTimeout(async () => {
+    try { const j = await api('join'); await sub.renew(j.sealed); scheduleRenew(j.sealed.expiresAt) }
+    catch { renewTimer = setTimeout(() => scheduleRenew(Date.now() + 11000), 1000) }
+  }, Math.max(1000, exp - Date.now() - 10000));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ unread = 0; document.title = 'Porta'; if (sub && sub.getState && sub.getState().status === 'error') connect() } });
+
+/* ---------- avisos ---------- */
+function notify(m){
+  if (!document.hidden) return;
+  unread++; document.title = `(${unread}) Porta`;
+  try { navigator.vibrate && navigator.vibrate(80) } catch {}
+  if ('Notification' in window && Notification.permission === 'granted'){
+    try { new Notification(m.sender || 'Porta', { body: m.body || (m.media ? '📎 ' + m.media.name : ''), tag: 'porta' }) } catch {}
+  }
+}
+$('btnNotif').onclick = async () => {
+  if (!('Notification' in window)) return toast('Este navegador não tem avisos. No iPhone/iPad, adicione à Tela de Início primeiro.');
+  const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos ativados (com a página aberta em segundo plano)' : 'Avisos não permitidos');
+};
+
+/* ---------- envio ---------- */
+async function sendMsg(data, existingId){
+  const id = existingId || uuid();
+  const p = pending.get(id) || { id, dev: devId, sender: me || guessDev(), ts: Date.now(), ...data, _p: true };
+  Object.assign(p, data, { _p: true, _f: false, _up: null });
+  p._retry = () => sendMsg(data, id);
+  pending.set(id, p); render(true);
+  try { await api('send', { id, dev: devId, sender: me || guessDev(), body: data.body || '', media: data.media || null }) }
+  catch (e) { p._f = true; render(); toast(e.message === 'não autorizado' ? 'Link inválido' : 'Falha ao enviar — toque na mensagem para tentar de novo') }
+}
+function sendText(){
+  const t = txt.value.trim(); if (!t || !room) return;
+  txt.value = ''; grow(); sendMsg({ body: t.slice(0, 8000) });
+}
+function upload(f, onPct){
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', API + 'put');
+    x.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
+    x.setRequestHeader('X-Room', room); x.setRequestHeader('X-Key', key); x.setRequestHeader('X-Name', encodeURIComponent(f.name || 'arquivo'));
+    x.upload.onprogress = e => e.lengthComputable && onPct(Math.round(e.loaded / e.total * 100));
+    x.onload = () => { try { const j = JSON.parse(x.responseText); x.status < 300 ? res(j) : rej(new Error(j.error || 'HTTP ' + x.status)) } catch { rej(new Error('HTTP ' + x.status)) } };
+    x.onerror = () => rej(new Error('rede'));
+    x.send(f);
+  });
+}
+async function sendFiles(files){
+  if (!room) return;
+  const cap = files.length === 1 ? txt.value.trim() : '';
+  if (cap){ txt.value = ''; grow() }
+  for (const f of files){
+    if (f.size > MAX){ toast(`${f.name}: limite de 100 MB por arquivo`); continue }
+    const id = uuid();
+    const p = { id, dev: devId, sender: me || guessDev(), ts: Date.now(), body: cap, _p: true, _up: { name: f.name, pct: 0 } };
+    pending.set(id, p); render(true);
+    const go = async () => {
+      p._f = false; p._up = { name: f.name, pct: 0 }; render();
+      try {
+        const up = await upload(f, pct => { p._up.pct = pct; const bar = feed.querySelector(`[data-id="${id}"] .bar i`); if (bar) bar.style.width = pct + '%'; const ft = feed.querySelector(`[data-id="${id}"] .ft`); if (ft) ft.textContent = pct + '%' });
+        await sendMsg({ body: cap, media: { obj: up.obj, type: up.type || f.type, name: up.name || f.name, size: up.size || f.size } }, id);
+      } catch (e) { p._f = true; p._retry = go; render(); toast(`Falha ao enviar ${f.name}`) }
+    };
+    p._retry = go; go();
+  }
+}
+function grow(){ txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; btnSend.disabled = !txt.value.trim() }
+txt.addEventListener('input', grow);
+txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches){ e.preventDefault(); sendText() } });
+btnSend.onclick = sendText;
+$('btnAtt').onclick = () => $('file').click();
+$('file').onchange = () => { const fs = [...$('file').files]; $('file').value = ''; if (fs.length) sendFiles(fs) };
+txt.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length){ e.preventDefault(); sendFiles(fs) } });
+let dragN = 0;
+addEventListener('dragenter', e => { if (room && [...(e.dataTransfer?.types || [])].includes('Files')){ dragN++; $('drop').classList.add('on') } });
+addEventListener('dragleave', () => { if (--dragN <= 0){ dragN = 0; $('drop').classList.remove('on') } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').classList.remove('on'); const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) sendFiles(fs) });
+
+/* ---------- diálogos ---------- */
+$('btnMe').onclick = () => { $('inMe').value = me; const g = guessDev(); $('chipsMe').innerHTML = ['Bernardo · ' + g, g, 'Celular', 'Desktop'].filter((v, i, a) => a.indexOf(v) === i).map(v => `<button type="button">${esc(v)}</button>`).join(''); open('dlgMe') };
+$('chipsMe').onclick = e => { const b = e.target.closest('button'); if (b) $('inMe').value = b.textContent };
+$('fMe').onsubmit = e => { e.preventDefault(); me = $('inMe').value.trim().slice(0, 30); LS.set('porta.me', me); close('dlgMe'); if ($('dot').classList.contains('live')) status('ao vivo · ' + me, 'live') };
+$('btnQr').onclick = () => {
+  const url = link(); $('qrLink').textContent = url;
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qrBox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) } catch { $('qrBox').textContent = 'QR indisponível — use o link' }
+  open('dlgQr');
+};
+$('btnCopy').onclick = async () => { try { await navigator.clipboard.writeText(link()); toast('Link copiado') } catch { toast('Selecione o link acima e copie') } };
+$('btnMenu').onclick = () => { $('menuInfo').textContent = `Sala ${room} · ${msgs.length} mensagens. Arquivos até 100 MB.`; open('dlgMenu') };
+const newRoom = () => { location.hash = 'p-' + rand(6).toLowerCase() + '.' + rand(24) };
+$('btnNew').onclick = newRoom;
+$('btnNew2').onclick = () => { close('dlgMenu'); newRoom() };
+$('btnClear').onclick = async () => {
+  const b = $('btnClear');
+  if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Toque de novo para apagar TUDO'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Apagar todas as mensagens e arquivos' }, 4000); return }
+  delete b.dataset.armed; b.textContent = 'Apagar todas as mensagens e arquivos'; close('dlgMenu');
+  try { const j = await api('clear'); toast(`${j.removed} mensagens apagadas`) } catch { toast('Não deu pra apagar') }
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dlg.on').forEach(d => d.classList.remove('on')) });
+
+/* ---------- entrar ---------- */
+function enter(){
+  const h = parseHash();
+  if (!h){
+    const saved = LS.get('porta.last');
+    if (saved && /^[a-z0-9-]{3,40}\.[A-Za-z0-9_-]{16,64}$/.test(saved)){ location.replace('#' + saved); return }
+    return;
+  }
+  if (h.r === room && h.k === key) return;
+  room = h.r; key = h.k; msgs = []; pending.clear(); seen = new Set(); firstLoad = true;
+  LS.set('porta.last', room + '.' + key);
+  $('title').textContent = 'Sala ' + room.replace(/^p-/, '');
+  ['btnQr', 'btnMenu', 'comp'].forEach(id => $(id).hidden = false);
+  feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
+  connect();
+  if (!me) setTimeout(() => $('btnMe').click(), 300);
+}
+addEventListener('hashchange', enter);
+enter();
+</script>
+</body>
+</html>
