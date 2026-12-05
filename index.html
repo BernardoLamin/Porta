@@ -56,6 +56,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .m:hover .del,.m:focus-within .del{opacity:1}
 @media (hover:none){.m .del{opacity:.55}}
 .m.sending{opacity:.7}
+.m.tb{max-width:min(96%,860px)}
+.tw{overflow-x:auto;margin:2px 0 4px;border-radius:8px;background:light-dark(#f6f7fb,#1a1d28);color:var(--ink)}
+.tw table{border-collapse:collapse;font-size:14px;min-width:100%}
+.tw td,.tw th{border:1px solid var(--line);padding:5px 9px;white-space:nowrap;text-align:left;vertical-align:top}
+.tw th{background:light-dark(#e6e8f3,#262a3a);font-weight:600}
+.tw td.n{text-align:right;font-variant-numeric:tabular-nums}
+.cp{position:absolute;top:2px;right:66px;min-height:28px;padding:0 8px;font-size:13px;opacity:0;color:inherit;background:#0003;border-radius:8px}
+.m:not(.me) .cp{right:4px}
+.m:hover .cp,.m:focus-within .cp{opacity:1}
+@media (hover:none){.m .cp{opacity:.55}}
 .m.fail{outline:2px solid #e5484d}
 .empty{margin:auto;text-align:center;color:var(--mute);max-width:380px;padding:24px}
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
@@ -156,6 +166,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <p id="menuInfo"></p>
     <div class="row" style="justify-content:stretch;flex-direction:column">
       <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
+      <button type="button" class="sec" id="btnCopyAll">Copiar conversa inteira (como tabela)</button>
       <button type="button" class="sec" id="btnNew2">Nova sala (link novo)</button>
       <button type="button" class="danger" id="btnClear">Apagar todas as mensagens e arquivos</button>
       <button type="button" class="sec" data-close="dlgMenu">Fechar</button>
@@ -209,6 +220,34 @@ const fmtD = ts => { const d = new Date(ts), n = new Date(); const k = x => x.to
 const fmtS = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 const fileUrl = (obj, dl) => `${API}f?r=${encodeURIComponent(room)}&k=${encodeURIComponent(key)}&o=${encodeURIComponent(obj)}${dl ? '&d=1' : ''}`;
+/* ---------- tabelas ---------- */
+const isTable = t => typeof t === 'string' && t.includes('\t') && t.trim().split('\n').length >= 1 && /\t/.test(t.trim().split('\n')[0]);
+const rowsOf = t => t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+const numRe = /^-?[R$€%\s]*[\d.,]+\s*%?$/;
+function tableHtml(t, forClipboard){
+  const rows = rowsOf(t), w = Math.max(...rows.map(r => r.length));
+  const cell = (c, tag) => `<${tag}${!forClipboard && tag === 'td' && numRe.test(c.trim()) && c.trim() ? ' class="n"' : ''}>${esc(c)}</${tag}>`;
+  const body = rows.map((r, i) => '<tr>' + Array.from({ length: w }, (_, j) => cell(r[j] ?? '', i === 0 && rows.length > 1 ? 'th' : 'td')).join('') + '</tr>').join('');
+  return forClipboard ? `<table border="1" style="border-collapse:collapse">${body}</table>` : `<div class="tw"><table>${body}</table></div>`;
+}
+function htmlTableToTsv(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html'), tb = doc.querySelector('table');
+  if (!tb) return null;
+  return [...tb.rows].map(r => [...r.cells].map(c => c.innerText.replace(/[\t\n\r]+/g, ' ').trim()).join('\t')).join('\n');
+}
+async function copyRich(plain, html){
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write){
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plain], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]);
+    } else await navigator.clipboard.writeText(plain);
+    toast('Copiado'); return true;
+  } catch {
+    const ta = document.createElement('textarea'); ta.value = plain; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy') } catch {} ta.remove(); toast(ok ? 'Copiado (texto)' : 'Não deu pra copiar'); return ok;
+  }
+}
+const msgHtml = b => isTable(b) ? tableHtml(b, true) : `<div>${esc(b).replace(/\n/g, '<br>')}</div>`;
+
 function mediaHtml(md){
   if (!md || typeof md.obj !== 'string') return '';
   const u = esc(fileUrl(md.obj)), d = esc(fileUrl(md.obj, true)), ty = String(md.type || '');
@@ -226,10 +265,12 @@ function render(force){
   feed.innerHTML = all.map(m => {
     let h = ''; const d = fmtD(m.ts); if (d !== last){ h += `<div class="day">${d}</div>`; last = d; prevDev = '' }
     const mine = m.dev === devId, showWho = !mine && m.dev !== prevDev; prevDev = m.dev;
-    h += `<div class="m${mine ? ' me' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
+    const tb = isTable(m.body);
+    h += `<div class="m${mine ? ' me' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
       (showWho ? `<div class="who">${esc(m.sender || 'Anônimo')}</div>` : '') +
       (m._up ? `<div class="tx">📎 ${esc(m._up.name)}</div><div class="bar"><i style="width:${m._up.pct}%"></i></div>` : mediaHtml(m.media)) +
-      (m.body ? `<div class="tx">${linkify(m.body)}</div>` : '') +
+      (m.body ? (tb ? tableHtml(m.body) : `<div class="tx">${linkify(m.body)}</div>`) : '') +
+      (m.body && !m._p ? `<button class="cp" data-cp="${esc(m.id)}" aria-label="Copiar mensagem">copiar</button>` : '') +
       `<div class="ft">${mine && m.sender ? esc(m.sender) + ' · ' : ''}${m._f ? 'falhou — toque para tentar de novo' : m._p ? (m._up ? m._up.pct + '%' : 'enviando') : fmtT(m.ts)}</div>` +
       (mine && !m._p ? `<button class="del" data-del="${esc(m.id)}" aria-label="Apagar mensagem">apagar</button>` : '') + `</div>`;
     return h }).join('');
@@ -237,6 +278,8 @@ function render(force){
 }
 feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 500) feed.scrollTop = feed.scrollHeight }, true);
 feed.addEventListener('click', async e => {
+  const c = e.target.closest('[data-cp]');
+  if (c){ const m = msgs.find(x => x.id === c.dataset.cp); if (m) copyRich(m.body, msgHtml(m.body)); return }
   const b = e.target.closest('[data-del]');
   if (b){ if (b.dataset.armed){ b.textContent = '…'; try { await api('del', { id: b.dataset.del }) } catch { toast('Não deu pra apagar') } } else { b.dataset.armed = 1; b.textContent = 'confirmar?'; setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.textContent = 'apagar' } }, 3000) } return }
   const f = e.target.closest('.m.fail'); if (f){ const p = pending.get(f.dataset.id); if (p && p._retry){ p._f = false; render(); p._retry() } }
@@ -345,7 +388,22 @@ txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !
 btnSend.onclick = sendText;
 $('btnAtt').onclick = () => $('file').click();
 $('file').onchange = () => { const fs = [...$('file').files]; $('file').value = ''; if (fs.length) sendFiles(fs) };
-txt.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length){ e.preventDefault(); sendFiles(fs) } });
+txt.addEventListener('paste', e => {
+  const cd = e.clipboardData; if (!cd) return;
+  const plain = cd.getData('text/plain') || '', html = cd.getData('text/html') || '';
+  const fs = [...(cd.files || [])];
+  if (fs.length && !plain && !html){ e.preventDefault(); sendFiles(fs); return }
+  let tsv = null;
+  if (/<table[\s>]/i.test(html)) tsv = htmlTableToTsv(html);
+  if (!tsv && plain.includes('\t')) tsv = plain.replace(/\r/g, '');
+  if (tsv){
+    e.preventDefault();
+    const a = txt.selectionStart, b = txt.selectionEnd;
+    txt.value = txt.value.slice(0, a) + tsv + txt.value.slice(b);
+    txt.selectionStart = txt.selectionEnd = a + tsv.length; grow();
+    toast(`Tabela colada (${tsv.split('\n').length} linhas) — envie para ver formatada`);
+  }
+});
 let dragN = 0;
 addEventListener('dragenter', e => { if (room && [...(e.dataTransfer?.types || [])].includes('Files')){ dragN++; $('drop').classList.add('on') } });
 addEventListener('dragleave', () => { if (--dragN <= 0){ dragN = 0; $('drop').classList.remove('on') } });
@@ -363,6 +421,14 @@ $('btnQr').onclick = () => {
 };
 $('btnCopy').onclick = async () => { try { await navigator.clipboard.writeText(link()); toast('Link copiado') } catch { toast('Selecione o link acima e copie') } };
 $('btnMenu').onclick = () => { $('menuInfo').textContent = `Sala ${room} · ${msgs.length} mensagens. Arquivos até 100 MB.`; open('dlgMenu') };
+$('btnCopyAll').onclick = () => {
+  const list = [...msgs].sort((a, b) => a.ts - b.ts);
+  if (!list.length) return toast('Nada para copiar');
+  const fmt = ts => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const rows = [['Data/hora', 'De', 'Mensagem', 'Arquivo']].concat(list.map(m => [fmt(m.ts), m.sender || '', (m.body || '').replace(/[\t\n\r]+/g, ' '), m.media ? m.media.name : '']));
+  const plain = rows.map(r => r.join('\t')).join('\n');
+  copyRich(plain, tableHtml(plain, true)); close('dlgMenu');
+};
 const newRoom = () => { location.hash = 'p-' + rand(6).toLowerCase() + '.' + rand(24) };
 $('btnNew').onclick = newRoom;
 $('btnNew2').onclick = () => { close('dlgMenu'); newRoom() };
