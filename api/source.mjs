@@ -53,6 +53,9 @@ async function auth(room, key, create = false) {
 const liveQuery = (room) =>
   rawSql(`SELECT id, dev, sender, body, media, ts FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 300`, [room]);
 
+const presenceQuery = (room) =>
+  rawSql(`SELECT dev, name, seen FROM presence WHERE room = $1`, [room]);
+
 const objUrl = (obj) => `${S3}/${BUCKET}/${obj.split('/').map(encodeURIComponent).join('/')}`;
 async function presign(obj, method, seconds, headers = {}) {
   const u = new URL(objUrl(obj));
@@ -108,10 +111,24 @@ async function handle(req) {
 
   if (path === '/join') {
     if (!(await auth(room, key, true))) return json(req, { error: 'chave inválida para esta sala' }, 403);
-    return json(req, { sealed: await realtime.seal({ query: liveQuery(room) }), realtimeUrl: process.env.NEON_REALTIME_URL });
+    const [sealed, presence] = await Promise.all([realtime.seal({ query: liveQuery(room) }), realtime.seal({ query: presenceQuery(room) })]);
+    return json(req, { sealed, presence, realtimeUrl: process.env.NEON_REALTIME_URL });
   }
 
   if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
+
+  // Presença: quem está com a sala aberta
+  if (path === '/ping') {
+    const dev = String(b.dev || '').slice(0, 40);
+    if (!dev) return json(req, { error: 'dev' }, 400);
+    if (b.away) await pool.query('DELETE FROM presence WHERE room = $1 AND dev = $2', [room, dev]);
+    else await pool.query(
+      `INSERT INTO presence (room, dev, name, seen) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (room, dev) DO UPDATE SET name = EXCLUDED.name, seen = EXCLUDED.seen`,
+      [room, dev, String(b.name || '').slice(0, 40), Date.now()]);
+    await pool.query('DELETE FROM presence WHERE room = $1 AND seen < $2', [room, Date.now() - 6 * 3600e3]);
+    return json(req, { ok: true, now: Date.now() });
+  }
 
   if (path === '/send') {
     const id = /^[0-9a-f-]{36}$/.test(b.id || '') ? b.id : randomUUID();

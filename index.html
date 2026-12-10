@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.app{display:grid;grid-template-rows:auto 1fr auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -105,13 +105,27 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .hero h1{margin:0;font-size:34px;line-height:1.05}
 .hero p{margin:0;color:var(--mute)}
 .hero .pri{min-height:52px;font-size:17px;border-radius:14px}
+.tt{cursor:pointer}
+.on-av{display:flex;margin-left:2px}
+.on-av i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#22b573;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;margin-left:-4px;border:2px solid var(--panel)}
+.ct{display:grid;gap:6px}
+.ct-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;width:100%}
+.ct-i.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.ct-i .ic{width:38px;height:38px;border-radius:12px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.ct-i .tx2{flex:1}.ct-i b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ct-i small{color:var(--mute);font-size:13px}
+.ct-i .x{min-height:36px;padding:0 10px;color:var(--mute);font-size:13px;border-radius:10px}
+.ct-i .x:hover{background:var(--panel)}
+.join{display:flex;gap:8px}.join input{flex:1}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 12px;margin:0 10px 6px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,var(--panel));font-size:14px}
+.chip b{flex:1}.chip button{min-height:32px;padding:0 10px;color:var(--acc);font-weight:600;font-size:13px}
+.hero .ct{text-align:left}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
-    <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span></small></div>
+    <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
     <button class="ib" id="btnMe">Eu</button>
@@ -122,14 +136,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <div class="door"><svg width="44" height="44" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
       <h1>Porta</h1>
       <p>Uma conversa privada entre seus aparelhos — ou com alguém — só pelo link. Sem número, sem cadastro. Texto, fotos, vídeos e arquivos de até 100 MB.</p>
+      <div class="ct" id="heroContacts"></div>
       <button class="pri" id="btnNew">Criar nova sala</button>
-      <p style="font-size:14px">Já tem uma? Escaneie o QR ou abra o link que recebeu.</p>
+      <form class="join" id="fJoin0"><input id="inJoin0" placeholder="Colar link da sala" autocomplete="off"><button class="sec" style="border:1px solid var(--line)">Entrar</button></form>
+      <p style="font-size:14px">Ou escaneie o QR que aparece no outro aparelho.</p>
     </section>
   </main>
 
+  <div class="chip" id="chip" hidden><b id="chipTx"></b><button type="button" id="chipBtn"></button></div>
   <footer class="comp" id="comp" hidden>
     <button class="rnd att" id="btnAtt" title="Anexar foto, vídeo ou arquivo" aria-label="Anexar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3"/></svg>
+    </button>
+    <button class="rnd att" id="btnPaste" title="Colar foto, print ou texto copiado" aria-label="Colar da área de transferência">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
     </button>
     <input type="file" id="file" multiple hidden>
     <textarea id="txt" rows="1" placeholder="Mensagem" aria-label="Mensagem" enterkeyhint="send"></textarea>
@@ -160,12 +180,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
 </div>
 
+<div class="dlg" id="dlgCt" role="dialog" aria-modal="true" aria-labelledby="hCt">
+  <div class="card">
+    <h2 id="hCt">Conversas salvas</h2>
+    <p>Ficam guardadas neste aparelho. Toque para abrir; renomeie para saber quem é quem.</p>
+    <div class="ct" id="ctList"></div>
+    <form class="join" id="fJoin"><input id="inJoin" placeholder="Colar link de outra sala" autocomplete="off"><button class="pri">Entrar</button></form>
+    <p class="warn">No iPhone/iPad: abra a conversa no Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. O ícone já abre direto nesta sala.</p>
+    <div class="row"><button type="button" class="sec" id="btnNew3">Nova sala</button><button type="button" class="pri" data-close="dlgCt">Fechar</button></div>
+  </div>
+</div>
+
 <div class="dlg" id="dlgMenu" role="dialog" aria-modal="true" aria-labelledby="hMenu">
   <div class="card">
     <h2 id="hMenu">Sala</h2>
     <p id="menuInfo"></p>
     <div class="row" style="justify-content:stretch;flex-direction:column">
       <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
+      <button type="button" class="sec" id="btnRename">Renomear este contato</button>
       <button type="button" class="sec" id="btnCopyAll">Copiar conversa inteira (como tabela)</button>
       <button type="button" class="sec" id="btnNew2">Nova sala (link novo)</button>
       <button type="button" class="danger" id="btnClear">Apagar todas as mensagens e arquivos</button>
@@ -192,6 +224,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 const devId = LS.get('porta.dev') || (() => { const v = 'd' + uuid().slice(0, 8); LS.set('porta.dev', v); return v })();
 let me = LS.get('porta.me') || '';
+let presSub = null, peers = [], clockSkew = 0, pingTimer = null;
 let room = '', key = '', msgs = [], pending = new Map(), client = null, sub = null, renewTimer = null, unread = 0, firstLoad = true, seen = new Set();
 
 const guessDev = () => { const u = navigator.userAgent; if (/iPad|Macintosh/.test(u) && navigator.maxTouchPoints > 1) return 'iPad'; if (/iPhone/.test(u)) return 'iPhone'; if (/Android/.test(u)) return 'Celular'; return 'Desktop' };
@@ -230,10 +263,35 @@ function tableHtml(t, forClipboard){
   const body = rows.map((r, i) => '<tr>' + Array.from({ length: w }, (_, j) => cell(r[j] ?? '', i === 0 && rows.length > 1 ? 'th' : 'td')).join('') + '</tr>').join('');
   return forClipboard ? `<table border="1" style="border-collapse:collapse">${body}</table>` : `<div class="tw"><table>${body}</table></div>`;
 }
+// TSV com aspas do Excel ("a\nb" numa célula) -> linhas/colunas limpas
+function parseTsv(t){
+  const out = [[]]; let cell = '', q = false; t = t.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  for (let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if (q){ if (ch === '"' && t[i + 1] === '"'){ cell += '"'; i++ } else if (ch === '"') q = false; else cell += ch; continue }
+    if (ch === '"' && cell === '') { q = true; continue }
+    if (ch === '\t'){ out[out.length - 1].push(cell); cell = '' }
+    else if (ch === '\n'){ out[out.length - 1].push(cell); cell = ''; out.push([]) }
+    else cell += ch;
+  }
+  out[out.length - 1].push(cell);
+  return out.map(r => r.map(c => c.replace(/\s*\n\s*/g, ' ').trim()).join('\t')).join('\n');
+}
+// Texto em linhas sem tabulação: tenta | ; ou 2+ espaços com o mesmo nº de colunas
+function guessTable(t){
+  const lines = t.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean).filter(l => !/^\|?\s*:?-{2,}/.test(l));
+  if (lines.length < 2) return null;
+  for (const sep of [/\s*\|\s*/, /\s*;\s*/, / {2,}|\u00a0{2,}/, /\s*,\s*/]){
+    const rows = lines.map(l => l.replace(/^\||\|$/g, '').split(sep));
+    const n = rows[0].length;
+    if (n >= 2 && rows.every(r => r.length === n)) return rows.map(r => r.join('\t')).join('\n');
+  }
+  return null;
+}
 function htmlTableToTsv(html){
   const doc = new DOMParser().parseFromString(html, 'text/html'), tb = doc.querySelector('table');
   if (!tb) return null;
-  return [...tb.rows].map(r => [...r.cells].map(c => c.innerText.replace(/[\t\n\r]+/g, ' ').trim()).join('\t')).join('\n');
+  return [...tb.rows].map(r => [...r.cells].map(c => (c.textContent || '').replace(/[\t\n\r\u00a0]+/g, ' ').replace(/ {2,}/g, ' ').trim()).join('\t')).filter(l => l.replace(/\t/g, '').trim()).join('\n');
 }
 async function copyRich(plain, html){
   try {
@@ -301,9 +359,12 @@ async function connect(){
     if (!client) client = createRealtimeClient({ url: RT_URL });
     if (sub){ try { sub.unsubscribe() } catch {} }
     sub = client.subscribe(j.sealed);
+    if (presSub){ try { presSub.unsubscribe() } catch {} }
+    if (j.presence){ presSub = client.subscribe(j.presence); presSub.onChange(s => { if (s.data){ peers = s.data.map(r => ({ dev: r.dev, name: r.name, seen: Number(r.seen) })); showPeers() } }) }
+    ping();
     sub.onChange(s => {
       if (s.data) onRows(s.data);
-      if (s.status === 'live') status(me ? 'ao vivo · ' + me : 'ao vivo', 'live');
+      if (s.status === 'live') showPeers(true);
       else if (s.status === 'connecting') status('conectando…');
       else if (s.status === 'stale') status('reconectando…');
       else if (s.status === 'error'){ status('conexão caiu — tentando de novo', 'err'); setTimeout(connect, 3000) }
@@ -317,11 +378,41 @@ async function connect(){
 function scheduleRenew(exp){
   clearTimeout(renewTimer);
   renewTimer = setTimeout(async () => {
-    try { const j = await api('join'); await sub.renew(j.sealed); scheduleRenew(j.sealed.expiresAt) }
+    try { const j = await api('join'); await sub.renew(j.sealed); if (presSub && j.presence) await presSub.renew(j.presence).catch(() => {}); scheduleRenew(j.sealed.expiresAt) }
     catch { renewTimer = setTimeout(() => scheduleRenew(Date.now() + 11000), 1000) }
   }, Math.max(1000, exp - Date.now() - 10000));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden){ unread = 0; document.title = 'Porta'; if (sub && sub.getState && sub.getState().status === 'error') connect() } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden){ unread = 0; document.title = 'Porta'; ping(); if (sub && sub.getState && sub.getState().status === 'error') connect() }
+  else away();
+});
+addEventListener('pagehide', away);
+
+/* ---------- quem está online ---------- */
+const ONLINE_MS = 100000;
+async function ping(){
+  clearTimeout(pingTimer);
+  if (!room || document.hidden) return;
+  try { const j = await api('ping', { dev: devId, name: me || guessDev() }); if (j.now) clockSkew = j.now - Date.now() } catch {}
+  pingTimer = setTimeout(ping, 45000);
+}
+function away(){
+  clearTimeout(pingTimer);
+  if (!room) return;
+  try { navigator.sendBeacon(API + 'ping', new Blob([JSON.stringify({ room, key, dev: devId, away: true })], { type: 'text/plain' })) } catch {}
+}
+function showPeers(){
+  if (!room) return;
+  const now = Date.now() + clockSkew;
+  const others = peers.filter(p => p.dev !== devId && now - p.seen < ONLINE_MS);
+  const names = [...new Set(others.map(p => p.name || 'alguém'))];
+  const st = sub && sub.getState ? sub.getState().status : 'live';
+  if (st === 'live' || st === 'stale'){
+    status(names.length ? 'online: ' + names.join(', ') : 'só você aqui agora', names.length ? 'live' : '');
+  }
+  $('onAv').innerHTML = names.slice(0, 4).map(n => `<i title="${esc(n)}">${esc(n.trim().charAt(0).toUpperCase() || '?')}</i>`).join('');
+}
+setInterval(showPeers, 20000);
 
 /* ---------- avisos ---------- */
 function notify(m){
@@ -382,28 +473,69 @@ async function sendFiles(files){
     p._retry = go; go();
   }
 }
-function grow(){ txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; btnSend.disabled = !txt.value.trim() }
+function grow(){ txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; btnSend.disabled = !txt.value.trim(); updateChip() }
+function updateChip(){
+  const v = txt.value.trim(), chip = $('chip');
+  if (v.includes('\t')){
+    const rows = rowsOf(v), cols = Math.max(...rows.map(r => r.length));
+    $('chipTx').textContent = `📊 Vai como tabela · ${rows.length} × ${cols}`; $('chipBtn').textContent = 'enviar como texto';
+    $('chipBtn').onclick = () => { txt.value = v.replace(/\t/g, '  '); grow() }; chip.hidden = false;
+  } else if (v.split('\n').length >= 2 && guessTable(v)){
+    $('chipTx').textContent = '📊 Parece uma tabela'; $('chipBtn').textContent = 'transformar em tabela';
+    $('chipBtn').onclick = () => { txt.value = guessTable(v); grow() }; chip.hidden = false;
+  } else chip.hidden = true;
+}
 txt.addEventListener('input', grow);
 txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches){ e.preventDefault(); sendText() } });
 btnSend.onclick = sendText;
 $('btnAtt').onclick = () => $('file').click();
 $('file').onchange = () => { const fs = [...$('file').files]; $('file').value = ''; if (fs.length) sendFiles(fs) };
-txt.addEventListener('paste', e => {
+function insertText(t){
+  const a = txt.selectionStart ?? txt.value.length, b = txt.selectionEnd ?? txt.value.length;
+  txt.value = txt.value.slice(0, a) + t + txt.value.slice(b);
+  txt.selectionStart = txt.selectionEnd = a + t.length; grow(); txt.focus();
+}
+function tableFrom(plain, html){
+  if (/<table[\s>]/i.test(html || '')){ const t = htmlTableToTsv(html); if (t && t.includes('\t')) return t }
+  if ((plain || '').includes('\t')) return parseTsv(plain);
+  return null;
+}
+function handlePaste(plain, html, files){
+  const tsv = tableFrom(plain, html);
+  if (tsv){ insertText(tsv); return true }
+  if (files.length){ sendFiles(files); return true }
+  if (plain){ insertText(plain); return true }
+  return false;
+}
+document.addEventListener('paste', e => {
+  if (!room || e.target.closest?.('input')) return;
   const cd = e.clipboardData; if (!cd) return;
   const plain = cd.getData('text/plain') || '', html = cd.getData('text/html') || '';
-  const fs = [...(cd.files || [])];
-  if (fs.length && !plain && !html){ e.preventDefault(); sendFiles(fs); return }
-  let tsv = null;
-  if (/<table[\s>]/i.test(html)) tsv = htmlTableToTsv(html);
-  if (!tsv && plain.includes('\t')) tsv = plain.replace(/\r/g, '');
-  if (tsv){
-    e.preventDefault();
-    const a = txt.selectionStart, b = txt.selectionEnd;
-    txt.value = txt.value.slice(0, a) + tsv + txt.value.slice(b);
-    txt.selectionStart = txt.selectionEnd = a + tsv.length; grow();
-    toast(`Tabela colada (${tsv.split('\n').length} linhas) — envie para ver formatada`);
-  }
+  const files = [...(cd.files || [])].filter(f => f.size > 0);
+  const tsv = tableFrom(plain, html);
+  if (!tsv && !files.length && e.target === txt) return; // texto comum: deixa o navegador colar
+  e.preventDefault(); handlePaste(plain, html, files);
 });
+// Botão Colar: lê a área de transferência (no iPhone aparece a bolha "Colar")
+$('btnPaste').onclick = async () => {
+  if (!navigator.clipboard?.read && !navigator.clipboard?.readText) return toast('Este navegador não deixa ler a área de transferência. Use 📎.');
+  try {
+    if (navigator.clipboard.read){
+      const items = await navigator.clipboard.read();
+      let plain = '', html = ''; const files = [];
+      for (const it of items){
+        for (const type of it.types){
+          const blob = await it.getType(type);
+          if (type === 'text/plain') plain = await blob.text();
+          else if (type === 'text/html') html = await blob.text();
+          else if (type === 'text/uri-list'){ if (!plain) plain = await blob.text() }
+          else { const ext = (type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, ''); files.push(new File([blob], `colado-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, { type })) }
+        }
+      }
+      if (!handlePaste(plain, html, files)) toast('Área de transferência vazia');
+    } else { const t = await navigator.clipboard.readText(); if (!handlePaste(t, '', [])) toast('Área de transferência vazia') }
+  } catch (e) { toast('Não deu para colar. Toque e segure no campo de mensagem → Colar, ou use 📎.') }
+};
 let dragN = 0;
 addEventListener('dragenter', e => { if (room && [...(e.dataTransfer?.types || [])].includes('Files')){ dragN++; $('drop').classList.add('on') } });
 addEventListener('dragleave', () => { if (--dragN <= 0){ dragN = 0; $('drop').classList.remove('on') } });
@@ -413,7 +545,7 @@ addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').classLi
 /* ---------- diálogos ---------- */
 $('btnMe').onclick = () => { $('inMe').value = me; const g = guessDev(); $('chipsMe').innerHTML = ['Bernardo · ' + g, g, 'Celular', 'Desktop'].filter((v, i, a) => a.indexOf(v) === i).map(v => `<button type="button">${esc(v)}</button>`).join(''); open('dlgMe') };
 $('chipsMe').onclick = e => { const b = e.target.closest('button'); if (b) $('inMe').value = b.textContent };
-$('fMe').onsubmit = e => { e.preventDefault(); me = $('inMe').value.trim().slice(0, 30); LS.set('porta.me', me); close('dlgMe'); if ($('dot').classList.contains('live')) status('ao vivo · ' + me, 'live') };
+$('fMe').onsubmit = e => { e.preventDefault(); me = $('inMe').value.trim().slice(0, 30); LS.set('porta.me', me); close('dlgMe'); ping() };
 $('btnQr').onclick = () => {
   const url = link(); $('qrLink').textContent = url;
   try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qrBox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) } catch { $('qrBox').textContent = 'QR indisponível — use o link' }
@@ -440,6 +572,54 @@ $('btnClear').onclick = async () => {
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dlg.on').forEach(d => d.classList.remove('on')) });
 
+/* ---------- conversas salvas (contatos) ---------- */
+const getCts = () => { try { const a = JSON.parse(LS.get('porta.contacts') || '[]'); return Array.isArray(a) ? a.filter(c => c && c.r && c.k) : [] } catch { return [] } };
+const setCts = a => LS.set('porta.contacts', JSON.stringify(a.slice(0, 50)));
+function saveCt(r, k, patch = {}){
+  const a = getCts(); let c = a.find(x => x.r === r);
+  if (!c){ c = { r, k, label: 'Sala ' + r.replace(/^p-/, ''), last: Date.now() }; a.push(c) }
+  Object.assign(c, { k }, patch); setCts(a); return c;
+}
+const curCt = () => getCts().find(c => c.r === room);
+function ctHtml(list, withActions){
+  return list.sort((a, b) => (b.last || 0) - (a.last || 0)).map(c => `<div class="ct-i${c.r === room ? ' cur' : ''}" data-open="${esc(c.r)}" role="button" tabindex="0">
+    <span class="ic">${esc((c.label || '?').trim().charAt(0).toUpperCase())}</span>
+    <span class="tx2"><b>${esc(c.label)}</b><small>${c.r === room ? 'aberta agora' : 'última vez ' + new Date(c.last || 0).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</small></span>
+    ${withActions ? `<button class="x" data-ren="${esc(c.r)}">renomear</button><button class="x" data-rm="${esc(c.r)}">remover</button>` : ''}</div>`).join('');
+}
+function renderCts(){
+  const a = getCts();
+  $('ctList').innerHTML = a.length ? ctHtml(a, true) : '<p>Nenhuma conversa salva ainda.</p>';
+  $('heroContacts').innerHTML = a.length ? ctHtml(a, false) : '';
+  const c = curCt(); if (c && room) $('title').textContent = c.label;
+}
+function openCt(r){ const c = getCts().find(x => x.r === r); if (c){ close('dlgCt'); location.hash = c.r + '.' + c.k } }
+function renameCt(r){
+  const c = getCts().find(x => x.r === r); if (!c) return;
+  const el = document.querySelector(`#ctList [data-open="${CSS.escape(r)}"] b`) || $('title');
+  const inp = document.createElement('input'); inp.value = c.label; inp.maxLength = 40; inp.style.cssText = 'width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--acc);background:var(--panel)';
+  const done = () => { const v = inp.value.trim(); if (v) saveCt(c.r, c.k, { label: v }); renderCts() };
+  inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); inp.blur() } }; inp.onblur = done; inp.onclick = e => e.stopPropagation();
+  el.replaceWith(inp); inp.focus(); inp.select();
+}
+function ctClick(e){
+  const ren = e.target.closest('[data-ren]'); if (ren){ e.stopPropagation(); return renameCt(ren.dataset.ren) }
+  const rm = e.target.closest('[data-rm]');
+  if (rm){ e.stopPropagation(); if (rm.dataset.armed){ setCts(getCts().filter(c => c.r !== rm.dataset.rm)); renderCts() } else { rm.dataset.armed = 1; rm.textContent = 'confirmar?' } return }
+  const o = e.target.closest('[data-open]'); if (o && !e.target.closest('input')) openCt(o.dataset.open);
+}
+$('ctList').onclick = ctClick; $('heroContacts').onclick = ctClick;
+$('title').parentElement.onclick = () => { renderCts(); open('dlgCt') };
+$('btnRename').onclick = () => { close('dlgMenu'); renderCts(); open('dlgCt'); setTimeout(() => renameCt(room), 60) };
+$('btnNew3').onclick = () => { close('dlgCt'); newRoom() };
+function joinFrom(v){
+  const m = String(v || '').trim().match(/([a-z0-9-]{3,40})\.([A-Za-z0-9_-]{16,64})\s*$/);
+  if (!m) return toast('Link inválido — cole o link inteiro da sala');
+  close('dlgCt'); location.hash = m[1] + '.' + m[2];
+}
+$('fJoin').onsubmit = e => { e.preventDefault(); joinFrom($('inJoin').value); $('inJoin').value = '' };
+$('fJoin0').onsubmit = e => { e.preventDefault(); joinFrom($('inJoin0').value); $('inJoin0').value = '' };
+
 /* ---------- entrar ---------- */
 function enter(){
   const h = parseHash();
@@ -449,15 +629,18 @@ function enter(){
     return;
   }
   if (h.r === room && h.k === key) return;
-  room = h.r; key = h.k; msgs = []; pending.clear(); seen = new Set(); firstLoad = true;
+  if (room) away();
+  room = h.r; key = h.k; msgs = []; pending.clear(); seen = new Set(); firstLoad = true; peers = [];
   LS.set('porta.last', room + '.' + key);
-  $('title').textContent = 'Sala ' + room.replace(/^p-/, '');
+  saveCt(room, key, { last: Date.now() });
+  renderCts();
   ['btnQr', 'btnMenu', 'comp'].forEach(id => $(id).hidden = false);
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   connect();
   if (!me) setTimeout(() => $('btnMe').click(), 300);
 }
 addEventListener('hashchange', enter);
+renderCts();
 enter();
 </script>
 </body>
