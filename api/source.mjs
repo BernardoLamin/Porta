@@ -3,6 +3,8 @@ import pg from 'pg';
 import { attachDatabasePool } from '@neon/functions';
 import { createRealtime, rawSql } from '@neon/realtime/server';
 import { AwsClient } from 'aws4fetch';
+import * as webpushNs from 'web-push';
+const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const pool = new pg.Pool({ connectionString: process.env.PORTA_DB_URL || process.env.DATABASE_URL, max: 5 });
@@ -17,6 +19,22 @@ const aws = new AwsClient({
   region: process.env.S3_REGION || 'us-east-1',
   service: 's3',
 });
+
+if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE)
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:porta@example.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+
+// Notificação push para os outros aparelhos da sala
+async function pushToRoom(room, fromDev, payload) {
+  if (!process.env.VAPID_PRIVATE) return;
+  const { rows } = await pool.query('SELECT endpoint, sub FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
+  await Promise.all(rows.map(async (r) => {
+    try { await webpush.sendNotification(r.sub, JSON.stringify(payload), { TTL: 3600, urgency: 'high' }); }
+    catch (e) {
+      if (e.statusCode === 404 || e.statusCode === 410) await pool.query('DELETE FROM push_subs WHERE endpoint = $1', [r.endpoint]);
+      else console.error('push', e.statusCode, e.body);
+    }
+  }));
+}
 
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://bernardolamin.github.io').split(',');
 const MAX_FILE = 100 * 1024 * 1024;
@@ -130,6 +148,20 @@ async function handle(req) {
     return json(req, { ok: true, now: Date.now() });
   }
 
+  if (path === '/subscribe') {
+    const sub = b.sub, dev = String(b.dev || '').slice(0, 40);
+    if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth || !dev) return json(req, { error: 'assinatura inválida' }, 400);
+    await pool.query(
+      `INSERT INTO push_subs (endpoint, room, dev, sub, created_at) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (endpoint, room) DO UPDATE SET dev = EXCLUDED.dev, sub = EXCLUDED.sub`,
+      [sub.endpoint, room, dev, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, Date.now()]);
+    return json(req, { ok: true });
+  }
+  if (path === '/unsubscribe') {
+    await pool.query('DELETE FROM push_subs WHERE room = $1 AND (endpoint = $2 OR dev = $3)', [room, String(b.endpoint || ''), String(b.dev || '')]);
+    return json(req, { ok: true });
+  }
+
   if (path === '/send') {
     const id = /^[0-9a-f-]{36}$/.test(b.id || '') ? b.id : randomUUID();
     const body = String(b.body || '').slice(0, 8000);
@@ -144,6 +176,8 @@ async function handle(req) {
       'INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING',
       [id, room, String(b.dev || '').slice(0, 40), String(b.sender || '').slice(0, 40), body, media, Date.now()]
     );
+    const preview = media ? (body ? '📎 ' + body.slice(0, 120) : '📎 ' + media.name) : (body.includes('\t') ? '📊 Tabela' : body.slice(0, 140));
+    pushToRoom(room, String(b.dev || ''), { title: String(b.sender || 'Porta').slice(0, 40), body: preview, room, tag: 'porta-' + room }).catch((e) => console.error(e));
     return json(req, { ok: true, id });
   }
 

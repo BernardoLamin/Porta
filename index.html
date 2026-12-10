@@ -7,6 +7,9 @@
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Porta">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Porta</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233b3fd8'/%3E%3Crect x='20' y='12' width='24' height='40' rx='4' fill='%23fff'/%3E%3Ccircle cx='38' cy='33' r='3' fill='%23ff6b4a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.app{display:grid;grid-template-rows:auto 1fr auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -143,6 +146,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </section>
   </main>
 
+  <div class="chip" id="nChip" hidden><b>🔔 Receber aviso de mensagem nova neste aparelho?</b><button type="button" id="nYes">ativar</button><button type="button" id="nNo" style="color:var(--mute)">agora não</button></div>
   <div class="chip" id="chip" hidden><b id="chipTx"></b><button type="button" id="chipBtn"></button></div>
   <footer class="comp" id="comp" hidden>
     <button class="rnd att" id="btnAtt" title="Anexar foto, vídeo ou arquivo" aria-label="Anexar">
@@ -206,6 +210,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
 </div>
 
+<div class="dlg" id="dlgAlert" role="dialog" aria-modal="true"><div class="card"><h2>Ativar notificações</h2><p id="abTx" style="white-space:pre-line;color:var(--ink)"></p><div class="row"><button type="button" class="pri" data-close="dlgAlert">Entendi</button></div></div></div>
 <div class="drop" id="drop">Solte para enviar</div>
 <div class="toast" id="toast"></div>
 
@@ -423,10 +428,55 @@ function notify(m){
     try { new Notification(m.sender || 'Porta', { body: m.body || (m.media ? '📎 ' + m.media.name : ''), tag: 'porta' }) } catch {}
   }
 }
+/* ---------- notificações push ---------- */
+const VAPID = 'BCyI1Cdr_5lC23NjhOUbJvmuIU3OKOqSIgkIXaE80LCRAdO-4KN1B9RyYRXdRRLRA3UvGZNyrX3WGsfytkTdri0';
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; autoSub(); refreshNotifUi() }).catch(() => {});
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) openCt(e.data.open) });
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)) };
+async function subscribeRoom(){
+  const reg = swReg || await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+  await api('subscribe', { dev: devId, sub: sub.toJSON() });
+  LS.set('porta.push.' + room, '1');
+}
+async function autoSub(){
+  if (!room || !pushOK || Notification.permission !== 'granted' || LS.get('porta.push.' + room) === 'off') return;
+  try { await subscribeRoom() } catch {}
+}
+function refreshNotifUi(){
+  const on = pushOK && Notification.permission === 'granted' && LS.get('porta.push.' + room) === '1';
+  $('btnNotif').textContent = on ? '🔔 Notificações ativas — desativar nesta sala' : '🔔 Ativar notificações de mensagem nova';
+  const ask = room && LS.get('porta.nAsk') !== 'no' && !on && (pushOK ? Notification.permission === 'default' : (isIOS && !standalone));
+  $('nChip').hidden = !ask;
+}
+async function enableNotif(){
+  if (isIOS && !standalone){
+    $('nChip').hidden = true;
+    return alertBox('No iPhone/iPad as notificações só funcionam pelo app da Tela de Início:\n\n1. No Safari toque em Compartilhar (quadrado com seta)\n2. "Adicionar à Tela de Início"\n3. Abra a Porta pelo ícone novo e toque em ativar notificações.\n\nSuas conversas ficam salvas; se o ícone abrir vazio, cole o link da sala uma vez.');
+  }
+  if (!pushOK) return toast('Este navegador não suporta notificações push.');
+  const p = await Notification.requestPermission();
+  if (p !== 'granted') { refreshNotifUi(); return toast('Notificações bloqueadas. Libere nas configurações do navegador.') }
+  try { await subscribeRoom(); toast('Pronto! Você será avisado de mensagens novas.') } catch (e) { toast('Não deu para ativar: ' + e.message) }
+  refreshNotifUi();
+}
 $('btnNotif').onclick = async () => {
-  if (!('Notification' in window)) return toast('Este navegador não tem avisos. No iPhone/iPad, adicione à Tela de Início primeiro.');
-  const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Avisos ativados (com a página aberta em segundo plano)' : 'Avisos não permitidos');
+  if (pushOK && Notification.permission === 'granted' && LS.get('porta.push.' + room) === '1'){
+    try { const sub = await (swReg || await navigator.serviceWorker.ready).pushManager.getSubscription(); await api('unsubscribe', { dev: devId, endpoint: sub?.endpoint || '' }) } catch {}
+    LS.set('porta.push.' + room, 'off'); refreshNotifUi(); return toast('Notificações desligadas nesta sala');
+  }
+  close('dlgMenu'); enableNotif();
 };
+$('nYes').onclick = enableNotif;
+$('nNo').onclick = () => { LS.set('porta.nAsk', 'no'); $('nChip').hidden = true };
+function alertBox(text){
+  $('abTx').textContent = text; open('dlgAlert');
+}
 
 /* ---------- envio ---------- */
 async function sendMsg(data, existingId){
@@ -622,6 +672,8 @@ $('fJoin0').onsubmit = e => { e.preventDefault(); joinFrom($('inJoin0').value); 
 
 /* ---------- entrar ---------- */
 function enter(){
+  const qo = new URLSearchParams(location.search).get('open');
+  if (qo && !location.hash){ const c = getCts().find(x => x.r === qo); history.replaceState(null, '', location.pathname); if (c){ location.replace('#' + c.r + '.' + c.k); return } }
   const h = parseHash();
   if (!h){
     const saved = LS.get('porta.last');
@@ -637,6 +689,7 @@ function enter(){
   ['btnQr', 'btnMenu', 'comp'].forEach(id => $(id).hidden = false);
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   connect();
+  autoSub(); refreshNotifUi();
   if (!me) setTimeout(() => $('btnMe').click(), 300);
 }
 addEventListener('hashchange', enter);
