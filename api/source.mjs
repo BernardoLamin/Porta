@@ -20,12 +20,26 @@ const aws = new AwsClient({
   service: 's3',
 });
 
-if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE)
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:porta@example.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+// Chaves VAPID: geradas uma vez e guardadas no banco (tabela kv)
+let vapidP = null;
+function vapid() {
+  vapidP ??= (async () => {
+    const get = async () => (await pool.query("SELECT v FROM kv WHERE k = 'vapid'")).rows[0]?.v;
+    let v = await get();
+    if (!v) {
+      await pool.query("INSERT INTO kv (k, v) VALUES ('vapid', $1) ON CONFLICT (k) DO NOTHING", [JSON.stringify(webpush.generateVAPIDKeys())]);
+      v = await get();
+    }
+    const keys = JSON.parse(v);
+    webpush.setVapidDetails('mailto:porta@bernardolamin.github.io', keys.publicKey, keys.privateKey);
+    return keys.publicKey;
+  })().catch((e) => { vapidP = null; throw e; });
+  return vapidP;
+}
 
 // Notificação push para os outros aparelhos da sala
 async function pushToRoom(room, fromDev, payload) {
-  if (!process.env.VAPID_PRIVATE) return;
+  await vapid();
   const { rows } = await pool.query('SELECT endpoint, sub FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
   await Promise.all(rows.map(async (r) => {
     try { await webpush.sendNotification(r.sub, JSON.stringify(payload), { TTL: 3600, urgency: 'high' }); }
@@ -89,6 +103,7 @@ async function handle(req) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
   if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta' });
+  if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
 
   // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
   if (req.method === 'GET' && path === '/f') {

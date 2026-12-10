@@ -429,7 +429,8 @@ function notify(m){
   }
 }
 /* ---------- notificações push ---------- */
-const VAPID = 'BCyI1Cdr_5lC23NjhOUbJvmuIU3OKOqSIgkIXaE80LCRAdO-4KN1B9RyYRXdRRLRA3UvGZNyrX3WGsfytkTdri0';
+let VAPID = null;
+const getVapid = async () => VAPID ??= (await fetch(API + 'vapid').then(r => r.json())).publicKey;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -440,7 +441,7 @@ const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + 
 async function subscribeRoom(){
   const reg = swReg || await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(await getVapid()) });
   await api('subscribe', { dev: devId, sub: sub.toJSON() });
   LS.set('porta.push.' + room, '1');
 }
