@@ -11,3 +11,5 @@ Cada sala é `#sala.chave` no fim do link. Quem tem o link (ou o QR) entra. Para
 Nenhum segredo fica neste repositório: as credenciais estão só nas variáveis da Function no Neon.
 
 > Atualizar a API: editar `api/source.mjs`, gerar `api/porta-api.mjs` com esbuild e dar push. A Function pega a versão nova quando reinicia.
+
+> Publicar mudanças: `./publicar.sh "mensagem"` — troca a versão em `index.html` e `version.json`; quem estiver com a Porta aberta recebe a atualização sozinho.

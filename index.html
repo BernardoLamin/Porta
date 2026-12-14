@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.app{display:grid;grid-template-rows:auto 1fr auto auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -150,6 +150,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </section>
   </main>
 
+  <div class="chip" id="uChip" hidden><b>✨ Versão nova da Porta disponível</b><button type="button" id="uYes">atualizar</button></div>
   <div class="chip" id="nChip" hidden><b>🔔 Receber aviso de mensagem nova neste aparelho?</b><button type="button" id="nYes">ativar</button><button type="button" id="nNo" style="color:var(--mute)">agora não</button></div>
   <div class="chip" id="chip" hidden><b id="chipTx"></b><button type="button" id="chipBtn"></button></div>
   <footer class="comp" id="comp" hidden>
@@ -204,6 +205,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <h2 id="hMenu">Sala</h2>
     <p id="menuInfo"></p>
     <div class="row" style="justify-content:stretch;flex-direction:column">
+      <button type="button" class="sec" id="btnUpdate">🔄 Atualizar o app agora</button>
       <button type="button" class="sec" id="btnInstall">📲 Instalar a Porta neste aparelho</button>
       <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
       <button type="button" class="sec" id="btnRename">Renomear este contato</button>
@@ -489,6 +491,32 @@ $('nNo').onclick = () => { LS.set('porta.nAsk', 'no'); $('nChip').hidden = true 
 function alertBox(text, title = 'Ativar notificações'){
   $('abTitle').textContent = title; $('abTx').textContent = text; open('dlgAlert');
 }
+
+/* ---------- atualização automática ---------- */
+const APP_V = '20261214013545';
+let newV = null;
+function hardReload(){
+  // ?v=… fura o cache do navegador/app instalado; a conversa (#sala) é mantida
+  try { navigator.serviceWorker?.getRegistration().then(r => r?.update()) } catch {}
+  location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+}
+const busy = () => !!txt.value.trim() || [...pending.values()].some(p => p._p) || document.querySelector('.dlg.on');
+async function checkVersion(){
+  try {
+    const j = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+    if (!j.v || j.v === APP_V) return;
+    newV = j.v;
+    if (!busy()) hardReload();           // nada sendo digitado/enviado: atualiza sozinho
+    else $('uChip').hidden = false;      // senão, avisa e espera você tocar
+  } catch {}
+}
+$('uYes').onclick = hardReload;
+$('btnUpdate').onclick = () => { close('dlgMenu'); toast('Atualizando…'); hardReload() };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion() });
+setInterval(() => { if (!document.hidden) checkVersion() }, 5 * 60 * 1000);
+setTimeout(checkVersion, 3000);
+// limpa o ?v= da barra depois de atualizar
+if (new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname + location.hash);
 
 /* ---------- instalar como app ---------- */
 let installEvt = null;
