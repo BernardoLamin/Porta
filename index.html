@@ -382,7 +382,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261214022258';
+import * as Docs from './docs.js?v=20261214022547';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -660,7 +660,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214022258';
+const APP_V = '20261214022547';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1055,14 +1055,15 @@ async function showWhats(txtFile, zipName){
   const parseD = s => { const [d, m, y] = s.split('/'); return new Date(+(y.length === 2 ? '20' + y : y), +m - 1, +d) };
   const dias = ultima ? Math.round((Date.now() - parseD(ultima.d)) / 864e5) : 0;
   const nome = (zipName || '').replace(/^WhatsApp Chat - /i, '').replace(/\.zip$/i, '').replace(/\s+LB$/, '') || cliente;
-  const fmtL = l => `<li><small>${esc(l.d)} ${esc(l.h)} · ${esc(l.who.split(' ')[0])}</small><br>${esc(l.t.slice(0, 220))}</li>`;
+  const quem = w => w === loja ? 'Le Brinquet' : w.split(' ')[0];
+  const fmtL = l => `<li><small>${esc(l.d)} ${esc(l.h)} · ${esc(quem(l.who))}</small><br>${esc(l.t.slice(0, 220))}</li>`;
   const topDates = [...dates.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, n]) => `${d} (${n}x)`);
   const blocks = [];
   if (ultima && ultima.who !== loja) blocks.push(`<div class="blk warnb"><h4>⚠️ Atenção</h4>A última mensagem é da cliente${dias > 0 ? `, há ${dias} dia(s)` : ' (hoje)'}. Pode estar esperando resposta:<ul>${fmtL(ultima)}</ul></div>`);
-  blocks.push(`<div class="blk"><h4>Quem e quando</h4><b>${esc(nome)}</b> · ${real.length} mensagens de ${esc(real[0]?.d || '')} a ${esc(ultima?.d || '')}<br>${Object.entries(who).map(([w, n]) => `${esc(w)}: ${n}`).join(' · ')} · ${real.filter(att).length} anexo(s)</div>`);
+  blocks.push(`<div class="blk"><h4>Quem e quando</h4><b>${esc(nome)}</b> · ${real.length} mensagens de ${esc(real[0]?.d || '')} a ${esc(ultima?.d || '')}<br>${Object.entries(who).map(([w]) => [w, real.filter(l => l.who === w).length]).map(([w, n]) => `${esc(w)}: ${n}`).join(' · ')} · ${real.filter(att).length} anexo(s)</div>`);
   if (kits.size || toys.size) blocks.push(`<div class="blk"><h4>Kit e brinquedos citados</h4>${[...kits].map(esc).join(', ') || '—'}${toys.size ? `<ul>${[...toys].slice(0, 20).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`);
   if (topDates.length) blocks.push(`<div class="blk"><h4>Datas mais citadas</h4>${topDates.join(' · ')}</div>`);
-  if (money.length) blocks.push(`<div class="blk"><h4>Valores citados</h4><ul>${money.slice(-8).map(x => `<li><b>${esc(x.v)}</b> <small>${esc(x.l.d)} · ${esc(x.l.who.split(' ')[0])}</small> — ${esc(x.l.t.slice(0, 120))}</li>`).join('')}</ul></div>`);
+  if (money.length) blocks.push(`<div class="blk"><h4>Valores citados</h4><ul>${money.slice(-8).map(x => `<li><b>${esc(x.v)}</b> <small>${esc(x.l.d)} · ${esc(quem(x.l.who))}</small> — ${esc(x.l.t.slice(0, 120))}</li>`).join('')}</ul></div>`);
   if (pay.length) blocks.push(`<div class="blk"><h4>Pagamento e reserva</h4><ul>${pay.slice(-6).map(fmtL).join('')}</ul></div>`);
   if (addr.length) blocks.push(`<div class="blk"><h4>Endereços</h4><ul>${addr.slice(-3).map(fmtL).join('')}</ul></div>`);
   blocks.push(`<div class="blk"><h4>Últimas mensagens</h4><ul>${real.slice(-6).map(fmtL).join('')}</ul></div>`);
@@ -1114,7 +1115,7 @@ function hello(){
   const g = GOSSIP[Math.floor(Math.random() * GOSSIP.length)];
   $('helloTag').textContent = g[0].toUpperCase();
   $('helloH').textContent = `Bom dia, ${n}.`.replace('Bom dia', new Date().getHours() >= 18 ? 'Boa noite' : new Date().getHours() >= 12 ? 'Boa tarde' : 'Bom dia');
-  $('helloP').textContent = g[1].replace(/\{n\}/g, n);
+  $('helloP').textContent = g[1].replace(/\{n\}/g, n).replace(/^Spotted: (\w)/, (_, c) => c.toUpperCase());
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const prox = new Set(); msgs.forEach(m => festKeys(m).forEach(k => { const d = (new Date(k + 'T00:00') - t0) / 864e5; if (d >= 0 && d <= 7) prox.add(k) }));
   $('helloS').textContent = prox.size ? `No radar: ${prox.size} festa(s) nos próximos 7 dias. Toque em Festas para ver tudo.` : 'Agenda tranquila no radar. Aproveite para adiantar a semana.';
