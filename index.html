@@ -514,7 +514,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214014105';
+const APP_V = '20261214014457';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -606,7 +606,7 @@ async function openZip(obj, name, size){
   open('dlgZip');
   try {
     const [JSZip, blob] = await Promise.all([loadJSZip(), (async () => {
-      const r = await fetch(fileUrl(obj) + '&raw=1');
+      const r = await fetch(fileUrl(obj) + '&raw=1&t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const total = Number(r.headers.get('content-length')) || size || 0, rd = r.body.getReader(), parts = []; let got = 0;
       for (;;){ const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (total) bar.style.width = Math.round(got / total * 100) + '%' }
