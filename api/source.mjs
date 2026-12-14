@@ -104,7 +104,7 @@ async function handle(req) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
-  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'zip-2' });
+  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'dl-3' });
   if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
 
   // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
@@ -119,14 +119,22 @@ async function handle(req) {
       return new Response(buf, { status: 200, headers: { ...cors(req), 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'private, max-age=3600' } });
     }
     const dl = url.searchParams.get('d') === '1';
-    let target = await presign(o, 'GET', 3600);
-    if (dl) {
-      const u = new URL(objUrl(o));
-      u.searchParams.set('X-Amz-Expires', '3600');
-      u.searchParams.set('response-content-disposition', `attachment; filename="${o.split('/').pop().replace(/"/g, '')}"`);
-      target = (await aws.sign(new Request(u, { method: 'GET' }), { aws: { signQuery: true } })).url;
+    const name = o.split('/').pop();
+    const isText = /\.(txt|csv|json|md|log|xml|html?|ini|yml|yaml)$/i.test(name);
+    // Baixar e textos: a própria API entrega o arquivo (nome com espaço/acento funciona; texto em UTF-8)
+    if (dl || isText) {
+      const r = await aws.fetch(objUrl(o));
+      if (!r.ok) return new Response('arquivo não encontrado', { status: 404 });
+      let type = r.headers.get('content-type') || 'application/octet-stream';
+      if (/^text\/|json|xml/i.test(type) && !/charset/i.test(type)) type += '; charset=utf-8';
+      const ascii = name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '') || 'arquivo';
+      const h = { 'Content-Type': type, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`, 'Cache-Control': 'private, max-age=600', ...cors(req) };
+      if (r.headers.get('content-length')) h['Content-Length'] = r.headers.get('content-length');
+      return new Response(r.body, { status: 200, headers: h });
     }
-    return new Response(null, { status: 302, headers: { Location: target, 'Cache-Control': 'private, max-age=3000' } });
+    // Fotos, vídeos, áudio: redireciona para o link assinado (permite avançar o vídeo)
+    const target = await presign(o, 'GET', 3600);
+    return new Response(null, { status: 302, headers: { Location: target, 'Cache-Control': 'private, max-age=600' } });
   }
 
   if (req.method !== 'POST') return json(req, { error: 'método' }, 405);

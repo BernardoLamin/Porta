@@ -82,6 +82,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .zr button{min-height:34px;padding:0 10px;font-size:13px;color:var(--acc);font-weight:600;border-radius:8px}
 .zr button:hover{background:var(--panel)}
 .zbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.zbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.tview{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:58dvh;overflow:auto;margin:0}
+#dlgText .card{width:min(760px,100%)}
 .ver{font-size:12px;color:var(--mute);text-align:center;padding:0 10px calc(4px + env(safe-area-inset-bottom));background:var(--panel)}
 .ver b{font-weight:600}.ver .new{color:var(--me);font-weight:600}
 .comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 4px;background:var(--panel);border-top:1px solid var(--line)}
@@ -235,6 +237,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="zbar" id="zBar"><i></i></div>
   <div class="zl" id="zList"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgZip">Fechar</button><button type="button" class="pri" id="zAll" hidden>Enviar todos na conversa</button></div>
+</div></div>
+<div class="dlg" id="dlgText" role="dialog" aria-modal="true" aria-labelledby="hText"><div class="card">
+  <h2 id="hText">Arquivo</h2><p id="tInfo"></p>
+  <pre class="tview" id="tBody"></pre>
+  <div class="row"><button type="button" class="sec" id="tCopy">Copiar texto</button><button type="button" class="sec" id="tDl">Baixar</button><button type="button" class="pri" data-close="dlgText">Fechar</button></div>
 </div></div>
 <div class="drop" id="drop">Solte para enviar</div>
 <div class="toast" id="toast"></div>
@@ -514,7 +521,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214014457';
+const APP_V = '20261214020030';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -628,11 +635,31 @@ async function openZip(obj, name, size){
     $('zInfo').textContent = /encrypt|password/i.test(e.message) ? 'Este ZIP tem senha — não dá para abrir aqui. Use o "baixar".' : 'Não consegui abrir este ZIP (' + e.message + '). Use o "baixar".';
   }
 }
-async function entryFile(i){ const f = zipEntries[i], name = f.name.split('/').pop(); const b = await f.async('blob'); return new File([b], name, { type: mimeOf(name) }) }
+const TEXT_RE = /\.(txt|csv|json|md|log|xml|html?|ini|yml|yaml|vcf)$/i;
+async function entryFile(i){ const f = zipEntries[i], name = f.name.split('/').pop(); const b = await f.async('blob'); return new File([b], name, { type: TEXT_RE.test(name) ? 'text/plain;charset=utf-8' : mimeOf(name) }) }
+// Lê texto respeitando acentos (UTF-8; se não for, tenta o padrão do Windows)
+function decodeText(u8){
+  let t = new TextDecoder('utf-8').decode(u8);
+  if ((t.match(/\uFFFD/g) || []).length > 3) t = new TextDecoder('windows-1252').decode(u8);
+  return t.replace(/^\uFEFF/, '').replace(/\u200e|\u200f/g, '');
+}
+let tFile = null;
+async function showText(file){
+  const t = decodeText(new Uint8Array(await file.arrayBuffer()));
+  tFile = file; $('hText').textContent = file.name;
+  const lines = t.split('\n').length;
+  $('tInfo').textContent = `${lines} linha(s) · ${fmtS(file.size)}` + (t.length > 400000 ? ' · mostrando o começo' : '');
+  $('tBody').textContent = t.slice(0, 400000);
+  open('dlgText');
+}
+$('tCopy').onclick = () => copyRich($('tBody').textContent, '<pre>' + esc($('tBody').textContent) + '</pre>');
+$('tDl').onclick = () => { if (!tFile) return; const u = URL.createObjectURL(tFile), a = document.createElement('a'); a.href = u; a.download = tFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000) };
 $('zList').onclick = async e => {
   const o = e.target.closest('[data-zo]'), sd = e.target.closest('[data-zs]');
   if (o){
-    const f = await entryFile(+o.dataset.zo), url = URL.createObjectURL(f), a = document.createElement('a');
+    const f = await entryFile(+o.dataset.zo);
+    if (TEXT_RE.test(f.name)) return showText(f);
+    const url = URL.createObjectURL(f), a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.rel = 'noopener';
     if (!/^(image|video|audio|text)\/|pdf/.test(f.type)) a.download = f.name; // fotos, vídeos e PDF abrem; o resto baixa
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
