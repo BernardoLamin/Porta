@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.app{display:grid;grid-template-rows:auto 1fr auto auto auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -74,7 +74,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 
-.comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.ver{font-size:12px;color:var(--mute);text-align:center;padding:0 10px calc(4px + env(safe-area-inset-bottom));background:var(--panel)}
+.ver b{font-weight:600}.ver .new{color:var(--me);font-weight:600}
+.comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 4px;background:var(--panel);border-top:1px solid var(--line)}
 .comp .ed{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:11px 16px;font-size:16px;max-height:140px;min-height:44px;line-height:1.35;overflow-y:auto;white-space:pre-wrap;word-break:break-word;tab-size:4;outline:0;-webkit-user-select:text;user-select:text}
 .comp .ed:focus{border-color:var(--acc)}
 .comp .ed:empty::before{content:attr(data-ph);color:var(--mute);pointer-events:none}
@@ -166,6 +168,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5a1 1 0 000-1.8L3.4 3.6a1 1 0 00-1.4 1.1L4 11l9 1-9 1-2 6.3a1 1 0 001.4 1.1z"/></svg>
     </button>
   </footer>
+  <div class="ver" id="ver"></div>
 </div>
 
 <div class="dlg" id="dlgMe" role="dialog" aria-modal="true" aria-labelledby="hMe">
@@ -493,8 +496,14 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214013625';
+const APP_V = '20261214013920';
 let newV = null;
+const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
+function showVer(state){
+  const el = $('ver');
+  el.innerHTML = `Porta · versão <b>${fmtV(APP_V)}</b>` + (state === 'ok' ? ' · ✓ atualizada' : state === 'new' ? ` · <span class="new">nova ${fmtV(newV)} disponível — toque para atualizar</span>` : '');
+  el.onclick = state === 'new' ? hardReload : null; el.style.cursor = state === 'new' ? 'pointer' : '';
+}
 function hardReload(){
   // ?v=… fura o cache do navegador/app instalado; a conversa (#sala) é mantida
   try { navigator.serviceWorker?.getRegistration().then(r => r?.update()) } catch {}
@@ -504,8 +513,8 @@ const busy = () => !!txt.value.trim() || [...pending.values()].some(p => p._p) |
 async function checkVersion(){
   try {
     const j = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
-    if (!j.v || j.v === APP_V) return;
-    newV = j.v;
+    if (!j.v || j.v === APP_V) return showVer('ok');
+    newV = j.v; showVer('new');
     if (!busy()) hardReload();           // nada sendo digitado/enviado: atualiza sozinho
     else $('uChip').hidden = false;      // senão, avisa e espera você tocar
   } catch {}
@@ -514,7 +523,7 @@ $('uYes').onclick = hardReload;
 $('btnUpdate').onclick = () => { close('dlgMenu'); toast('Atualizando…'); hardReload() };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion() });
 setInterval(() => { if (!document.hidden) checkVersion() }, 5 * 60 * 1000);
-setTimeout(checkVersion, 3000);
+showVer(); setTimeout(checkVersion, 1500);
 // limpa o ?v= da barra depois de atualizar
 if (new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname + location.hash);
 
@@ -645,11 +654,30 @@ async function sendFiles(files){
 }
 function grow(){ if (!txt.value.trim() && !txt.querySelector('img')) txt.textContent = ''; btnSend.disabled = !txt.value.trim(); updateChip() }
 // Teclados que inserem imagem direto no campo (Gboard etc.): vira envio de arquivo
+let imgBusy = false;
+async function imgToFile(img){
+  if (/^(blob:|data:)/.test(img.src)){ const b = await fetch(img.src).then(r => r.blob()); return new File([b], `colado-${stamp()}.${extOf(b.type)}`, { type: b.type || 'image/png' }) }
+  // endereço interno do iPhone (webkit-fake-url): redesenha a imagem e exporta
+  if (!img.complete) await new Promise((r, j) => { img.onload = r; img.onerror = j; setTimeout(r, 4000) });
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  if (!c.width) throw new Error('vazia');
+  c.getContext('2d').drawImage(img, 0, 0);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  if (!b) throw new Error('sem dados');
+  return new File([b], `colado-${stamp()}.jpg`, { type: 'image/jpeg' });
+}
 new MutationObserver(async () => {
-  for (const img of txt.querySelectorAll('img')){
-    const src = img.src; img.remove();
-    try { const b = await fetch(src).then(r => r.blob()); const ext = (b.type.split('/')[1] || 'png').replace('jpeg', 'jpg'); sendFiles([new File([b], 'imagem.' + ext, { type: b.type || 'image/png' })]) } catch { toast('Não deu para usar essa imagem — tente pelo 📎') }
+  const imgs = [...txt.querySelectorAll('img')];
+  if (!imgs.length){ grow(); return }
+  imgBusy = true;
+  const files = [];
+  for (const img of imgs){
+    img.style.display = 'none';
+    try { files.push(await imgToFile(img)) } catch { toast('Não deu para usar essa imagem — toque no 📋 ou use o 📎') }
+    img.remove();
   }
+  imgBusy = false;
+  if (files.length) sendFiles(files);
   grow();
 }).observe(txt, { childList: true, subtree: true });
 function updateChip(){
@@ -687,35 +715,56 @@ function handlePaste(plain, html, files){
   if (plain){ insertText(plain); return true }
   return false;
 }
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+const extOf = t => (String(t).split('/')[1] || 'bin').replace('jpeg', 'jpg').replace('quicktime', 'mov').replace(/[^a-z0-9]/g, '') || 'bin';
+// Arquivos de um colar: o Safari/iPhone costuma entregar em .items (não em .files)
+function filesFromClipboard(cd){
+  const out = [], seen = new Set();
+  const add = f => { if (!f || !f.size) return; const k = f.size + '|' + f.type; if (seen.has(k)) return; seen.add(k);
+    out.push(!f.name || /^image\.(png|jpe?g)$/i.test(f.name) ? new File([f], `colado-${stamp()}-${out.length + 1}.${extOf(f.type)}`, { type: f.type || 'application/octet-stream' }) : f) };
+  for (const it of cd.items || []) if (it.kind === 'file') { try { add(it.getAsFile()) } catch {} }
+  for (const f of cd.files || []) add(f);
+  return out;
+}
+async function readClipboard(){
+  const items = await navigator.clipboard.read();
+  let plain = '', html = ''; const files = [];
+  for (const it of items){
+    for (const type of it.types){
+      const blob = await it.getType(type);
+      if (type === 'text/plain') plain = await blob.text();
+      else if (type === 'text/html') html = await blob.text();
+      else if (type === 'text/uri-list'){ if (!plain) plain = await blob.text() }
+      else files.push(new File([blob], `colado-${stamp()}-${files.length + 1}.${extOf(type)}`, { type }));
+    }
+  }
+  if (files.length && !tableFrom(plain, html)) { plain = ''; html = '' } // foto + link dela: manda só a foto
+  return { plain, html, files };
+}
 document.addEventListener('paste', e => {
   if (!room || e.target.closest?.('input')) return;
   const cd = e.clipboardData; if (!cd) return;
-  const plain = cd.getData('text/plain') || '', html = cd.getData('text/html') || '';
-  const files = [...(cd.files || [])].filter(f => f.size > 0);
+  const html = cd.getData('text/html') || '';
+  const files = filesFromClipboard(cd);
+  let plain = cd.getData('text/plain') || cd.getData('text/uri-list') || cd.getData('URL') || '';
+  if (files.length && !tableFrom(plain, html)) plain = '';
   const tsv = tableFrom(plain, html);
   const inEd = txt.contains(e.target);
-  if (!inEd && !tsv && !files.length) return;
-  e.preventDefault(); // no campo: sempre cola como texto puro (sem formatação estranha)
-  if (!handlePaste(plain, html, files) && inEd) toast('Nada para colar');
+  if (tsv || files.length || (inEd && plain)){ e.preventDefault(); handlePaste(plain, html, files); return }
+  // Não reconheci nada: deixa o próprio iPhone colar (a imagem entra no campo e é enviada)
+  // e, de reforço, tenta ler a área de transferência direto.
+  if (inEd) setTimeout(async () => {
+    if (imgBusy || txt.querySelector('img') || txt.value.trim()) return;
+    try { if (!navigator.clipboard?.read) throw 0; const g = await readClipboard(); if (!handlePaste(g.plain, g.html, g.files)) throw 0 }
+    catch { if (!imgBusy && !txt.querySelector('img') && !txt.value.trim()) toast('Não consegui ler isso. Toque no botão 📋 ao lado ou use o 📎.') }
+  }, 500);
 });
 // Botão Colar: lê a área de transferência (no iPhone aparece a bolha "Colar")
 $('btnPaste').onclick = async () => {
   if (!navigator.clipboard?.read && !navigator.clipboard?.readText) return toast('Este navegador não deixa ler a área de transferência. Use 📎.');
   try {
-    if (navigator.clipboard.read){
-      const items = await navigator.clipboard.read();
-      let plain = '', html = ''; const files = [];
-      for (const it of items){
-        for (const type of it.types){
-          const blob = await it.getType(type);
-          if (type === 'text/plain') plain = await blob.text();
-          else if (type === 'text/html') html = await blob.text();
-          else if (type === 'text/uri-list'){ if (!plain) plain = await blob.text() }
-          else { const ext = (type.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, ''); files.push(new File([blob], `colado-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, { type })) }
-        }
-      }
-      if (!handlePaste(plain, html, files)) toast('Área de transferência vazia');
-    } else { const t = await navigator.clipboard.readText(); if (!handlePaste(t, '', [])) toast('Área de transferência vazia') }
+    if (navigator.clipboard.read){ const g = await readClipboard(); if (!handlePaste(g.plain, g.html, g.files)) toast('Área de transferência vazia') }
+    else { const t = await navigator.clipboard.readText(); if (!handlePaste(t, '', [])) toast('Área de transferência vazia') }
   } catch (e) { toast('Não deu para colar. Toque e segure no campo de mensagem → Colar, ou use 📎.') }
 };
 let dragN = 0;
