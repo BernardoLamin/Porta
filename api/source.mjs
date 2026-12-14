@@ -7,7 +7,7 @@ import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
-const pool = new pg.Pool({ connectionString: process.env.PORTA_DB_URL || process.env.DATABASE_URL, max: 5 });
+const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
 
 const realtime = createRealtime({ secret: process.env.NEON_REALTIME_SECRET, db: 'neondb' });
@@ -52,6 +52,7 @@ async function pushToRoom(room, fromDev, payload) {
 
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://bernardolamin.github.io').split(',');
 const MAX_FILE = 100 * 1024 * 1024;
+const MAX_BIG = 1024 * 1024 * 1024; // envio em pedaços: até 1 GB
 
 const ROOM_RE = /^[a-z0-9-]{3,40}$/;
 const KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -62,7 +63,8 @@ function cors(req) {
   if (o && (ORIGINS.includes(o) || ORIGINS.includes('*'))) {
     h['Access-Control-Allow-Origin'] = o;
     h['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS';
-    h['Access-Control-Allow-Headers'] = 'Content-Type, X-Room, X-Key, X-Name';
+    h['Access-Control-Allow-Headers'] = 'Content-Type, X-Room, X-Key, X-Name, X-Obj, X-Upload, X-Part';
+    h['Access-Control-Expose-Headers'] = 'ETag';
     h['Access-Control-Max-Age'] = '86400';
   }
   return h;
@@ -123,6 +125,19 @@ async function handle(req) {
   if (req.method !== 'POST') return json(req, { error: 'método' }, 405);
 
   // Upload: corpo = bytes do arquivo; sala/chave/nome nos cabeçalhos
+  // Envio em pedaços (S3 multipart) para arquivos grandes
+  if (path === '/mp/part') {
+    const room = req.headers.get('x-room'), key = req.headers.get('x-key');
+    if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
+    const obj = req.headers.get('x-obj') || '', uploadId = req.headers.get('x-upload') || '', n = Number(req.headers.get('x-part'));
+    if (!obj.startsWith(room + '/') || obj.includes('..') || !uploadId || !(n >= 1 && n <= 10000)) return json(req, { error: 'parte inválida' }, 400);
+    const buf = Buffer.from(await req.arrayBuffer());
+    const u = new URL(objUrl(obj)); u.searchParams.set('partNumber', String(n)); u.searchParams.set('uploadId', uploadId);
+    const r = await aws.fetch(u.toString(), { method: 'PUT', body: buf });
+    if (!r.ok) { console.error('s3 part', r.status, await r.text().catch(() => '')); return json(req, { error: 'falha no armazenamento' }, 502); }
+    return json(req, { etag: r.headers.get('etag') });
+  }
+
   if (path === '/put') {
     const room = req.headers.get('x-room'), key = req.headers.get('x-key');
     if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
@@ -161,6 +176,35 @@ async function handle(req) {
       [room, dev, String(b.name || '').slice(0, 40), Date.now()]);
     await pool.query('DELETE FROM presence WHERE room = $1 AND seen < $2', [room, Date.now() - 6 * 3600e3]);
     return json(req, { ok: true, now: Date.now() });
+  }
+
+  if (path === '/mp/start') {
+    const size = Number(b.size) || 0;
+    if (size > MAX_BIG) return json(req, { error: 'arquivo acima de 1 GB' }, 413);
+    const type = String(b.type || 'application/octet-stream').slice(0, 100);
+    const obj = `${room}/${randomUUID()}/${cleanName(b.name)}`;
+    const u = new URL(objUrl(obj)); u.searchParams.set('uploads', '');
+    const r = await aws.fetch(u.toString(), { method: 'POST', headers: { 'Content-Type': type } });
+    const x = await r.text();
+    const uploadId = (x.match(/<UploadId>([^<]+)<\/UploadId>/) || [])[1];
+    if (!r.ok || !uploadId) { console.error('s3 mp start', r.status, x.slice(0, 300)); return json(req, { error: 'falha no armazenamento' }, 502); }
+    return json(req, { obj, uploadId, type, name: cleanName(b.name) });
+  }
+  if (path === '/mp/done') {
+    const obj = String(b.obj || ''), uploadId = String(b.uploadId || '');
+    if (!obj.startsWith(room + '/') || obj.includes('..') || !Array.isArray(b.parts) || !b.parts.length) return json(req, { error: 'inválido' }, 400);
+    const esc = (v) => String(v).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+    const xml = '<CompleteMultipartUpload>' + b.parts.sort((a, c) => a.n - c.n).map((p) => `<Part><PartNumber>${Number(p.n)}</PartNumber><ETag>${esc(p.etag)}</ETag></Part>`).join('') + '</CompleteMultipartUpload>';
+    const u = new URL(objUrl(obj)); u.searchParams.set('uploadId', uploadId);
+    const r = await aws.fetch(u.toString(), { method: 'POST', body: xml, headers: { 'Content-Type': 'application/xml' } });
+    const x = await r.text();
+    if (!r.ok || /<Error>/.test(x)) { console.error('s3 mp done', r.status, x.slice(0, 300)); return json(req, { error: 'falha ao juntar o arquivo' }, 502); }
+    return json(req, { ok: true, obj });
+  }
+  if (path === '/mp/abort') {
+    const obj = String(b.obj || '');
+    if (obj.startsWith(room + '/') && b.uploadId) { const u = new URL(objUrl(obj)); u.searchParams.set('uploadId', String(b.uploadId)); await aws.fetch(u.toString(), { method: 'DELETE' }).catch(() => {}); }
+    return json(req, { ok: true });
   }
 
   if (path === '/subscribe') {

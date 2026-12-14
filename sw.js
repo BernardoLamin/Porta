@@ -30,3 +30,24 @@ self.addEventListener('notificationclick', (e) => {
     await self.clients.openWindow('./?open=' + encodeURIComponent(room || ''));
   })());
 });
+
+// Receber arquivos pelo menu Compartilhar do Android (app instalado)
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'POST' || !u.pathname.endsWith('/share-target')) return;
+  e.respondWith((async () => {
+    try {
+      const fd = await e.request.formData();
+      const c = await caches.open('porta-share');
+      for (const k of await c.keys()) await c.delete(k);
+      const files = fd.getAll('files').filter((f) => f && typeof f !== 'string');
+      let i = 0;
+      for (const f of files) {
+        await c.put(new Request(`share/${i++}`), new Response(f, { headers: { 'Content-Type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'arquivo') } }));
+      }
+      const text = [fd.get('title'), fd.get('text'), fd.get('url')].filter(Boolean).join('\n').trim();
+      if (text) await c.put(new Request('share/text'), new Response(text));
+    } catch (err) {}
+    return Response.redirect(new URL('./?share=1', self.registration.scope).href, 303);
+  })());
+});

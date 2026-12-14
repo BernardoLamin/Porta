@@ -75,7 +75,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 
 .comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
-.comp textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:11px 16px;font-size:16px;max-height:140px;min-height:44px;line-height:1.35}
+.comp .ed{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:11px 16px;font-size:16px;max-height:140px;min-height:44px;line-height:1.35;overflow-y:auto;white-space:pre-wrap;word-break:break-word;tab-size:4;outline:0;-webkit-user-select:text;user-select:text}
+.comp .ed:focus{border-color:var(--acc)}
+.comp .ed:empty::before{content:attr(data-ph);color:var(--mute);pointer-events:none}
+.comp .ed img{max-height:60px;border-radius:6px}
 .rnd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
 .att{color:var(--acc);border:1px solid var(--line)}
 .send{background:var(--me);color:#fff}
@@ -138,11 +141,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section class="hero" id="hero">
       <div class="door"><svg width="44" height="44" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
       <h1>Porta</h1>
-      <p>Uma conversa privada entre seus aparelhos — ou com alguém — só pelo link. Sem número, sem cadastro. Texto, fotos, vídeos e arquivos de até 100 MB.</p>
+      <p>Uma conversa privada entre seus aparelhos — ou com alguém — só pelo link. Sem número, sem cadastro. Texto, fotos, vídeos e arquivos de até 1 GB.</p>
       <div class="ct" id="heroContacts"></div>
       <button class="pri" id="btnNew">Criar nova sala</button>
       <form class="join" id="fJoin0"><input id="inJoin0" placeholder="Colar link da sala" autocomplete="off"><button class="sec" style="border:1px solid var(--line)">Entrar</button></form>
       <p style="font-size:14px">Ou escaneie o QR que aparece no outro aparelho.</p>
+      <button class="sec" id="btnInstall3" style="border:1px solid var(--line)">📲 Instalar a Porta como app</button>
     </section>
   </main>
 
@@ -156,7 +160,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
     </button>
     <input type="file" id="file" multiple hidden>
-    <textarea id="txt" rows="1" placeholder="Mensagem" aria-label="Mensagem" enterkeyhint="send"></textarea>
+    <div id="txt" class="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Mensagem" data-ph="Mensagem" enterkeyhint="send" spellcheck="true"></div>
     <button class="rnd send" id="btnSend" aria-label="Enviar" disabled>
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5a1 1 0 000-1.8L3.4 3.6a1 1 0 00-1.4 1.1L4 11l9 1-9 1-2 6.3a1 1 0 001.4 1.1z"/></svg>
     </button>
@@ -190,8 +194,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <p>Ficam guardadas neste aparelho. Toque para abrir; renomeie para saber quem é quem.</p>
     <div class="ct" id="ctList"></div>
     <form class="join" id="fJoin"><input id="inJoin" placeholder="Colar link de outra sala" autocomplete="off"><button class="pri">Entrar</button></form>
-    <p class="warn">No iPhone/iPad: abra a conversa no Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. O ícone já abre direto nesta sala.</p>
-    <div class="row"><button type="button" class="sec" id="btnNew3">Nova sala</button><button type="button" class="pri" data-close="dlgCt">Fechar</button></div>
+    
+    <div class="row"><button type="button" class="sec" id="btnInstall2">📲 Instalar app</button><button type="button" class="sec" id="btnNew3">Nova sala</button><button type="button" class="pri" data-close="dlgCt">Fechar</button></div>
   </div>
 </div>
 
@@ -200,6 +204,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <h2 id="hMenu">Sala</h2>
     <p id="menuInfo"></p>
     <div class="row" style="justify-content:stretch;flex-direction:column">
+      <button type="button" class="sec" id="btnInstall">📲 Instalar a Porta neste aparelho</button>
       <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
       <button type="button" class="sec" id="btnRename">Renomear este contato</button>
       <button type="button" class="sec" id="btnCopyAll">Copiar conversa inteira (como tabela)</button>
@@ -210,7 +215,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
 </div>
 
-<div class="dlg" id="dlgAlert" role="dialog" aria-modal="true"><div class="card"><h2>Ativar notificações</h2><p id="abTx" style="white-space:pre-line;color:var(--ink)"></p><div class="row"><button type="button" class="pri" data-close="dlgAlert">Entendi</button></div></div></div>
+<div class="dlg" id="dlgAlert" role="dialog" aria-modal="true"><div class="card"><h2 id="abTitle">Ativar notificações</h2><p id="abTx" style="white-space:pre-line;color:var(--ink)"></p><div class="row"><button type="button" class="pri" data-close="dlgAlert">Entendi</button></div></div></div>
+<div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="hShare"><div class="card"><h2 id="hShare">Enviar para…</h2><p id="shareInfo"></p><div class="ct" id="shareList"></div><div class="row"><button type="button" class="sec" data-close="dlgShare">Cancelar</button></div></div></div>
 <div class="drop" id="drop">Solte para enviar</div>
 <div class="toast" id="toast"></div>
 
@@ -220,10 +226,15 @@ import { createRealtimeClient } from './realtime-client.js';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
-const MAX = 100 * 1024 * 1024;
+const MAX = 1024 * 1024 * 1024, CHUNK = 6 * 1024 * 1024;
 
 const $ = id => document.getElementById(id);
 const feed = $('feed'), txt = $('txt'), btnSend = $('btnSend');
+// O campo é contenteditable (aceita "Colar" de foto como nos outros apps); .value lê/grava texto puro
+Object.defineProperty(txt, 'value', {
+  get(){ return (txt.innerText || '').replace(/\u00a0/g, ' ').replace(/\n$/, '') },
+  set(v){ txt.textContent = v }
+});
 const LS = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
@@ -475,8 +486,54 @@ $('btnNotif').onclick = async () => {
 };
 $('nYes').onclick = enableNotif;
 $('nNo').onclick = () => { LS.set('porta.nAsk', 'no'); $('nChip').hidden = true };
-function alertBox(text){
-  $('abTx').textContent = text; open('dlgAlert');
+function alertBox(text, title = 'Ativar notificações'){
+  $('abTitle').textContent = title; $('abTx').textContent = text; open('dlgAlert');
+}
+
+/* ---------- instalar como app ---------- */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e });
+addEventListener('appinstalled', () => toast('Porta instalada! Abra pelo ícone.'));
+const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
+const isAndroid = /Android/i.test(navigator.userAgent);
+async function install(){
+  close('dlgMenu'); close('dlgCt');
+  if (standalone) return toast('Você já está usando o app instalado 👍');
+  if (installEvt){ installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r?.outcome === 'accepted') toast('Instalando…'); return }
+  let t;
+  if (isIOS && inApp) t = 'Este link abriu dentro de outro app (câmera, WhatsApp, Instagram…), e ali a opção não existe.\n\n1. Toque em ⋯ ou no ícone de bússola e escolha "Abrir no Safari"\n2. No Safari, siga os passos de instalar abaixo.\n\nNo Safari: toque em ⋯ (ou no ícone Compartilhar □↑) → role a lista para baixo → "Adicionar à Tela de Início". Se não aparecer, toque em "Editar Ações…" no fim da lista e ative.';
+  else if (isIOS && /CriOS|EdgiOS|FxiOS/.test(navigator.userAgent)) t = 'No Chrome do iPhone:\n\n1. Toque no ícone Compartilhar □↑ na barra de endereço\n2. Role para baixo → "Adicionar à Tela de Início"\n\nSe não aparecer, abra este link no Safari e faça por lá (é o mais garantido).';
+  else if (isIOS) t = '1. Toque em ⋯ no canto da tela (iOS 26) ou no ícone Compartilhar □↑\n2. Toque em "Compartilhar" se precisar\n3. Role a lista para BAIXO → "Adicionar à Tela de Início"\n4. Ative "Abrir como app da Web" e toque em Adicionar\n\nNão aparece? No fim da lista toque em "Editar Ações…" e ative "Adicionar à Tela de Início".\n\nDepois abra a Porta pelo ícone. Se abrir sem conversa, cole o link da sala uma vez — fica salvo.';
+  else if (isAndroid) t = '1. Toque no menu ⋮ do Chrome (canto superior)\n2. Escolha "Instalar app" ou "Adicionar à tela inicial"\n\nSe abriu dentro de outro app (WhatsApp, Instagram), primeiro toque em ⋮ → "Abrir no Chrome".\n\nInstalada, a Porta aparece no menu Compartilhar da galeria e dos arquivos.';
+  else t = 'No Chrome ou Edge: clique no ícone de instalar (monitor com seta) no fim da barra de endereço, ou menu ⋮ → "Instalar Porta".';
+  alertBox(t, 'Instalar a Porta');
+}
+['btnInstall', 'btnInstall2', 'btnInstall3'].forEach(id => $(id).onclick = install);
+if (standalone) $('btnInstall3').hidden = true;
+
+/* ---------- recebido pelo menu Compartilhar (Android) ---------- */
+async function takeShared(){
+  if (new URLSearchParams(location.search).get('share') !== '1') return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  let files = [], text = '';
+  try {
+    const c = await caches.open('porta-share');
+    for (const req of await c.keys()){
+      const r = await c.match(req);
+      if (req.url.endsWith('/text')) text = await r.text();
+      else { const b = await r.blob(); files.push(new File([b], decodeURIComponent(r.headers.get('x-name') || 'arquivo'), { type: b.type })) }
+      await c.delete(req);
+    }
+  } catch {}
+  if (!files.length && !text) return;
+  const cts = getCts();
+  const go = r => { close('dlgShare'); const c = cts.find(x => x.r === r); if (!c) return; location.hash = c.r + '.' + c.k; enter(); setTimeout(() => { if (text) insertText(text); if (files.length) sendFiles(files) }, 50) };
+  if (cts.length === 1) return go(cts[0].r);
+  if (!cts.length) return toast('Abra ou crie uma sala primeiro e compartilhe de novo');
+  $('shareInfo').textContent = files.length ? `${files.length} arquivo(s)` + (text ? ' + texto' : '') : 'Texto compartilhado';
+  $('shareList').innerHTML = ctHtml(cts, false);
+  $('shareList').onclick = e => { const o = e.target.closest('[data-open]'); if (o) go(o.dataset.open) };
+  open('dlgShare');
 }
 
 /* ---------- envio ---------- */
@@ -493,7 +550,41 @@ function sendText(){
   const t = txt.value.trim(); if (!t || !room) return;
   txt.value = ''; grow(); sendMsg({ body: t.slice(0, 8000) });
 }
+function xhr(method, url, headers, body, onProg){
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); x.open(method, url);
+    for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v);
+    if (onProg) x.upload.onprogress = e => onProg(e.loaded);
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText) } catch {} x.status < 300 ? res(j) : rej(new Error(j.error || 'HTTP ' + x.status)) };
+    x.onerror = () => rej(new Error('rede')); x.ontimeout = () => rej(new Error('tempo esgotado'));
+    x.send(body);
+  });
+}
+// Arquivo grande: divide em pedaços de 6 MB, 3 ao mesmo tempo, com nova tentativa
+async function uploadBig(f, onPct){
+  const st = await api('mp/start', { name: f.name || 'arquivo', type: f.type || 'application/octet-stream', size: f.size });
+  const n = Math.ceil(f.size / CHUNK), sent = new Array(n).fill(0), parts = [];
+  let next = 0;
+  const report = () => onPct(Math.min(99, Math.round(sent.reduce((a, b) => a + b, 0) / f.size * 100)));
+  async function worker(){
+    while (next < n){
+      const i = next++, blob = f.slice(i * CHUNK, Math.min(f.size, (i + 1) * CHUNK));
+      for (let t = 1; ; t++){
+        try {
+          const j = await xhr('POST', API + 'mp/part', { 'X-Room': room, 'X-Key': key, 'X-Obj': st.obj, 'X-Upload': st.uploadId, 'X-Part': String(i + 1), 'Content-Type': 'application/octet-stream' }, blob, l => { sent[i] = l; report() });
+          sent[i] = blob.size; report(); parts.push({ n: i + 1, etag: j.etag }); break;
+        } catch (e) { if (t >= 4) throw e; sent[i] = 0; await new Promise(r => setTimeout(r, 1500 * t)) }
+      }
+    }
+  }
+  try { await Promise.all([worker(), worker(), worker()]) }
+  catch (e) { api('mp/abort', { obj: st.obj, uploadId: st.uploadId }).catch(() => {}); throw e }
+  await api('mp/done', { obj: st.obj, uploadId: st.uploadId, parts });
+  onPct(100);
+  return { obj: st.obj, type: st.type, name: st.name, size: f.size };
+}
 function upload(f, onPct){
+  if (f.size > CHUNK) return uploadBig(f, onPct);
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest();
     x.open('POST', API + 'put');
@@ -510,7 +601,7 @@ async function sendFiles(files){
   const cap = files.length === 1 ? txt.value.trim() : '';
   if (cap){ txt.value = ''; grow() }
   for (const f of files){
-    if (f.size > MAX){ toast(`${f.name}: limite de 100 MB por arquivo`); continue }
+    if (f.size > MAX){ toast(`${f.name}: limite de 1 GB por arquivo`); continue }
     const id = uuid();
     const p = { id, dev: devId, sender: me || guessDev(), ts: Date.now(), body: cap, _p: true, _up: { name: f.name, pct: 0 } };
     pending.set(id, p); render(true);
@@ -524,7 +615,15 @@ async function sendFiles(files){
     p._retry = go; go();
   }
 }
-function grow(){ txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; btnSend.disabled = !txt.value.trim(); updateChip() }
+function grow(){ if (!txt.value.trim() && !txt.querySelector('img')) txt.textContent = ''; btnSend.disabled = !txt.value.trim(); updateChip() }
+// Teclados que inserem imagem direto no campo (Gboard etc.): vira envio de arquivo
+new MutationObserver(async () => {
+  for (const img of txt.querySelectorAll('img')){
+    const src = img.src; img.remove();
+    try { const b = await fetch(src).then(r => r.blob()); const ext = (b.type.split('/')[1] || 'png').replace('jpeg', 'jpg'); sendFiles([new File([b], 'imagem.' + ext, { type: b.type || 'image/png' })]) } catch { toast('Não deu para usar essa imagem — tente pelo 📎') }
+  }
+  grow();
+}).observe(txt, { childList: true, subtree: true });
 function updateChip(){
   const v = txt.value.trim(), chip = $('chip');
   if (v.includes('\t')){
@@ -542,9 +641,11 @@ btnSend.onclick = sendText;
 $('btnAtt').onclick = () => $('file').click();
 $('file').onchange = () => { const fs = [...$('file').files]; $('file').value = ''; if (fs.length) sendFiles(fs) };
 function insertText(t){
-  const a = txt.selectionStart ?? txt.value.length, b = txt.selectionEnd ?? txt.value.length;
-  txt.value = txt.value.slice(0, a) + t + txt.value.slice(b);
-  txt.selectionStart = txt.selectionEnd = a + t.length; grow(); txt.focus();
+  txt.focus();
+  let ok = false;
+  try { ok = document.execCommand('insertText', false, t) } catch {}
+  if (!ok){ txt.textContent = txt.value + t; const r = document.createRange(); r.selectNodeContents(txt); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r) }
+  grow();
 }
 function tableFrom(plain, html){
   if (/<table[\s>]/i.test(html || '')){ const t = htmlTableToTsv(html); if (t && t.includes('\t')) return t }
@@ -564,8 +665,10 @@ document.addEventListener('paste', e => {
   const plain = cd.getData('text/plain') || '', html = cd.getData('text/html') || '';
   const files = [...(cd.files || [])].filter(f => f.size > 0);
   const tsv = tableFrom(plain, html);
-  if (!tsv && !files.length && e.target === txt) return; // texto comum: deixa o navegador colar
-  e.preventDefault(); handlePaste(plain, html, files);
+  const inEd = txt.contains(e.target);
+  if (!inEd && !tsv && !files.length) return;
+  e.preventDefault(); // no campo: sempre cola como texto puro (sem formatação estranha)
+  if (!handlePaste(plain, html, files) && inEd) toast('Nada para colar');
 });
 // Botão Colar: lê a área de transferência (no iPhone aparece a bolha "Colar")
 $('btnPaste').onclick = async () => {
@@ -603,7 +706,7 @@ $('btnQr').onclick = () => {
   open('dlgQr');
 };
 $('btnCopy').onclick = async () => { try { await navigator.clipboard.writeText(link()); toast('Link copiado') } catch { toast('Selecione o link acima e copie') } };
-$('btnMenu').onclick = () => { $('menuInfo').textContent = `Sala ${room} · ${msgs.length} mensagens. Arquivos até 100 MB.`; open('dlgMenu') };
+$('btnMenu').onclick = () => { $('menuInfo').textContent = `Sala ${room} · ${msgs.length} mensagens. Arquivos até 1 GB.`; open('dlgMenu') };
 $('btnCopyAll').onclick = () => {
   const list = [...msgs].sort((a, b) => a.ts - b.ts);
   if (!list.length) return toast('Nada para copiar');
@@ -677,6 +780,7 @@ function enter(){
   if (qo && !location.hash){ const c = getCts().find(x => x.r === qo); history.replaceState(null, '', location.pathname); if (c){ location.replace('#' + c.r + '.' + c.k); return } }
   const h = parseHash();
   if (!h){
+    if (new URLSearchParams(location.search).get('share') === '1') return;
     const saved = LS.get('porta.last');
     if (saved && /^[a-z0-9-]{3,40}\.[A-Za-z0-9_-]{16,64}$/.test(saved)){ location.replace('#' + saved); return }
     return;
@@ -696,6 +800,7 @@ function enter(){
 addEventListener('hashchange', enter);
 renderCts();
 enter();
+takeShared();
 </script>
 </body>
 </html>
