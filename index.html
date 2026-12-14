@@ -88,6 +88,50 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .zbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.zbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .tview{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:58dvh;overflow:auto;margin:0}
 #dlgText .card{width:min(760px,100%)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.acts button{min-height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;background:var(--acc);color:#fff}
+.acts button.alt{background:#0000001a;color:inherit}
+.m.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--me)}100%{box-shadow:none}}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.gf label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.gf label.w{grid-column:1/-1}
+.gf input,.gf textarea,.gf select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;width:100%;color:var(--ink)}
+.gf textarea{min-height:70px;resize:vertical;font:inherit;font-size:15px}
+.gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
+#dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
+@media(max-width:520px){.gf{grid-template-columns:1fr}}
+.sn{display:grid;gap:6px;max-height:56dvh;overflow:auto}
+.sn .it{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.sn .it b{display:block;font-size:14px}.sn .it p{margin:2px 0 6px;font-size:14px;color:var(--ink);white-space:pre-wrap;max-height:4.4em;overflow:hidden}
+.sn .it .row{justify-content:flex-start;gap:4px}.sn .it .row button{min-height:34px;padding:0 10px;font-size:13px;color:var(--acc);font-weight:600}
+.fe{display:grid;gap:10px;max-height:62dvh;overflow:auto}
+.fe h3{margin:4px 0 2px;font-size:15px;display:flex;gap:8px;align-items:center}.fe h3 small{color:var(--mute);font-weight:500}
+.fe .soon{color:var(--me)}
+.fe .itm{display:flex;gap:8px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:left;width:100%;min-height:40px;font-size:14px}
+.fe .itm span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs{display:grid;gap:10px;max-height:62dvh;overflow:auto;font-size:14px}
+.cs .blk{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.cs .blk h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600;text-transform:none}
+.cs ul{margin:0;padding-left:18px}.cs li{margin:2px 0}
+.cs .warnb{border-color:var(--me)}
+.cv{display:flex;flex-direction:column;gap:4px;max-height:62dvh;overflow:auto;padding:4px}
+.cv .b{max-width:82%;padding:6px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cv .b.r{align-self:flex-end;background:color-mix(in srgb,var(--acc) 16%,var(--panel))}
+.cv .b small{display:block;color:var(--mute);font-size:11px}
+.cv .b img{max-width:100%;border-radius:8px;display:block;margin-top:4px}
+.tabs2{display:flex;gap:6px}.tabs2 button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);font-size:14px}.tabs2 button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#hello{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:#000a;opacity:0;transition:opacity .4s}
+#hello.on{opacity:1}
+#hello .gg{width:min(420px,100%);border-radius:22px;padding:26px 24px 20px;background:radial-gradient(120% 90% at 0% 0%,#3a1531 0%,#16121c 55%,#0d0c12 100%);color:#f6eef3;box-shadow:0 30px 80px -20px #ff5fa255,inset 0 0 0 1px #ffffff14;position:relative;overflow:hidden}
+#hello .gg::before{content:"";position:absolute;inset:-40% -40% auto auto;width:260px;height:260px;background:radial-gradient(circle,#ff6fb2 0%,transparent 60%);opacity:.25}
+#hello .tag{font:600 12px Figtree,sans-serif;letter-spacing:.18em;color:#ff8fc4}
+#hello h2{font:italic 700 30px/1.1 Georgia,'Times New Roman',serif;margin:8px 0 12px;color:#fff}
+#hello p{font:18px/1.45 Georgia,'Times New Roman',serif;margin:0 0 14px;color:#f3e7ee}
+#hello .st2{font:13px Figtree,sans-serif;color:#d6b8c8;border-top:1px solid #ffffff1f;padding-top:10px;margin-bottom:10px}
+#hello .sig{font:italic 600 20px Georgia,serif;color:#ff8fc4;text-align:right}
+#hello button{position:absolute;top:10px;right:10px;color:#fff9;min-height:36px;padding:0 10px}
+@media (max-width:400px){.rnd{width:42px;height:42px}}
 .ver{font-size:12px;color:var(--mute);text-align:center;padding:0 10px calc(4px + env(safe-area-inset-bottom));background:var(--panel)}
 .ver b{font-weight:600}.ver .new{color:var(--me);font-weight:600}
 .comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 4px;background:var(--panel);border-top:1px solid var(--line)}
@@ -206,6 +250,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <header class="top">
     <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
     <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
+    <button class="ib" id="btnFest" hidden title="Festas: tudo de cada festa junto">Festas</button>
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
     <button class="ib" id="btnMe">Eu</button>
@@ -230,6 +275,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <footer class="comp" id="comp" hidden>
     <button class="rnd att" id="btnAtt" title="Anexar foto, vídeo ou arquivo" aria-label="Anexar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3"/></svg>
+    </button>
+    <button class="rnd att" id="btnSnip" title="Respostas prontas" aria-label="Respostas prontas">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
     </button>
     <button class="rnd att" id="btnPaste" title="Colar foto, print ou texto copiado" aria-label="Colar da área de transferência">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
@@ -305,12 +353,36 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <pre class="tview" id="tBody"></pre>
   <div class="row"><button type="button" class="sec" id="tCopy">Copiar texto</button><button type="button" class="sec" id="tDl">Baixar</button><button type="button" class="pri" data-close="dlgText">Fechar</button></div>
 </div></div>
+<div class="dlg" id="dlgGen" role="dialog" aria-modal="true" aria-labelledby="hGen"><form class="card" id="fGen">
+  <h2 id="hGen">Gerar documento</h2><p id="genInfo"></p>
+  <div class="gf" id="genFields"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgGen">Cancelar</button><button type="button" class="sec" id="genPrev">Ver antes</button><button class="pri" id="genGo">Gerar e enviar na conversa</button></div>
+</form></div>
+<div class="dlg" id="dlgSnip" role="dialog" aria-modal="true" aria-labelledby="hSnip"><div class="card">
+  <h2 id="hSnip">⚡ Respostas prontas</h2><p>Toque em <b>copiar</b> para colar no WhatsApp da cliente, ou <b>usar</b> para pôr no campo daqui. Vale para quem estiver nesta sala.</p>
+  <div class="sn" id="snList"></div>
+  <form class="gf" id="snForm" hidden><label class="w">Título<input id="snT" maxlength="80" placeholder="ex.: Lembrete da 2ª parcela"></label><label class="w">Texto<textarea id="snB" rows="5" placeholder="Escreva a mensagem"></textarea></label></form>
+  <div class="row"><button type="button" class="sec" id="snNew">+ Nova resposta</button><button type="button" class="pri" id="snSave" hidden>Salvar</button><button type="button" class="pri" data-close="dlgSnip" id="snClose">Fechar</button></div>
+</div></div>
+<div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card">
+  <h2 id="hFest">🎈 Festas</h2><p>Tudo de cada festa junto, organizado pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
+  <div class="fe" id="feList"></div>
+  <div class="row"><button type="button" class="pri" data-close="dlgFest">Fechar</button></div>
+</div></div>
+<div class="dlg" id="dlgChat" role="dialog" aria-modal="true" aria-labelledby="hChat"><div class="card">
+  <h2 id="hChat">Conversa</h2>
+  <div class="tabs2"><button type="button" class="on" data-ct="sum">📝 Resumo</button><button type="button" data-ct="conv">💬 Conversa</button></div>
+  <div class="cs" id="chSum"></div><div class="cv" id="chConv" hidden></div>
+  <div class="row"><button type="button" class="sec" id="chCopy">Copiar resumo</button><button type="button" class="pri" data-close="dlgChat">Fechar</button></div>
+</div></div>
+<div id="hello" hidden><div class="gg" role="dialog" aria-label="Boas-vindas"><button type="button" id="helloX" aria-label="Fechar">✕</button><div class="tag" id="helloTag">SPOTTED 👀</div><h2 id="helloH"></h2><p id="helloP"></p><div class="st2" id="helloS"></div><div class="sig">xoxo, Porta 💋</div></div></div>
 <div class="drop" id="drop">Solte para enviar</div>
 <div class="toast" id="toast"></div>
 
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
+import * as Docs from './docs.js?v=20261214022258';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -434,6 +506,7 @@ function render(force){
       (showWho ? `<div class="who">${esc(m.sender || 'Anônimo')}</div>` : '') +
       (m._up ? `<div class="tx">📎 ${esc(m._up.name)}</div><div class="bar"><i style="width:${m._up.pct}%"></i></div>` : mediaHtml(m.media)) +
       (m.body ? (tb ? tableHtml(m.body) : `<div class="tx">${linkify(m.body)}</div>`) : '') +
+      (m.body && !m._p ? formActs(m) : '') +
       (m.body && !m._p ? `<button class="cp" data-cp="${esc(m.id)}" aria-label="Copiar mensagem">copiar</button>` : '') +
       `<div class="ft">${mine && m.sender ? esc(m.sender) + ' · ' : ''}${m._f ? 'falhou — toque para tentar de novo' : m._p ? (m._up ? m._up.pct + '%' : 'enviando') : fmtT(m.ts)}</div>` +
       (mine && !m._p ? `<button class="del" data-del="${esc(m.id)}" aria-label="Apagar mensagem">apagar</button>` : '') + `</div>`;
@@ -442,6 +515,8 @@ function render(force){
 }
 feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 500) feed.scrollTop = feed.scrollHeight }, true);
 feed.addEventListener('click', async e => {
+  const g = e.target.closest('[data-gen]');
+  if (g){ openGen(g.dataset.gen, g.dataset.mid); return }
   const z = e.target.closest('[data-zip]');
   if (z){ openZip(z.dataset.zip, z.dataset.zname, Number(z.dataset.zsize)); return }
   const c = e.target.closest('[data-cp]');
@@ -511,6 +586,7 @@ function away(){
 }
 function showPeers(){
   if (!room) return;
+  if (window.splashDone && !showPeers.h){ showPeers.h = 1; setTimeout(hello, 1500) }
   window.splashDone?.();
   const now = Date.now() + clockSkew;
   const others = peers.filter(p => p.dev !== devId && now - p.seen < ONLINE_MS);
@@ -584,7 +660,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214021023';
+const APP_V = '20261214022258';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -705,6 +781,13 @@ async function openZip(obj, name, size){
       return `<div class="zr"><span class="zn"><b>${esc(base)}</b><small>${dir ? esc(dir) + ' · ' : ''}${sz ? fmtS(sz) : ''}</small></span><button data-zo="${i}">abrir</button><button data-zs="${i}">enviar</button></div>`;
     }).join('') || '<p>ZIP vazio.</p>';
     $('zAll').hidden = !zipEntries.length || zipEntries.length > 100;
+    const wa = zipEntries.findIndex(f => /(^|\/)_chat\.txt$|whatsapp.*\.txt$|conversa.*\.txt$/i.test(f.name));
+    if (wa >= 0){
+      const b = document.createElement('button'); b.className = 'pri'; b.type = 'button'; b.textContent = '📝 Ver resumo da conversa do WhatsApp'; b.style.width = '100%';
+      b.onclick = async () => showWhats(await entryFile(wa), name);
+      $('zList').prepend(b);
+      showWhats(await entryFile(wa), name);
+    }
   } catch (e) {
     $('zBar').hidden = true;
     $('zInfo').textContent = /encrypt|password/i.test(e.message) ? 'Este ZIP tem senha — não dá para abrir aqui. Use o "baixar".' : 'Não consegui abrir este ZIP (' + e.message + '). Use o "baixar".';
@@ -746,6 +829,299 @@ $('zAll').onclick = async () => {
   const files = []; for (let i = 0; i < zipEntries.length; i++) files.push(await entryFile(i));
   close('dlgZip'); $('zAll').disabled = false; sendFiles(files); toast(`Enviando ${files.length} arquivo(s)`);
 };
+
+/* ---------- 1. gerar contrato / ficha a partir do formulário colado ---------- */
+const formCache = new Map();
+function formOf(m){
+  if (!m.body || !m.body.includes('\t')) return null;
+  if (!formCache.has(m.id)) formCache.set(m.id, Docs.parseFormPaste(m.body));
+  return formCache.get(m.id);
+}
+function formActs(m){
+  const f = formOf(m); if (!f) return '';
+  return f.kind === 'contract'
+    ? `<div class="acts"><button data-gen="contract" data-mid="${esc(m.id)}">📄 Gerar contrato</button></div>`
+    : `<div class="acts"><button data-gen="recreation" data-mid="${esc(m.id)}">📋 Gerar ficha de recreação</button></div>`;
+}
+let libsP = null;
+function loadScript(src){ return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('não carregou ' + src)); document.head.appendChild(sc) }) }
+function pdfLibs(){ return libsP ??= Promise.all([window.PDFLib || loadScript('lib/pdf-lib.min.js?v=' + APP_V), window.fontkit || loadScript('lib/fontkit.umd.min.js?v=' + APP_V)]).then(() => ({ PDFLib: window.PDFLib, fontkit: window.fontkit, fetchBytes: p => fetch(p + '?v=' + APP_V).then(r => r.arrayBuffer()) })) }
+const KIT_DEF = { 'oui (pequeno)': 990, 'merci (médio)': 1290 };
+const kitPrice = k => { try { const m = JSON.parse(LS.get('porta.kits') || '{}'); return m[k.toLowerCase()] ?? KIT_DEF[k.toLowerCase()] ?? '' } catch { return KIT_DEF[k.toLowerCase()] ?? '' } };
+const saveKit = (k, v) => { try { const m = JSON.parse(LS.get('porta.kits') || '{}'); m[k.toLowerCase()] = v; LS.set('porta.kits', JSON.stringify(m)) } catch {} };
+// busca nas mensagens recentes: lista de brinquedos (linhas "Nome - G/M/P"), endereço e "Dom 13/12 15h - 18h"
+const recent = () => [...msgs].sort((a, b) => b.ts - a.ts).filter(m => m.body);
+const lastToys = () => (recent().find(m => (m.body.match(/ - [GMP]\b/g) || []).length >= 3) || {}).body || '';
+const lastAddr = () => (recent().find(m => /^(rua|r\.|av\.?|avenida|estrada|praia|travessa|alameda)\b/i.test(m.body.trim()) && m.body.length < 140) || {}).body || '';
+const lastWhen = () => (recent().find(m => /\b\d{1,2}\/\d{1,2}\b.*\d{1,2}h/i.test(m.body) && m.body.length < 60) || {}).body || '';
+let gen = null;
+function fld(id, label, value, opt = {}){
+  const v = esc(value ?? '');
+  const inp = opt.area ? `<textarea id="g_${id}" rows="${opt.rows || 4}">${v}</textarea>` : `<input id="g_${id}" value="${v}" ${opt.type ? `type="${opt.type}" inputmode="decimal"` : ''} ${opt.list ? `list="${opt.list}"` : ''} autocomplete="off">`;
+  return `<label class="${opt.w ? 'w' : ''}">${label}${inp}</label>`;
+}
+const gv = id => ($('g_' + id)?.value ?? '').trim();
+const num = s => Number(String(s).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) || 0;
+function openGen(kind, mid){
+  const m = msgs.find(x => x.id === mid); const f = m && formOf(m); if (!f) return;
+  gen = { kind, f };
+  if (kind === 'contract'){
+    const d = Docs.contractFromForm(f), dt = Docs.parseDateBR(d.data);
+    const due = dt ? Docs.fmtDateBR(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 3)) : '';
+    const frete = LS.get('porta.frete') || '';
+    $('hGen').textContent = '📄 Contrato · ' + (d.responsavel || 'cliente');
+    $('genInfo').textContent = 'Já preenchi com o formulário. Confira e complete o que não vem nele (valores, frete, brinquedos).';
+    $('genFields').innerHTML =
+      fld('responsavel', 'Responsável', d.responsavel) + fld('qualificacao', 'Qualificação civil', d.qualificacao) +
+      fld('cpf', 'CPF', d.cpf) + fld('telefone', 'Telefone', d.telefone) +
+      fld('enderecoRes', 'Endereço residencial', d.enderecoRes, { w: 1 }) +
+      fld('aniversariante', 'Aniversariante', d.aniversariante) + fld('data', 'Data da festa', d.data) +
+      fld('inicio', 'Início', d.inicio) + fld('fim', 'Fim', d.fim) +
+      fld('enderecoEvento', 'Endereço da festa', d.enderecoEvento, { w: 1 }) +
+      fld('local', 'Local (ex.: salão de festas)', '') + fld('kit', 'Kit', d.kit, { list: 'kitList' }) +
+      fld('valorKit', 'Valor do kit (R$)', kitPrice(d.kit)) + fld('frete', 'Frete (R$)', frete) +
+      fld('monitoria', 'Monitoras', '1') + fld('adicional', 'Serviço adicional', d.adicional || 'N/A') +
+      fld('entrada', 'Entrada na assinatura (R$)', '') + fld('venc', '2ª parcela até', due) +
+      fld('brinquedos', 'Brinquedos (um por linha)', lastToys(), { area: 1, w: 1, rows: 5 }) +
+      `<div class="sum" id="genSum"></div><datalist id="kitList"><option>Oui (pequeno)</option><option>Merci (médio)</option></datalist>`;
+    const upd = () => {
+      const tot = num(gv('valorKit')) + num(gv('frete'));
+      if (!gv('entrada') || $('g_entrada').dataset.auto) { $('g_entrada').value = tot ? Docs.brl(Math.round(tot / 2)).replace('R$', '') : ''; $('g_entrada').dataset.auto = 1 }
+      const e1 = num(gv('entrada')), e2 = Math.max(0, tot - e1);
+      $('genSum').innerHTML = `Total <b>${Docs.brl(tot)}</b> · entrada ${Docs.brl(e1)} · 2ª parcela ${Docs.brl(e2)} até ${esc(gv('venc') || '—')}`;
+    };
+    $('g_entrada').dataset.auto = 1;
+    $('g_entrada').oninput = () => { delete $('g_entrada').dataset.auto; upd() };
+    ['valorKit', 'frete', 'venc'].forEach(k => $('g_' + k).addEventListener('input', upd));
+    $('g_kit').addEventListener('change', () => { const p = kitPrice(gv('kit')); if (p) { $('g_valorKit').value = p; upd() } });
+    upd();
+    $('genGo').textContent = 'Gerar contrato e enviar';
+  } else {
+    const P = f.pairs, nome = (P.find(([h]) => /seu nome/i.test(h)) || [])[1] || '';
+    $('hGen').textContent = '📋 Ficha de recreação';
+    $('genInfo').textContent = `${P.length} respostas do formulário. Confira a mãe, a data e o endereço.`;
+    $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) + fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', lastWhen(), { w: 1 }) +
+      fld('endereco', 'Endereço', lastAddr(), { w: 1 }) + fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
+      `<div class="sum">${P.slice(1, 6).map(([q, a]) => `${esc(q)} <b>${esc(a || '—')}</b>`).join('<br>')}${P.length > 6 ? '<br>…' : ''}</div>`;
+    $('genGo').textContent = 'Gerar ficha e enviar';
+  }
+  open('dlgGen');
+}
+async function buildGen(){
+  if (gen.kind === 'contract'){
+    const tot = num(gv('valorKit')) + num(gv('frete')), e1 = num(gv('entrada'));
+    const d = { responsavel: gv('responsavel'), qualificacao: gv('qualificacao'), cpf: gv('cpf'), telefone: gv('telefone'), enderecoRes: gv('enderecoRes'), aniversariante: gv('aniversariante'), data: gv('data'), inicio: gv('inicio'), fim: gv('fim'), enderecoEvento: gv('enderecoEvento'), local: gv('local'), kit: gv('kit'), valorKit: num(gv('valorKit')), frete: num(gv('frete')), monitoria: gv('monitoria') || '1', adicional: gv('adicional'), brinquedos: gv('brinquedos'), parcelas: [{ valor: e1 }, { valor: Math.max(0, tot - e1), ate: gv('venc') }] };
+    if (!d.responsavel || !d.data) throw new Error('Falta o nome do responsável ou a data');
+    saveKit(d.kit, gv('valorKit')); if (gv('frete')) LS.set('porta.frete', gv('frete'));
+    d.cfg = await getCfg();
+    if (!d.cfg.banco) throw new Error('não consegui buscar os dados da empresa — confira a internet');
+    const bytes = await Docs.makeContract(d, await pdfLibs());
+    return new File([bytes], Docs.contractFileName(d), { type: 'application/pdf' });
+  }
+  const f = { mae: gv('mae'), quando: gv('quando'), endereco: gv('endereco'), recreador: gv('recreador'), pairs: gen.f.pairs };
+  const bytes = await Docs.makeRecreationXlsx(f, { JSZip: await loadJSZip() });
+  return new File([bytes], Docs.recreationFileName(f), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+$('genPrev').onclick = async () => {
+  const b = $('genPrev'); b.textContent = 'Gerando…';
+  try { const file = await buildGen(); const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.target = '_blank'; if (!/pdf/.test(file.type)) a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000) }
+  catch (e) { toast('Não deu para gerar: ' + e.message) }
+  b.textContent = 'Ver antes';
+};
+$('fGen').onsubmit = async e => {
+  e.preventDefault(); const b = $('genGo'), t = b.textContent; b.textContent = 'Gerando…'; b.disabled = true;
+  try { const file = await buildGen(); close('dlgGen'); sendFiles([file]); toast('Documento gerado ✓ enviando') }
+  catch (err) { toast('Não deu para gerar: ' + err.message) }
+  b.textContent = t; b.disabled = false;
+};
+
+/* ---------- 2. respostas prontas ---------- */
+const SNIP_SEED = [
+  { t: 'Pagamento não identificado', b: 'Boa tarde! Nosso financeiro ainda não identificou o pagamento da segunda parcela. Precisamos da confirmação do pagamento para liberar o frete.' },
+  { t: 'Som da recreação', b: 'Oi, tudo bem? 😊 Só para esclarecer, o som que utilizamos na recreação é voltado para as brincadeiras e atividades com as crianças, não sendo adequado para funcionar como som ambiente durante toda a festa. Espero que compreenda!' },
+
+  { t: 'Fotos do local', b: 'Oi! Para organizarmos a montagem, consegue nos enviar fotos e vídeos do local onde o espaço Le Brinquet vai ficar? 📸 Assim garantimos que tudo caiba direitinho.' },
+  { t: 'Liberação da equipe', b: 'Lembrando que nossa equipe precisa ser liberada para a montagem com 2 horas de antecedência do início da festa. Se o local tiver portaria, nos avise para enviarmos os dados de quem vai entrar 😊' },
+  { t: 'Plano B para chuva', b: 'A previsão está indicando chuva para o dia da festa 🌧️ Vocês têm uma área totalmente coberta para montarmos o espaço, caso precise? Os tatames não podem ficar molhados.' },
+];
+let snips = null, snipEdit = -1;
+// dados da empresa e do banco ficam só no servidor (não no código público)
+let cfgP = null;
+const getCfg = () => cfgP ??= api('cfg').then(j => j.cfg || {}).catch(() => { cfgP = null; return {} });
+async function loadSnips(){
+  try {
+    const j = await api('snips'); snips = j.list;
+    if (!snips){ const cfg = await getCfg(); snips = [...SNIP_SEED]; if (cfg.banco?.length) snips.splice(2, 0, { t: 'Dados para pagamento (PIX)', b: 'Segue nossos dados para pagamento 💛\n' + cfg.banco.join('\n') }); api('snips', { set: snips }).catch(() => {}) }
+  }
+  catch { snips = snips || SNIP_SEED }
+  renderSnips();
+}
+function renderSnips(){
+  $('snList').innerHTML = (snips || []).map((s, i) => `<div class="it"><b>${esc(s.t || 'Sem título')}</b><p>${esc(s.b)}</p><div class="row"><button data-sc="${i}">copiar</button><button data-su="${i}">usar aqui</button><button data-se="${i}">editar</button><button data-sd="${i}">apagar</button></div></div>`).join('') || '<p>Nenhuma resposta ainda.</p>';
+}
+function snipForm(i){
+  snipEdit = i; const s = i >= 0 ? snips[i] : { t: '', b: '' };
+  $('snT').value = s.t; $('snB').value = s.b; $('snForm').hidden = false; $('snSave').hidden = false; $('snList').hidden = true; $('snNew').hidden = true; $('snClose').textContent = 'Cancelar';
+  setTimeout(() => $('snT').focus(), 50);
+}
+function snipList(){ $('snForm').hidden = true; $('snSave').hidden = true; $('snList').hidden = false; $('snNew').hidden = false; $('snClose').textContent = 'Fechar'; renderSnips() }
+$('btnSnip').onclick = () => { snipList(); open('dlgSnip'); loadSnips() };
+$('snNew').onclick = () => snipForm(-1);
+$('snClose').addEventListener('click', e => { if (!$('snForm').hidden){ e.stopPropagation(); snipList(); open('dlgSnip') } });
+$('snSave').onclick = async () => {
+  const s = { t: $('snT').value.trim(), b: $('snB').value.trim() }; if (!s.b) return toast('Escreva o texto');
+  if (snipEdit >= 0) snips[snipEdit] = s; else snips.unshift(s);
+  snipList(); try { await api('snips', { set: snips }); toast('Salvo ✓') } catch { toast('Não deu para salvar agora') }
+};
+$('snList').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +(b.dataset.sc ?? b.dataset.su ?? b.dataset.se ?? b.dataset.sd);
+  if ('sc' in b.dataset){ copyRich(snips[i].b, `<div>${esc(snips[i].b).replace(/\n/g, '<br>')}</div>`) }
+  else if ('su' in b.dataset){ close('dlgSnip'); txt.textContent = ''; insertText(snips[i].b) }
+  else if ('se' in b.dataset){ snipForm(i) }
+  else if ('sd' in b.dataset){ if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'confirmar?'; return } snips.splice(i, 1); renderSnips(); api('snips', { set: snips }).catch(() => {}) }
+};
+
+/* ---------- 3. festas: tudo de cada festa junto ---------- */
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function festKeys(m){
+  const keys = [], name = m.media?.name || '', body = m.body || '', year = new Date(m.ts).getFullYear();
+  const add = (d, mo, y) => { d = +d; mo = +mo; if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) keys.push(`${y || year}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`) };
+  let r;
+  if ((r = name.match(/_(\d{2})_(\d{2})_(\d{4})/))) add(r[1], r[2], r[3]);
+  else if ((r = name.match(/\b(\d{2})-(\d{2})\b/))) add(r[1], r[2]);
+  else if ((r = name.match(/\b(\d{2})(\d{2})\b/))) add(r[1], r[2]);
+  const f = formOf(m);
+  if (f){ const dd = (f.pairs.find(([h]) => /data do evento/i.test(h)) || [])[1]; if (dd && (r = dd.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/))) add(r[1], r[2], r[3]) }
+  else if (body.length < 80 && (r = body.match(/\b(\d{1,2})\/(\d{1,2})\b/))) add(r[1], r[2]);
+  return [...new Set(keys)];
+}
+function festLabel(m){
+  const n = m.media?.name || '';
+  if (n) return n.replace(/\.(pdf|xlsx|zip|png|jpe?g)$/i, '').replace(/^Contrato_Le_Brinquet_/, 'Contrato · ').replace(/_\d{2}_\d{2}_\d{4}.*/, '').replace(/^Recreacao\s*-\s*/i, 'Recreação · ');
+  const f = formOf(m); if (f) return (f.kind === 'contract' ? 'Formulário do contrato · ' : 'Formulário de recreação · ') + ((f.pairs.find(([h]) => /respons[aá]vel|seu nome/i.test(h)) || [])[1] || '');
+  return m.body.slice(0, 60);
+}
+const festIcon = m => m.media ? (/pdf$/i.test(m.media.name) ? '📄' : /xlsx?$/i.test(m.media.name) ? '📋' : /zip$/i.test(m.media.name) ? '🗂️' : '📎') : (formOf(m) ? '📝' : '💬');
+$('btnFest').onclick = () => {
+  const groups = new Map();
+  for (const m of msgs) for (const k of festKeys(m)) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m) }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const keys = [...groups.keys()].sort((a, b) => { const da = new Date(a + 'T00:00'), db = new Date(b + 'T00:00'); const fa = da >= today, fb = db >= today; return fa !== fb ? (fa ? -1 : 1) : fa ? da - db : db - da });
+  $('feList').innerHTML = keys.map(k => {
+    const d = new Date(k + 'T00:00'), dias = Math.round((d - today) / 864e5);
+    const when = dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : dias > 1 ? `em ${dias} dias` : `há ${-dias} dia(s)`;
+    const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    return `<div><h3>${wd} ${d.getDate()} ${MES[d.getMonth()]} <small class="${dias >= 0 && dias <= 3 ? 'soon' : ''}">${when}</small></h3>` +
+      groups.get(k).sort((a, b) => a.ts - b.ts).map(m => `<button class="itm" data-go="${esc(m.id)}">${festIcon(m)}<span>${esc(festLabel(m))}</span></button>`).join('') + '</div>';
+  }).join('') || '<p>Ainda não achei festas. Elas aparecem quando os arquivos ou mensagens têm a data (ex.: contrato, ficha de recreação, "Acervo 1313").</p>';
+  open('dlgFest');
+};
+$('feList').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; close('dlgFest'); const el = feed.querySelector(`[data-id="${CSS.escape(b.dataset.go)}"]`); if (el){ el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash') } };
+
+/* ---------- 4. conversa exportada do WhatsApp: resumo + leitura ---------- */
+const WA_LINE = /^‎?\[?(\d{1,2}\/\d{1,2}\/\d{2,4}),? (\d{1,2}:\d{2})(?::\d{2})?\]?(?: -)? ([^:]{1,60}): ([\s\S]*)$/;
+function parseWhats(t){
+  const out = [];
+  for (const raw of t.replace(/\r/g, '').split('\n')){
+    const ln = raw.replace(/^‎/, '');
+    const m = ln.match(WA_LINE);
+    if (m) out.push({ d: m[1], h: m[2], who: m[3].trim(), t: m[4].replace(/‎/g, '') });
+    else if (out.length && ln.trim()) out[out.length - 1].t += '\n' + ln.replace(/‎/g, '');
+  }
+  return out;
+}
+let chatSummaryText = '';
+async function showWhats(txtFile, zipName){
+  const text = decodeText(new Uint8Array(await txtFile.arrayBuffer()));
+  const L = parseWhats(text);
+  if (L.length < 3){ return showText(txtFile) }
+  const who = {}; L.forEach(l => who[l.who] = (who[l.who] || 0) + 1);
+  const loja = Object.keys(who).find(w => /le brinquet|brinquet/i.test(w)) || Object.keys(who).sort((a, b) => who[b] - who[a])[0];
+  const cliente = Object.keys(who).find(w => w !== loja) || '';
+  const sys = l => /criptografia|est[aá] na sua lista|mensagem apagada|ocultad|omitid/i.test(l.t);
+  const real = L.filter(l => !sys(l));
+  const att = l => /<anexado:|attached:|\(arquivo anexado\)|\.(jpg|jpeg|png|pdf|opus|mp4|webp)\b/i.test(l.t);
+  const money = [], dates = new Map(), pay = [], addr = [], kits = new Set(), toys = new Set();
+  for (const l of real){
+    (l.t.match(/R\$\s?\d[\d.]*(,\d{2})?/g) || []).forEach(v => money.push({ v: v.replace(/\s/, ''), l }));
+    (l.t.match(/\b\d{1,2}\/\d{1,2}\b/g) || []).forEach(d => dates.set(d, (dates.get(d) || 0) + 1));
+    if (/pix|comprovante|pagamento|pago|parcela|transfer|reserva/i.test(l.t)) pay.push(l);
+    if (/\b(rua|r\.|av\.|avenida|estrada|praia|travessa|condom[ií]nio|bloco|apto)\b/i.test(l.t) && l.t.length < 220) addr.push(l);
+    (l.t.match(/\b(oui|merci|bonjour|bisou|voil[aà])\b(\s*\((pequeno|m[eé]dio|grande)\))?/gi) || []).forEach(k => kits.add(k.trim()));
+    (l.t.match(/^[^\n]{3,40} - [GMP]$/gm) || []).forEach(t => toys.add(t.trim()));
+  }
+  const ultima = real[real.length - 1];
+  const parseD = s => { const [d, m, y] = s.split('/'); return new Date(+(y.length === 2 ? '20' + y : y), +m - 1, +d) };
+  const dias = ultima ? Math.round((Date.now() - parseD(ultima.d)) / 864e5) : 0;
+  const nome = (zipName || '').replace(/^WhatsApp Chat - /i, '').replace(/\.zip$/i, '').replace(/\s+LB$/, '') || cliente;
+  const fmtL = l => `<li><small>${esc(l.d)} ${esc(l.h)} · ${esc(l.who.split(' ')[0])}</small><br>${esc(l.t.slice(0, 220))}</li>`;
+  const topDates = [...dates.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, n]) => `${d} (${n}x)`);
+  const blocks = [];
+  if (ultima && ultima.who !== loja) blocks.push(`<div class="blk warnb"><h4>⚠️ Atenção</h4>A última mensagem é da cliente${dias > 0 ? `, há ${dias} dia(s)` : ' (hoje)'}. Pode estar esperando resposta:<ul>${fmtL(ultima)}</ul></div>`);
+  blocks.push(`<div class="blk"><h4>Quem e quando</h4><b>${esc(nome)}</b> · ${real.length} mensagens de ${esc(real[0]?.d || '')} a ${esc(ultima?.d || '')}<br>${Object.entries(who).map(([w, n]) => `${esc(w)}: ${n}`).join(' · ')} · ${real.filter(att).length} anexo(s)</div>`);
+  if (kits.size || toys.size) blocks.push(`<div class="blk"><h4>Kit e brinquedos citados</h4>${[...kits].map(esc).join(', ') || '—'}${toys.size ? `<ul>${[...toys].slice(0, 20).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`);
+  if (topDates.length) blocks.push(`<div class="blk"><h4>Datas mais citadas</h4>${topDates.join(' · ')}</div>`);
+  if (money.length) blocks.push(`<div class="blk"><h4>Valores citados</h4><ul>${money.slice(-8).map(x => `<li><b>${esc(x.v)}</b> <small>${esc(x.l.d)} · ${esc(x.l.who.split(' ')[0])}</small> — ${esc(x.l.t.slice(0, 120))}</li>`).join('')}</ul></div>`);
+  if (pay.length) blocks.push(`<div class="blk"><h4>Pagamento e reserva</h4><ul>${pay.slice(-6).map(fmtL).join('')}</ul></div>`);
+  if (addr.length) blocks.push(`<div class="blk"><h4>Endereços</h4><ul>${addr.slice(-3).map(fmtL).join('')}</ul></div>`);
+  blocks.push(`<div class="blk"><h4>Últimas mensagens</h4><ul>${real.slice(-6).map(fmtL).join('')}</ul></div>`);
+  $('hChat').textContent = '💬 ' + nome;
+  $('chSum').innerHTML = blocks.join('');
+  chatSummaryText = $('chSum').innerText;
+  // conversa em bolhas (últimas 400), com fotos do próprio ZIP
+  const files = new Map(zipEntries.map(e => [e.name.split('/').pop(), e]));
+  $('chConv').innerHTML = real.slice(-400).map((l, i) => {
+    const fm = l.t.match(/<anexado: ([^>]+)>|<attached: ([^>]+)>|^([^\n]+\.(?:jpe?g|png|webp)) \(arquivo anexado\)/i);
+    const fn = fm && (fm[1] || fm[2] || fm[3]).trim();
+    const img = fn && /\.(jpe?g|png|webp)$/i.test(fn) && files.has(fn) ? `<img data-zimg="${esc(fn)}" alt="${esc(fn)}">` : '';
+    return `<div class="b${l.who === loja ? ' r' : ''}"><small>${esc(l.d)} ${esc(l.h)} · ${esc(l.who)}</small>${img || esc(l.t)}</div>`;
+  }).join('');
+  for (const im of $('chConv').querySelectorAll('img[data-zimg]')){
+    const e = files.get(im.dataset.zimg);
+    new IntersectionObserver(async ([en], ob) => { if (!en.isIntersecting) return; ob.disconnect(); im.src = URL.createObjectURL(await e.async('blob')) }, { root: $('chConv') }).observe(im);
+  }
+  setChatTab('sum'); close('dlgZip'); open('dlgChat');
+}
+function setChatTab(t){ document.querySelectorAll('[data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === t)); $('chSum').hidden = t !== 'sum'; $('chConv').hidden = t !== 'conv'; if (t === 'conv') $('chConv').scrollTop = $('chConv').scrollHeight }
+document.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => setChatTab(b.dataset.ct));
+$('chCopy').onclick = () => copyRich(chatSummaryText, '<pre>' + esc(chatSummaryText) + '</pre>');
+
+/* ---------- boas-vindas com fofoca chique ---------- */
+const GOSSIP = [
+  ['Spotted 👀', 'Spotted: {n} chegando com a agenda impecável e o café na mão. Fontes garantem que nenhuma mãe fica sem resposta hoje.'],
+  ['Fofoca quente', 'Rumores da Upper Barra: {n} fechou mais festas antes do almoço do que a cidade inteira na semana.'],
+  ['Exclusivo', 'Dizem por aí que planilha nenhuma resiste ao olhar da {n}. Nós confirmamos.'],
+  ['Spotted 👀', 'Spotted: chuva no radar? {n} já tem plano B, C e D — e todos com bandeirinhas.'],
+  ['Segredo da semana', 'Quem controla a agenda controla a festa. Adivinha quem está no controle?'],
+  ['Notícia de última hora', 'Ela não corre atrás do pagamento. O pagamento corre atrás dela. 💸'],
+  ['Look do dia', 'Look do dia: confiança. Acessório principal: checklist completo. Assinado: {n}.'],
+  ['Spotted 👀', 'Spotted: {n} transformando trinta mensagens de mães em uma planilha perfeita. Lendária.'],
+  ['Fonte anônima', 'As mães comentam, as monitoras confirmam: hoje é dia de {n} brilhar.'],
+  ['Previsão', 'Previsão para hoje: 100% de chance de {n} arrasar, com rajadas de elogios no fim da tarde.'],
+  ['Exclusivo', 'Toda rainha tem seu império. O seu tem brinquedos, tatames e prazos cumpridos. 👑'],
+  ['Fofoca quente', 'A cidade inteira quer saber quem organiza as festas mais lindas do Rio. A gente sabe — e ela acabou de entrar.'],
+  ['Spotted 👀', 'Spotted: {n} respondendo mensagem com uma mão e fechando contrato com a outra. Multitarefa é pouco.'],
+  ['Segredo revelado', 'O segredo das festas perfeitas? Não é sorte. É a {n}.'],
+  ['Notícia de última hora', 'Nada de drama hoje. A não ser o drama de quão bem tudo vai dar certo. ✨'],
+];
+function hello(){
+  if (!me || /^bernardo/i.test(me)) return;
+  const key = 'porta.hello', today = new Date().toDateString();
+  if (LS.get(key) === today) return;
+  LS.set(key, today);
+  const n = me.split(/[·\s]/)[0];
+  const g = GOSSIP[Math.floor(Math.random() * GOSSIP.length)];
+  $('helloTag').textContent = g[0].toUpperCase();
+  $('helloH').textContent = `Bom dia, ${n}.`.replace('Bom dia', new Date().getHours() >= 18 ? 'Boa noite' : new Date().getHours() >= 12 ? 'Boa tarde' : 'Bom dia');
+  $('helloP').textContent = g[1].replace(/\{n\}/g, n);
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const prox = new Set(); msgs.forEach(m => festKeys(m).forEach(k => { const d = (new Date(k + 'T00:00') - t0) / 864e5; if (d >= 0 && d <= 7) prox.add(k) }));
+  $('helloS').textContent = prox.size ? `No radar: ${prox.size} festa(s) nos próximos 7 dias. Toque em Festas para ver tudo.` : 'Agenda tranquila no radar. Aproveite para adiantar a semana.';
+  const el = $('hello'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  const bye = () => { el.classList.remove('on'); setTimeout(() => el.hidden = true, 400) };
+  el.onclick = bye; setTimeout(bye, 9000);
+}
 
 /* ---------- envio ---------- */
 async function sendMsg(data, existingId){
@@ -1042,7 +1418,8 @@ function enter(){
   LS.set('porta.last', room + '.' + key);
   saveCt(room, key, { last: Date.now() });
   renderCts();
-  ['btnQr', 'btnMenu', 'comp'].forEach(id => $(id).hidden = false);
+  ['btnQr', 'btnMenu', 'comp', 'btnFest'].forEach(id => $(id).hidden = false);
+  snips = null;
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   window.splashText?.('abrindo ' + ((getCts().find(c => c.r === room) || {}).label || 'a sala').toLowerCase());
   connect();

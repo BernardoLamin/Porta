@@ -104,7 +104,7 @@ async function handle(req) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
-  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'dl-3' });
+  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'cfg-5' });
   if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
 
   // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
@@ -220,6 +220,24 @@ async function handle(req) {
     const obj = String(b.obj || '');
     if (obj.startsWith(room + '/') && b.uploadId) { const u = new URL(objUrl(obj)); u.searchParams.set('uploadId', String(b.uploadId)); await aws.fetch(u.toString(), { method: 'DELETE' }).catch(() => {}); }
     return json(req, { ok: true });
+  }
+
+  // Dados da empresa (contratada e banco) para os documentos — guardados só no banco
+  if (path === '/cfg') {
+    const { rows } = await pool.query("SELECT v FROM kv WHERE k = 'lb:cfg'");
+    return json(req, { cfg: rows[0] ? JSON.parse(rows[0].v) : {} });
+  }
+
+  // Respostas prontas da sala (lista editável)
+  if (path === '/snips') {
+    const k = 'snips:' + room;
+    if (Array.isArray(b.set)) {
+      const list = b.set.slice(0, 200).map((x) => ({ t: String(x.t || '').slice(0, 80), b: String(x.b || '').slice(0, 4000) })).filter((x) => x.b);
+      await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [k, JSON.stringify(list)]);
+      return json(req, { ok: true, list });
+    }
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]);
+    return json(req, { list: rows[0] ? JSON.parse(rows[0].v) : null });
   }
 
   if (path === '/subscribe') {
