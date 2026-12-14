@@ -111,6 +111,14 @@ async function handle(req) {
   if (req.method === 'GET' && path === '/f') {
     const r = url.searchParams.get('r'), k = url.searchParams.get('k'), o = url.searchParams.get('o') || '';
     if (!o.startsWith(r + '/') || o.includes('..') || !(await auth(r, k))) return new Response('não autorizado', { status: 403 });
+    // raw=1: entrega o próprio arquivo (com CORS) para a página abrir, ex.: descompactar ZIP
+    if (url.searchParams.get('raw') === '1') {
+      const r = await aws.fetch(objUrl(o));
+      if (!r.ok) return new Response('não encontrado', { status: 404, headers: cors(req) });
+      const h = { ...cors(req), 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'private, max-age=3600' };
+      if (r.headers.get('content-length')) h['Content-Length'] = r.headers.get('content-length');
+      return new Response(r.body, { status: 200, headers: h });
+    }
     const dl = url.searchParams.get('d') === '1';
     let target = await presign(o, 'GET', 3600);
     if (dl) {

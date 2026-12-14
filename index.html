@@ -74,6 +74,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 
+.zipb{display:block;width:100%;margin:2px 0 4px;min-height:38px;border-radius:10px;background:#0000001a;color:inherit;font-weight:600;font-size:14px}
+.m.me .zipb{background:#ffffff2e}
+.zl{display:grid;gap:4px;max-height:52dvh;overflow:auto;margin:0 -4px;padding:0 4px}
+.zr{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.zr .zn{flex:1}.zr .zn b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zr .zn small{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.zr button{min-height:34px;padding:0 10px;font-size:13px;color:var(--acc);font-weight:600;border-radius:8px}
+.zr button:hover{background:var(--panel)}
+.zbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.zbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .ver{font-size:12px;color:var(--mute);text-align:center;padding:0 10px calc(4px + env(safe-area-inset-bottom));background:var(--panel)}
 .ver b{font-weight:600}.ver .new{color:var(--me);font-weight:600}
 .comp{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 4px;background:var(--panel);border-top:1px solid var(--line)}
@@ -222,6 +230,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 <div class="dlg" id="dlgAlert" role="dialog" aria-modal="true"><div class="card"><h2 id="abTitle">Ativar notificações</h2><p id="abTx" style="white-space:pre-line;color:var(--ink)"></p><div class="row"><button type="button" class="pri" data-close="dlgAlert">Entendi</button></div></div></div>
 <div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="hShare"><div class="card"><h2 id="hShare">Enviar para…</h2><p id="shareInfo"></p><div class="ct" id="shareList"></div><div class="row"><button type="button" class="sec" data-close="dlgShare">Cancelar</button></div></div></div>
+<div class="dlg" id="dlgZip" role="dialog" aria-modal="true" aria-labelledby="hZip"><div class="card">
+  <h2 id="hZip">ZIP</h2><p id="zInfo"></p>
+  <div class="zbar" id="zBar"><i></i></div>
+  <div class="zl" id="zList"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgZip">Fechar</button><button type="button" class="pri" id="zAll" hidden>Enviar todos na conversa</button></div>
+</div></div>
 <div class="drop" id="drop">Solte para enviar</div>
 <div class="toast" id="toast"></div>
 
@@ -334,6 +348,8 @@ function mediaHtml(md){
   if (ty.startsWith('video/')) return `<video src="${u}" controls playsinline preload="metadata"></video><a class="dl" href="${d}">baixar · ${fmtS(md.size || 0)}</a>`;
   if (ty.startsWith('audio/')) return `<audio src="${u}" controls preload="metadata"></audio>`;
   const ext = (String(md.name || '').split('.').pop() || 'ARQ').slice(0, 4).toUpperCase();
+  const isZip = /\.zip$/i.test(md.name || '') || /zip/.test(ty);
+  if (isZip) return `<a class="file" href="${d}"><i>ZIP</i><div><span>${esc(md.name || 'arquivo.zip')}</span><small>${fmtS(md.size || 0)} · baixar</small></div></a><button class="zipb" data-zip="${esc(md.obj)}" data-zname="${esc(md.name || 'arquivo.zip')}" data-zsize="${Number(md.size) || 0}">📂 Ver conteúdo / descompactar</button>`;
   return `<a class="file" href="${d}"><i>${esc(ext)}</i><div><span>${esc(md.name || 'arquivo')}</span><small>${fmtS(md.size || 0)} · baixar</small></div></a>`;
 }
 function render(force){
@@ -357,6 +373,8 @@ function render(force){
 }
 feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 500) feed.scrollTop = feed.scrollHeight }, true);
 feed.addEventListener('click', async e => {
+  const z = e.target.closest('[data-zip]');
+  if (z){ openZip(z.dataset.zip, z.dataset.zname, Number(z.dataset.zsize)); return }
   const c = e.target.closest('[data-cp]');
   if (c){ const m = msgs.find(x => x.id === c.dataset.cp); if (m) copyRich(m.body, msgHtml(m.body)); return }
   const b = e.target.closest('[data-del]');
@@ -496,7 +514,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214013920';
+const APP_V = '20261214014105';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -572,6 +590,60 @@ async function takeShared(){
   $('shareList').onclick = e => { const o = e.target.closest('[data-open]'); if (o) go(o.dataset.open) };
   open('dlgShare');
 }
+
+/* ---------- abrir / descompactar ZIP ---------- */
+const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv', html: 'text/html', json: 'application/json', mp4: 'video/mp4', mov: 'video/quicktime', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', xls: 'application/vnd.ms-excel', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', zip: 'application/zip', svg: 'image/svg+xml' };
+const mimeOf = n => MIME[String(n).split('.').pop().toLowerCase()] || 'application/octet-stream';
+function loadJSZip(){
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'jszip.min.js?v=' + APP_V; sc.onload = () => res(window.JSZip); sc.onerror = () => rej(new Error('não carregou')); document.head.appendChild(sc) });
+}
+let zipEntries = [];
+async function openZip(obj, name, size){
+  $('hZip').textContent = name; $('zList').innerHTML = ''; $('zAll').hidden = true; $('zBar').hidden = false;
+  const bar = $('zBar').firstElementChild; bar.style.width = '0%';
+  $('zInfo').textContent = 'Baixando o ZIP…' + (size > 300 * 1048576 ? ' (arquivo grande, pode demorar e pesar no celular)' : '');
+  open('dlgZip');
+  try {
+    const [JSZip, blob] = await Promise.all([loadJSZip(), (async () => {
+      const r = await fetch(fileUrl(obj) + '&raw=1');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const total = Number(r.headers.get('content-length')) || size || 0, rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;){ const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (total) bar.style.width = Math.round(got / total * 100) + '%' }
+      return new Blob(parts);
+    })()]);
+    $('zInfo').textContent = 'Abrindo…';
+    const zip = await JSZip.loadAsync(blob);
+    zipEntries = Object.values(zip.files).filter(f => !f.dir && !/(^|\/)(__MACOSX\/|\.DS_Store$)/.test(f.name));
+    $('zBar').hidden = true;
+    $('zInfo').textContent = `${zipEntries.length} arquivo(s) dentro. Toque em abrir para ver/baixar, ou envie na conversa.`;
+    $('zList').innerHTML = zipEntries.map((f, i) => {
+      const parts = f.name.split('/'), base = parts.pop(), dir = parts.join('/');
+      const sz = f._data && f._data.uncompressedSize;
+      return `<div class="zr"><span class="zn"><b>${esc(base)}</b><small>${dir ? esc(dir) + ' · ' : ''}${sz ? fmtS(sz) : ''}</small></span><button data-zo="${i}">abrir</button><button data-zs="${i}">enviar</button></div>`;
+    }).join('') || '<p>ZIP vazio.</p>';
+    $('zAll').hidden = !zipEntries.length || zipEntries.length > 100;
+  } catch (e) {
+    $('zBar').hidden = true;
+    $('zInfo').textContent = /encrypt|password/i.test(e.message) ? 'Este ZIP tem senha — não dá para abrir aqui. Use o "baixar".' : 'Não consegui abrir este ZIP (' + e.message + '). Use o "baixar".';
+  }
+}
+async function entryFile(i){ const f = zipEntries[i], name = f.name.split('/').pop(); const b = await f.async('blob'); return new File([b], name, { type: mimeOf(name) }) }
+$('zList').onclick = async e => {
+  const o = e.target.closest('[data-zo]'), sd = e.target.closest('[data-zs]');
+  if (o){
+    const f = await entryFile(+o.dataset.zo), url = URL.createObjectURL(f), a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    if (!/^(image|video|audio|text)\/|pdf/.test(f.type)) a.download = f.name; // fotos, vídeos e PDF abrem; o resto baixa
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  if (sd){ sd.textContent = '…'; const f = await entryFile(+sd.dataset.zs); sendFiles([f]); sd.textContent = 'enviado ✓'; sd.disabled = true }
+};
+$('zAll').onclick = async () => {
+  $('zAll').disabled = true; $('zInfo').textContent = 'Extraindo…';
+  const files = []; for (let i = 0; i < zipEntries.length; i++) files.push(await entryFile(i));
+  close('dlgZip'); $('zAll').disabled = false; sendFiles(files); toast(`Enviando ${files.length} arquivo(s)`);
+};
 
 /* ---------- envio ---------- */
 async function sendMsg(data, existingId){
