@@ -13,3 +13,5 @@ Nenhum segredo fica neste repositório: as credenciais estão só nas variáveis
 > Atualizar a API: editar `api/source.mjs`, gerar `api/porta-api.mjs` com esbuild e dar push. A Function pega a versão nova quando reinicia.
 
 > Publicar mudanças: `./publicar.sh "mensagem"` — troca a versão em `index.html` e `version.json`; quem estiver com a Porta aberta recebe a atualização sozinho.
+
+> A Function do Neon carrega a API de um commit fixo (variável `APP_SRC` com o hash do commit), para não pegar versão velha do cache do GitHub. Ao mudar `api/`, publique e troque o hash em `APP_SRC`.
