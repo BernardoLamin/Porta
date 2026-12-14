@@ -104,7 +104,7 @@ async function handle(req) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
-  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta' });
+  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'zip-2' });
   if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
 
   // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
@@ -115,9 +115,8 @@ async function handle(req) {
     if (url.searchParams.get('raw') === '1') {
       const r = await aws.fetch(objUrl(o));
       if (!r.ok) return new Response('não encontrado', { status: 404, headers: cors(req) });
-      const h = { ...cors(req), 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'private, max-age=3600' };
-      if (r.headers.get('content-length')) h['Content-Length'] = r.headers.get('content-length');
-      return new Response(r.body, { status: 200, headers: h });
+      const buf = await r.arrayBuffer();
+      return new Response(buf, { status: 200, headers: { ...cors(req), 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'private, max-age=3600' } });
     }
     const dl = url.searchParams.get('d') === '1';
     let target = await presign(o, 'GET', 3600);
