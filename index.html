@@ -390,7 +390,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div class="w acebt"><button type="button" class="sec" id="acePrint">📷 Ler de um print</button><input type="file" id="aceImg" accept="image/*" hidden><button type="button" class="sec" id="aceXls">📊 Planilha inteira</button><input type="file" id="aceXlsF" accept=".xlsx" hidden></div>
     <div class="w" id="aceList"></div>
     <div class="w acealert" id="aceAlert" hidden></div>
-    <details class="w acekey"><summary>Leitura de print: chave da IA</summary><p>Crie uma chave grátis em <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> e cole aqui. Fica salva só neste aparelho.</p><label class="w">Chave<input id="aceKey" type="password" autocomplete="off" placeholder="AIza…"></label></details>
+    <details class="w acekey"><summary>Leitura de print: chave da IA (opcional)</summary><p>Normalmente não precisa: a leitura usa a chave guardada no servidor da Porta. Só cole uma chave aqui se o servidor estiver sem. Fica salva só neste aparelho.</p><label class="w">Chave<input id="aceKey" type="password" autocomplete="off" placeholder="AIza…"></label></details>
   </div>
   <div class="row"><button type="button" class="sec" data-close="dlgAce">Fechar</button><button type="button" class="sec" id="acePrev">Ver antes</button><button class="pri" id="aceGo">Gerar PDF e enviar</button></div>
 </form></div>
@@ -412,7 +412,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217231913';
+import * as Docs from './docs.js?v=20261217232205';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -690,7 +690,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217231913';
+const APP_V = '20261217232205';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1153,19 +1153,19 @@ $('aceList').addEventListener('click', async e => {
   } catch (err){ toast('Não deu para gerar: ' + err.message); aceRender() }
 });
 $('aceKey').addEventListener('change', e => LS.set('porta.gemini', e.target.value.trim()));
-$('acePrint').onclick = () => { if (!(LS.get('porta.gemini') || $('aceKey').value.trim())){ $('aceKey').closest('details').open = true; $('aceKey').focus(); toast('Cole a chave da IA primeiro (uma vez só)'); return } $('aceImg').click() };
+$('acePrint').onclick = () => $('aceImg').click();
 $('aceImg').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const b = $('acePrint'); b.textContent = '📷 Lendo…'; b.disabled = true;
   try {
-    await loadCat(); const key = (LS.get('porta.gemini') || $('aceKey').value).trim(); LS.set('porta.gemini', key);
-    const o = await Docs.lerPrintAcervo(f, key, CAT);
+    await loadCat(); const key = (LS.get('porta.gemini') || $('aceKey').value).trim(); if (key) LS.set('porta.gemini', key);
+    const o = await Docs.lerPrintAcervo(f, key, CAT, (p, b) => api(p, b));
     if (o.cliente && !$('aceCli').value) $('aceCli').value = o.cliente;
     const d = Docs.parseDateBR(o.data); if (d && !$('aceData').value) $('aceData').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const k = ['Oui', 'Merci', 'Jolie'].find(x => new RegExp(x, 'i').test(o.kit)); if (k) $('aceKit').value = k;
     $('aceTxt').value = o.brinquedos.join('\n'); await aceFromText();
     toast(`Li ${o.brinquedos.length} brinquedos do print. Confira a lista.`);
-  } catch (err){ toast('Não consegui ler o print: ' + err.message) }
+  } catch (err){ if (/falta a chave/.test(err.message)){ $('aceKey').closest('details').open = true; toast('A leitura de print ainda não foi ligada no servidor') } else toast('Não consegui ler o print: ' + err.message) }
   b.textContent = '📷 Ler de um print'; b.disabled = false;
 };
 $('aceXls').onclick = () => $('aceXlsF').click();

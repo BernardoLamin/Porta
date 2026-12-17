@@ -228,6 +228,31 @@ async function handle(req) {
     return json(req, { cfg: rows[0] ? JSON.parse(rows[0].v) : {} });
   }
 
+  // Leitura de print com IA: a chave do Google fica só na variável GEMINI_API_KEY da Function (nunca vai para o app).
+  if (path === '/ia') {
+    const KEY = process.env.GEMINI_API_KEY;
+    if (!KEY) return json(req, { error: 'sem-chave' }, 503);
+    const img = String(b.image || ''), mime = String(b.mime || 'image/png'), prompt = String(b.prompt || '').slice(0, 12000);
+    if (!img || img.length > 7_000_000 || !/^image\/(png|jpe?g|webp|heic|heif)$/.test(mime)) return json(req, { error: 'imagem inválida ou grande demais' }, 400);
+    // limite por sala: 60 leituras por dia (protege a cota grátis)
+    const day = new Date().toISOString().slice(0, 10), lk = `ia:${room}:${day}`;
+    const { rows } = await pool.query("INSERT INTO kv (k, v) VALUES ($1, '1') ON CONFLICT (k) DO UPDATE SET v = (kv.v::int + 1)::text RETURNING v", [lk]);
+    if (Number(rows[0].v) > 60) return json(req, { error: 'limite de leituras de hoje atingido' }, 429);
+    let last = '';
+    for (const model of ['gemini-3.5-flash', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash']) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: img } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) return json(req, { text: j.candidates?.[0]?.content?.parts?.map((x) => x.text || '').join('') || '{}', model });
+      last = j.error?.message || 'erro ' + r.status;
+      if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test(last))) break;
+    }
+    console.error('ia', last);
+    return json(req, { error: 'a IA não respondeu: ' + last.slice(0, 160) }, 502);
+  }
+
   // Respostas prontas da sala (lista editável)
   if (path === '/snips') {
     const k = 'snips:' + room;

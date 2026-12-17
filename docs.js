@@ -595,13 +595,20 @@ export function reservaManual({ cliente, data, kit, brinquedos }) {
 }
 
 /* ---------------- ler o print com IA (Gemini, chave fica só no aparelho) ---------------- */
-export async function lerPrintAcervo(file, key, C) {
+export async function lerPrintAcervo(file, key, C, viaServidor) {
   const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file) });
   const nomes = C.brinquedos.filter(b => !/NAO USAR/i.test(b.nome)).map(b => `${b.nome} (${b.cat})`).join('; ');
   const prompt = `Esta imagem é um print com a escolha de brinquedos de uma festa infantil (pode ser conversa de WhatsApp, planilha ou lista).
 Extraia: o nome da cliente (mãe), a data da festa (dd/mm/aaaa), o kit (Oui, Merci, Jolie ou vazio) e a lista de brinquedos escolhidos, um por item, como escrito.
 Quando um brinquedo for claramente um destes do catálogo, use o nome do catálogo: ${nomes}.
 Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","data":"","kit":"","brinquedos":[""]}`;
+  const parse = txt => { const o = JSON.parse(String(txt || '{}').replace(/^```json|```$/g, '').trim()); return { cliente: String(o.cliente || '').trim(), data: String(o.data || '').trim(), kit: String(o.kit || '').trim(), brinquedos: (o.brinquedos || []).map(String) } };
+  // 1º: pelo servidor da Porta (chave guardada no Neon). Só usa a chave do aparelho se o servidor não tiver chave.
+  if (viaServidor) {
+    try { const j = await viaServidor('ia', { image: b64, mime: file.type || 'image/png', prompt }); return parse(j.text) }
+    catch (e) { if (!(key && (e.status === 503 || e.status === 404))) throw e }
+  }
+  if (!key) throw new Error('falta a chave da IA');
   let last;
   for (const model of ['gemini-3.5-flash', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash']) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
