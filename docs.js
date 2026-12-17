@@ -603,7 +603,7 @@ Extraia: o nome da cliente (mãe), a data da festa (dd/mm/aaaa), o kit (Oui, Mer
 Quando um brinquedo for claramente um destes do catálogo, use o nome do catálogo: ${nomes}.
 Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","data":"","kit":"","brinquedos":[""]}`;
   let last;
-  for (const model of ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash']) {
+  for (const model of ['gemini-3.5-flash', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash']) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/png', data: b64 } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
