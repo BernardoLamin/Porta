@@ -382,7 +382,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217213702';
+import * as Docs from './docs.js?v=20261217215351';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -660,7 +660,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217213702';
+const APP_V = '20261217215351';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -927,7 +927,7 @@ function openGen(kind, mid){
       ? `✅ Achei a festa de <b>${esc(nome)}</b> ${c.fonte === 'contrato' ? `no contrato de <b>${esc(c.quem)}</b>` : 'numa mensagem com o nome dela'}. Confira antes de gerar.`
       : r.ambiguous.length
         ? `⚠️ Há mais de uma festa com o nome <b>${esc(nome)}</b>. Escolha o endereço certo na lista.`
-        : `⚠️ Não achei a festa de <b>${esc(nome || 'esta mãe')}</b> na conversa (cole o formulário de contrato dela, ou escolha o endereço na lista).`;
+        : `⚠️ Não achei a festa de <b>${esc(nome || 'esta mãe')}</b> na conversa. Preencha abaixo, ou gere em branco: a ficha vai com um aviso para preencher à mão.`;
     $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) + fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', c ? c.quando : '', { w: 1 }) +
       fld('endereco', 'Endereço da festa', c ? c.endereco : '', { w: 1, list: 'addrList' }) + fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
       `<datalist id="addrList">${(r.ambiguous.length ? r.ambiguous.map(x => x.endereco) : allAddrs()).map(a => `<option value="${esc(a)}">`).join('')}</datalist>` +
@@ -951,8 +951,9 @@ async function buildGen(){
   const f = { mae: gv('mae'), quando: gv('quando'), endereco: gv('endereco'), recreador: gv('recreador'), pairs: gen.f.pairs };
   // conferência antes de gerar: sem endereço/data não sai, e endereço de outra mãe não passa calado
   if (!f.mae) throw new Error('falta o nome da mãe');
-  if (!f.endereco) throw new Error('falta o endereço da festa');
-  if (!f.quando) throw new Error('falta a data e o horário');
+  // endereço/horário podem ir em branco: a ficha sai assim mesmo e vai com aviso para preencher à mão
+  const faltam = [!f.quando && 'data e horário', !f.endereco && 'endereço'].filter(Boolean);
+  gen.aviso = faltam.length ? `⚠️ Ficha de ${f.mae} saiu sem ${faltam.join(' e ')}. Preencher manualmente na planilha antes de mandar para o recreador.` : '';
   if (f.endereco !== gen.auto){
     const dono = festaCandidates().find(c => c.fonte === 'contrato' && c.endereco.toLowerCase() === f.endereco.toLowerCase());
     if (dono && Docs.nameTokens(dono.quem)[0] && Docs.nameTokens(dono.quem)[0] !== Docs.nameTokens(f.mae)[0] && !gen.okOther){
@@ -971,7 +972,12 @@ $('genPrev').onclick = async () => {
 };
 $('fGen').onsubmit = async e => {
   e.preventDefault(); const b = $('genGo'), t = b.textContent; b.textContent = 'Gerando…'; b.disabled = true;
-  try { const file = await buildGen(); close('dlgGen'); sendFiles([file]); toast('Documento gerado ✓ enviando') }
+  try {
+    const file = await buildGen(); close('dlgGen');
+    if (gen.kind !== 'contract' && gen.aviso){ txt.value = gen.aviso + (txt.value.trim() ? '\n' + txt.value : '') }
+    sendFiles([file]);
+    toast(gen.kind !== 'contract' && gen.aviso ? 'Ficha enviada com aviso: preencher à mão' : 'Documento gerado ✓ enviando');
+  }
   catch (err) { toast('Não deu para gerar: ' + err.message) }
   b.textContent = t; b.disabled = false;
 };
