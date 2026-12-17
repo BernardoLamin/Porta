@@ -103,7 +103,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gf .fmt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:14px;color:var(--mute)}.gf .fmt label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px}.gf .fmt input{width:20px;height:20px;padding:0;flex:none}
 .cr{display:flex;align-items:center;justify-content:space-between;gap:10px}.cr small{display:block;color:var(--mute);font-size:12px}.cr .ok{color:#2e9e5b;font-weight:600}.crh{font-size:14px;margin:14px 0 6px}.crnew{justify-content:flex-start;flex-wrap:wrap}
 @media(max-width:400px){.ib{padding:0 8px;font-size:13.5px}}
-.gf > .w{grid-column:1/-1}.acebt{display:flex;flex-wrap:wrap;gap:8px}.aceit{display:grid;gap:2px;margin-bottom:6px}.aceit select{width:100%}.aceit small{color:var(--mute);font-size:12px}.aceit.nf select{border-color:#e0a030}
+.gf > .w{grid-column:1/-1}.acebt{display:flex;flex-wrap:wrap;gap:8px}.acebt button{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.aceit{display:grid;gap:2px;margin-bottom:6px}.aceit select{width:100%}.aceit small{color:var(--mute);font-size:12px}.aceit.nf select{border-color:#e0a030}
 .acealert{grid-column:1/-1;background:light-dark(#fff4e0,#3a2e17);border-radius:10px;padding:8px 10px;font-size:14px}.acedias{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acekey p{font-size:13px;color:var(--mute);margin:6px 0}.acekey summary{font-size:13px;color:var(--mute);cursor:pointer}.muted{color:var(--mute);font-size:13px}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
@@ -412,7 +412,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217231110';
+import * as Docs from './docs.js?v=20261217231325';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -690,7 +690,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217231110';
+const APP_V = '20261217231325';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1112,7 +1112,7 @@ function aceRender(){
       Docs.acervoDias(aceMulti).map(d => `<button type="button" class="sec" data-acedia="${d.data}">${d.data.split('-').reverse().slice(0, 2).join('/')} · ${d.clientes} cliente${d.clientes > 1 ? 's' : ''}</button>`).join('') + '</div>';
     $('aceAlert').hidden = true; return;
   }
-  L.innerHTML = aceItems.length ? aceItems.map((it, i) => `<div class="aceit ${it.cod ? '' : 'nf'}"><select data-acei="${i}"><option value="">${it.cod ? '— tirar —' : '⚠️ não achei: escolha'}</option>${it.texto && !it.cod ? `<option value="txt:">manter "${esc(it.texto)}"</option>` : ''}${catOpts(it.cod)}</select><small>${it.cod ? (it.certeza < 85 ? `confira · você escreveu "${esc(it.texto)}"` : '') : `"${esc(it.texto)}"`}</small></div>`).join('')
+  L.innerHTML = aceItems.length ? aceItems.map((it, i) => `<div class="aceit ${it.cod ? '' : 'nf'}"><select data-acei="${i}"><option value="">${it.cod ? '— tirar —' : '⚠️ não achei: escolha'}</option>${it.texto && !it.cod ? `<option value="txt:">manter "${esc(it.texto)}"</option>` : ''}${catOpts(it.cod)}</select><small>${it.cod ? (it.certeza < 90 ? `confira · você escreveu "${esc(it.texto)}"` : '') : `"${esc(it.texto)}"`}</small></div>`).join('')
     : '<p class="muted">Os brinquedos reconhecidos aparecem aqui para você conferir.</p>';
   aceCheck();
 }
