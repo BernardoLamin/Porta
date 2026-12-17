@@ -6,6 +6,8 @@ import { AwsClient } from 'aws4fetch';
 import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { parseTriggerDelivery } from '@neon/functions/triggers';
+import { parseFormPaste, contractFromForm, parseDateBR } from '../docs.js';
 
 const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
@@ -105,6 +107,19 @@ async function handle(req) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
   if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'cfg-5' });
+  // Bom dia das 6h: chamado pelo gatilho agendado do Neon (ou manualmente por quem tem a chave da sala, para testar)
+  if (req.method === 'POST' && path === '/bomdia') {
+    const trig = await parseTriggerDelivery(req.clone());
+    let body = {}; try { body = await req.json(); } catch {}
+    let salas;
+    if (trig.ok) salas = (process.env.BOMDIA_ROOMS || 'p-knajxi').split(',').map((x) => x.trim()).filter(Boolean);
+    else if (body.room && (await auth(body.room, body.key))) salas = [body.room];
+    else return json(req, { error: 'não autorizado' }, 403);
+    const out = [];
+    for (const sala of salas) out.push(await bomDia(sala, { enviar: trig.ok || body.enviar === true, forcar: body.forcar === true }));
+    return json(req, { ok: true, salas: out });
+  }
+
   if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
 
   // Mídia: /f?r=sala&k=chave&o=objeto -> redireciona para URL assinada
@@ -312,6 +327,80 @@ async function handle(req) {
   }
 
   return json(req, { error: 'rota' }, 404);
+}
+
+
+/* ---------- Bom dia das 6h ---------- */
+const DIAS_TRELLO = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
+const DIAS_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const BOM_DIA = [
+  'Bom dia, Maria ✨ Mais um dia para fazer a agenda inteira andar no salto.',
+  'Bom dia ☕ Lista na mão, brilho no olhar: hoje é seu.',
+  'Bom dia, Maria 💛 Quem organiza as festas dos outros merece um dia leve.',
+  'Bom dia ✨ Tudo o que importa hoje está aqui embaixo, em ordem.',
+  'Bom dia, Maria 🎀 Café, foco e um pouquinho de glamour.',
+];
+const foldN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const primeiro = (s) => foldN(s).split(/\s+/).filter((w) => w.length > 2)[0] || '';
+async function trelloHoje(hoje) {
+  const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN, B = process.env.TRELLO_BOARD || 'ZNyF9CDX';
+  if (!K || !T) return null;
+  const r = await fetch(`https://api.trello.com/1/boards/${B}/lists?cards=open&card_fields=name,due,dueComplete,dueComplete&filter=open&key=${K}&token=${T}`);
+  if (!r.ok) return { erro: 'Trello respondeu ' + r.status };
+  const lists = await r.json(), dia = DIAS_TRELLO[hoje.getUTCDay()];
+  const lista = lists.find((l) => foldN(l.name).startsWith(foldN(dia).slice(0, 3)));
+  const doDia = (lista?.cards || []).filter((c) => !c.dueComplete).map((c) => c.name.trim());
+  const fim = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate(), 23 + 3, 59);
+  const vencendo = lists.flatMap((l) => l.cards).filter((c) => c.due && !c.dueComplete && Date.parse(c.due) <= fim && !doDia.includes(c.name.trim())).map((c) => c.name.trim());
+  return { dia, lista: lista?.name || '', doDia, vencendo };
+}
+async function bomDia(sala, { enviar, forcar }) {
+  const agora = new Date(Date.now() - 3 * 3600e3);                       // horário de Brasília (UTC-3)
+  const hojeISO = agora.toISOString().slice(0, 10);
+  const marca = `bomdia:${sala}:${hojeISO}`;
+  if (enviar && !forcar) { const { rows } = await pool.query('SELECT 1 FROM kv WHERE k = $1', [marca]); if (rows.length) return { sala, ja_enviado: true }; }
+  const { rows: msgs } = await pool.query('SELECT body, media, ts FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 400', [sala]);
+  const arquivos = msgs.filter((m) => m.media?.name).map((m) => ({ n: foldN(m.media.name).replace(/20(?=[a-z])/g, ' '), ts: Number(m.ts) }));
+  const h0 = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate());
+  const festas = [], pend = [];
+  for (const m of msgs) {
+    if (!m.body || !m.body.includes('\t')) continue;
+    let f; try { f = parseFormPaste(m.body); } catch { f = null; }
+    if (!f) continue;
+    if (f.kind === 'contract') {
+      const d = contractFromForm(f), dt = parseDateBR(d.data);
+      const feito = arquivos.some((a) => a.ts > Number(m.ts) && a.n.startsWith('contrato_le_brinquet_') && a.n.includes(primeiro(d.responsavel)));
+      if (dt) {
+        const dd = Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()), dias = Math.round((dd - h0) / 864e5);
+        if (dias >= 0 && dias <= 3) festas.push({ dias, txt: `${DIAS_CURTO[new Date(dd).getUTCDay()]} ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} · ${d.responsavel}${d.inicio ? ` (${d.inicio}${d.fim ? '–' + d.fim : ''})` : ''}` });
+        if (!feito && dias >= 0) pend.push(`contrato de ${d.responsavel}`);
+      }
+    } else {
+      const nome = (f.pairs.find(([q]) => /seu nome/i.test(q)) || [])[1] || '';
+      const feito = arquivos.some((a) => a.ts > Number(m.ts) && a.n.startsWith('recreacao') && a.n.includes(primeiro(nome)));
+      if (!feito && Number(m.ts) > Date.now() - 30 * 864e5) pend.push(`ficha de recreação de ${nome || 'sem nome'}`);
+    }
+  }
+  festas.sort((a, b) => a.dias - b.dias);
+  let tr = null; try { tr = await trelloHoje(agora); } catch (e) { tr = { erro: e.message }; }
+  const L = [BOM_DIA[agora.getUTCDate() % BOM_DIA.length], ''];
+  if (tr && !tr.erro) {
+    if (tr.doDia.length) L.push(`📋 Trello de hoje (${tr.lista || tr.dia}):`, ...tr.doDia.map((t) => '• ' + t), '');
+    else if (tr.lista) L.push(`📋 Trello: nada pendente em ${tr.lista} 🎉`, '');
+    if (tr.vencendo.length) L.push('⏰ Vencendo hoje ou atrasado:', ...tr.vencendo.map((t) => '• ' + t), '');
+  } else if (tr?.erro) L.push(`📋 Não consegui ler o Trello (${tr.erro}).`, '');
+  if (festas.length) L.push('🎈 Próximas festas:', ...festas.map((x) => '• ' + x.txt + (x.dias === 0 ? ' — hoje!' : '')), '');
+  if (pend.length) L.push('📝 Ainda falta gerar (toque em Criar):', ...[...new Set(pend)].slice(0, 10).map((t) => '• ' + t), '');
+  if (!festas.length && !pend.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕');
+  const texto = L.join('\n').trim();
+  // faxina: contadores antigos de leitura de print
+  await pool.query("DELETE FROM kv WHERE k LIKE 'ia:%' AND right(k, 10) < $1", [hojeISO]).catch(() => {});
+  if (!enviar) return { sala, previa: texto, trello: tr ? (tr.erro || 'ok') : 'não configurado' };
+  const id = randomUUID();
+  await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [id, sala, 'agente', 'Agente', texto.slice(0, 8000), Date.now()]);
+  await pool.query("INSERT INTO kv (k, v) VALUES ($1, '1') ON CONFLICT (k) DO UPDATE SET v = '1'", [marca]);
+  pushToRoom(sala, 'agente', { title: 'Agente', body: texto.split('\n')[0].slice(0, 140), room: sala, tag: 'porta-' + sala }).catch((e) => console.error(e));
+  return { sala, enviado: true, id };
 }
 
 export default {
