@@ -103,6 +103,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gf .fmt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:14px;color:var(--mute)}.gf .fmt label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px}.gf .fmt input{width:20px;height:20px;padding:0;flex:none}
 .cr{display:flex;align-items:center;justify-content:space-between;gap:10px}.cr small{display:block;color:var(--mute);font-size:12px}.cr .ok{color:#2e9e5b;font-weight:600}.crh{font-size:14px;margin:14px 0 6px}.crnew{justify-content:flex-start;flex-wrap:wrap}
 @media(max-width:400px){.ib{padding:0 8px;font-size:13.5px}}
+.gf > .w{grid-column:1/-1}.acebt{display:flex;flex-wrap:wrap;gap:8px}.aceit{display:grid;gap:2px;margin-bottom:6px}.aceit select{width:100%}.aceit small{color:var(--mute);font-size:12px}.aceit.nf select{border-color:#e0a030}
+.acealert{grid-column:1/-1;background:light-dark(#fff4e0,#3a2e17);border-radius:10px;padding:8px 10px;font-size:14px}.acedias{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acekey p{font-size:13px;color:var(--mute);margin:6px 0}.acekey summary{font-size:13px;color:var(--mute);cursor:pointer}.muted{color:var(--mute);font-size:13px}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
@@ -372,11 +374,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </div></div>
 <div class="dlg" id="dlgCriar" role="dialog" aria-modal="true" aria-labelledby="hCriar"><div class="card">
   <h2 id="hCriar">✨ Criar</h2><p>Ficha de recreação ou contrato, do zero ou a partir das respostas coladas aqui. Na hora de gerar, a ficha pode sair em Excel ou PDF.</p>
-  <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button></div>
+  <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button><button type="button" class="sec" id="crAce">📦 Acervo</button></div>
   <h3 class="crh">Respostas coladas na conversa</h3>
   <div class="sn" id="crList"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgCriar">Fechar</button></div>
 </div></div>
+<div class="dlg" id="dlgAce" role="dialog" aria-modal="true" aria-labelledby="hAce"><form class="card" id="fAce">
+  <h2 id="hAce">📦 Acervo</h2>
+  <p id="aceInfo">Cole a lista de brinquedos da cliente (do WhatsApp, da planilha ou um por linha) ou leia de um print. O PDF sai no mesmo modelo da separação.</p>
+  <div class="gf">
+    <label class="w">Cliente<input id="aceCli" autocomplete="off" placeholder="Nome da mãe"></label>
+    <label>Data da festa<input id="aceData" type="date"></label>
+    <label>Kit<select id="aceKit"><option value="Oui">Oui (pequeno)</option><option value="Merci">Merci (médio)</option><option value="Jolie">Jolie (grande)</option><option value="">Sem kit (só adicionais)</option></select></label>
+    <label class="w">Brinquedos<textarea id="aceTxt" rows="4" placeholder="Ex.: GRANDES 1- Cozinha + geladeira 2- Mesa de carrinhos  MÉDIO 1- Ovelha de balanço…"></textarea></label>
+    <div class="w acebt"><button type="button" class="sec" id="acePrint">📷 Ler de um print</button><input type="file" id="aceImg" accept="image/*" hidden><button type="button" class="sec" id="aceXls">📊 Planilha inteira</button><input type="file" id="aceXlsF" accept=".xlsx" hidden></div>
+    <div class="w" id="aceList"></div>
+    <div class="w acealert" id="aceAlert" hidden></div>
+    <details class="w acekey"><summary>Leitura de print: chave da IA</summary><p>Crie uma chave grátis em <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a> e cole aqui. Fica salva só neste aparelho.</p><label class="w">Chave<input id="aceKey" type="password" autocomplete="off" placeholder="AIza…"></label></details>
+  </div>
+  <div class="row"><button type="button" class="sec" data-close="dlgAce">Fechar</button><button type="button" class="sec" id="acePrev">Ver antes</button><button class="pri" id="aceGo">Gerar PDF e enviar</button></div>
+</form></div>
 <div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card">
   <h2 id="hFest">🎈 Festas</h2><p>Tudo de cada festa junto, organizado pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
@@ -395,7 +412,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217215934';
+import * as Docs from './docs.js?v=20261217231110';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -673,7 +690,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217215934';
+const APP_V = '20261217231110';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1084,6 +1101,94 @@ function festLabel(m){
   return m.body.slice(0, 60);
 }
 const festIcon = m => m.media ? (/pdf$/i.test(m.media.name) ? '📄' : /xlsx?$/i.test(m.media.name) ? '📋' : /zip$/i.test(m.media.name) ? '🗂️' : '📎') : (formOf(m) ? '📝' : '💬');
+/* ---------- acervo ---------- */
+let CAT = null, aceItems = [], aceMulti = null;
+const loadCat = async () => CAT ??= await fetch('acervo-catalogo.json?v=' + APP_V).then(r => r.json());
+const catOpts = sel => ['G', 'M', 'P', 'ADD', 'INT'].map(g => `<optgroup label="${{ G: 'Grandes', M: 'Médios', P: 'Pequenos', ADD: 'Adicionais', INT: 'Outros' }[g]}">` + CAT.brinquedos.filter(b => b.cat === g && !/NAO USAR/i.test(b.nome)).map(b => `<option value="${esc(b.cod)}" ${b.cod === sel ? 'selected' : ''}>${esc(b.nome)}</option>`).join('') + '</optgroup>').join('');
+function aceRender(){
+  const L = $('aceList');
+  if (aceMulti){
+    L.innerHTML = `<div class="sum">📊 ${aceMulti.reservas.length} reservas lidas. Escolha o dia: o PDF sai com todas as clientes daquele dia.</div><div class="acedias">` +
+      Docs.acervoDias(aceMulti).map(d => `<button type="button" class="sec" data-acedia="${d.data}">${d.data.split('-').reverse().slice(0, 2).join('/')} · ${d.clientes} cliente${d.clientes > 1 ? 's' : ''}</button>`).join('') + '</div>';
+    $('aceAlert').hidden = true; return;
+  }
+  L.innerHTML = aceItems.length ? aceItems.map((it, i) => `<div class="aceit ${it.cod ? '' : 'nf'}"><select data-acei="${i}"><option value="">${it.cod ? '— tirar —' : '⚠️ não achei: escolha'}</option>${it.texto && !it.cod ? `<option value="txt:">manter "${esc(it.texto)}"</option>` : ''}${catOpts(it.cod)}</select><small>${it.cod ? (it.certeza < 85 ? `confira · você escreveu "${esc(it.texto)}"` : '') : `"${esc(it.texto)}"`}</small></div>`).join('')
+    : '<p class="muted">Os brinquedos reconhecidos aparecem aqui para você conferir.</p>';
+  aceCheck();
+}
+function aceDados(){
+  const brinq = aceItems.filter(x => x.cod || x.keep).map(x => x.cod ? CAT.brinquedos.find(b => b.cod === x.cod) : { nome: x.texto, cat: 'INT', cod: '' });
+  const dados = Docs.catalogoParaDados(CAT, Docs.reservaManual({ cliente: $('aceCli').value.trim(), data: $('aceData').value, kit: $('aceKit').value, brinquedos: brinq }));
+  return Docs.acervoDoDia(dados, $('aceData').value);
+}
+function aceCheck(){
+  const box = $('aceAlert'); if (!CAT || aceMulti){ box.hidden = true; return }
+  const msgs = [], nf = aceItems.filter(x => !x.cod && !x.keep).length;
+  if (nf) msgs.push(`${nf} item(ns) sem brinquedo escolhido.`);
+  if ($('aceData').value && aceItems.some(x => x.cod)){ const a = aceDados()[0]; if (a) a.alertas.forEach(t => msgs.push(t === 'sem kit, só adicionais' ? t : 'Composição do kit: ' + t)) }
+  box.hidden = !msgs.length; box.innerHTML = msgs.map(esc).join('<br>');
+}
+async function aceFromText(){
+  await loadCat(); const t = $('aceTxt').value;
+  const multi = Docs.lerReservasColadas(t, CAT);
+  if (multi.length){ aceMulti = Docs.catalogoParaDados(CAT, multi); aceRender(); return }
+  aceMulti = null; aceItems = Docs.lerListaBrinquedos(t, CAT).map(x => ({ texto: x.texto, cod: x.brinquedo?.cod || '', certeza: x.certeza }));
+  aceRender();
+}
+async function openAce(pre = {}){
+  await loadCat(); aceItems = []; aceMulti = null;
+  $('aceCli').value = pre.cliente || ''; $('aceData').value = pre.data || ''; $('aceKit').value = pre.kit ?? 'Oui'; $('aceTxt').value = pre.txt || '';
+  $('aceKey').value = LS.get('porta.gemini') || '';
+  if (pre.txt) await aceFromText(); else aceRender();
+  open('dlgAce');
+}
+let aceT; $('aceTxt').addEventListener('input', () => { clearTimeout(aceT); aceT = setTimeout(aceFromText, 350) });
+['aceData', 'aceKit', 'aceCli'].forEach(id => $(id).addEventListener('input', aceCheck));
+$('aceList').addEventListener('change', e => { const s = e.target.closest('[data-acei]'); if (!s) return; const it = aceItems[+s.dataset.acei]; if (s.value === 'txt:'){ it.keep = true; it.cod = '' } else { it.keep = false; it.cod = s.value; if (s.value) it.certeza = 100 } aceRender() });
+$('aceList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-acedia]'); if (!b) return;
+  b.textContent = 'Gerando…';
+  try { const lista = Docs.acervoDoDia(aceMulti, b.dataset.acedia); const bytes = await Docs.makeAcervoPdf(lista, await pdfLibs()); close('dlgAce'); sendFiles([new File([bytes], Docs.acervoFileName(b.dataset.acedia), { type: 'application/pdf' })]);
+    const al = lista.filter(a => a.alertas.length && a.kit); if (al.length) setTimeout(() => sendMsg({ body: '⚠️ Conferir no acervo de ' + b.dataset.acedia.split('-').reverse().join('/') + ':\n' + al.map(a => `• ${a.cliente}: ${a.alertas.join('; ')}`).join('\n') }), 800);
+  } catch (err){ toast('Não deu para gerar: ' + err.message); aceRender() }
+});
+$('aceKey').addEventListener('change', e => LS.set('porta.gemini', e.target.value.trim()));
+$('acePrint').onclick = () => { if (!(LS.get('porta.gemini') || $('aceKey').value.trim())){ $('aceKey').closest('details').open = true; $('aceKey').focus(); toast('Cole a chave da IA primeiro (uma vez só)'); return } $('aceImg').click() };
+$('aceImg').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const b = $('acePrint'); b.textContent = '📷 Lendo…'; b.disabled = true;
+  try {
+    await loadCat(); const key = (LS.get('porta.gemini') || $('aceKey').value).trim(); LS.set('porta.gemini', key);
+    const o = await Docs.lerPrintAcervo(f, key, CAT);
+    if (o.cliente && !$('aceCli').value) $('aceCli').value = o.cliente;
+    const d = Docs.parseDateBR(o.data); if (d && !$('aceData').value) $('aceData').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const k = ['Oui', 'Merci', 'Jolie'].find(x => new RegExp(x, 'i').test(o.kit)); if (k) $('aceKit').value = k;
+    $('aceTxt').value = o.brinquedos.join('\n'); await aceFromText();
+    toast(`Li ${o.brinquedos.length} brinquedos do print. Confira a lista.`);
+  } catch (err){ toast('Não consegui ler o print: ' + err.message) }
+  b.textContent = '📷 Ler de um print'; b.disabled = false;
+};
+$('aceXls').onclick = () => $('aceXlsF').click();
+$('aceXlsF').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const t = new Date(); t.setDate(t.getDate() - 1);
+    aceMulti = await Docs.readAcervoXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }, t.toISOString().slice(0, 10)); aceRender() }
+  catch (err){ toast('Não consegui ler a planilha: ' + err.message) }
+};
+async function buildAce(){
+  if (!$('aceCli').value.trim()) throw new Error('falta o nome da cliente');
+  if (!$('aceData').value) throw new Error('falta a data da festa');
+  if (!aceItems.some(x => x.cod || x.keep)) throw new Error('nenhum brinquedo na lista');
+  const a = aceDados(); const bytes = await Docs.makeAcervoPdf(a, await pdfLibs());
+  return new File([bytes], Docs.acervoFileName($('aceData').value).replace('.pdf', ` - ${$('aceCli').value.trim()}.pdf`).replace(/[\\/:*?"<>|]/g, ''), { type: 'application/pdf' });
+}
+$('acePrev').onclick = async () => { try { const f = await buildAce(), u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000) } catch (err){ toast('Não deu para gerar: ' + err.message) } };
+$('fAce').onsubmit = async e => {
+  e.preventDefault(); const b = $('aceGo'); b.disabled = true; b.textContent = 'Gerando…';
+  try { const f = await buildAce(); close('dlgAce'); sendFiles([f]); toast('Acervo gerado ✓ enviando') } catch (err){ toast('Não deu para gerar: ' + err.message) }
+  b.disabled = false; b.textContent = 'Gerar PDF e enviar';
+};
+
 /* ---------- aba Criar ---------- */
 const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 function criarList(){
@@ -1100,6 +1205,7 @@ function criarList(){
 $('btnCriar').onclick = () => { criarList(); open('dlgCriar') };
 $('crList').onclick = e => { const b = e.target.closest('[data-crg]'); if (!b) return; close('dlgCriar'); openGen(b.dataset.crg, b.dataset.crm) };
 $('crRec').onclick = () => { close('dlgCriar'); openGen('recreation', null, { kind: 'recreation', pairs: [] }) };
+$('crAce').onclick = () => { close('dlgCriar'); openAce() };
 $('crCon').onclick = () => { close('dlgCriar'); openGen('contract', null, { kind: 'contract', pairs: Docs.CONTRACT_HEADER.map(h => [h, '']) }) };
 $('btnFest').onclick = () => {
   const groups = new Map();

@@ -408,3 +408,207 @@ export function findFesta(nome, candidates, ref = new Date()) {
   if (rivals.length) return { match: null, ambiguous: [top, ...rivals].map(x => x.c) };
   return { match: top.c, score: top.s, ambiguous: [] };
 }
+
+/* ---------------- acervo (lista de separação de brinquedos) ---------------- */
+// Lê a planilha "Acervo LB" (.xlsx exportado do Google) e monta o acervo de cada cliente
+// com a mesma regra da aba "Kits - Separação": base do kit + brinquedos pela posição + itens de cada brinquedo.
+const unx = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+const colIdx = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1 };
+async function readSheets(bytes, JSZip, wanted) {
+  const z = await JSZip.loadAsync(bytes);
+  const wb = await z.file('xl/workbook.xml').async('string');
+  const rels = await z.file('xl/_rels/workbook.xml.rels').async('string');
+  const relMap = {}; for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) { const id = m[0].match(/Id="([^"]+)"/)?.[1], t = m[0].match(/Target="([^"]+)"/)?.[1]; if (id && t) relMap[id] = t.replace(/^\/?(xl\/)?/, 'xl/') }
+  const ssF = z.file('xl/sharedStrings.xml'), ss = [];
+  if (ssF) for (const m of (await ssF.async('string')).matchAll(/<si>([\s\S]*?)<\/si>/g)) ss.push(unx([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
+  const out = {};
+  for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
+    const name = unx(m[0].match(/name="([^"]+)"/)?.[1] || ''), rid = m[0].match(/r:id="([^"]+)"/)?.[1];
+    if (!wanted.includes(name) || !relMap[rid]) continue;
+    const xml = await z.file(relMap[rid]).async('string'), rows = [];
+    for (const rm of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      const row = [];
+      for (const cm of (rm[1] || '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const at = cm[1], body = cm[2] || '', ref = at.match(/r="([A-Z]+\d+)"/)?.[1], t = at.match(/t="([^"]+)"/)?.[1];
+        if (!ref) continue;
+        const v = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+        let val = null;
+        if (t === 's') val = ss[+v] ?? null;
+        else if (t === 'inlineStr') val = unx([...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(''));
+        else if (t === 'str' || t === 'e') val = v != null ? unx(v) : null;
+        else if (v != null) val = Number(v);
+        row[colIdx(ref)] = val;
+      }
+      rows.push(row);
+    }
+    out[name] = rows;
+  }
+  return out;
+}
+const anorm = s => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+const xlDate = n => { if (typeof n !== 'number' || n < 30000 || n > 80000) return null; const d = new Date(Math.round((n - 25569) * 864e5)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}` };
+// Dados compactos (só o que o acervo precisa) — cabem no aparelho.
+export async function readAcervoXlsx(bytes, { JSZip }, desde = '') {
+  const S = await readSheets(bytes, JSZip, ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits']);
+  for (const n of ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits']) if (!S[n]) throw new Error(`a planilha não tem a aba "${n}". É a planilha Acervo LB?`);
+  const kits = {}, comp = {};
+  for (const r of S['Cadastro Kits'].slice(1)) {
+    if (r[5]) kits[anorm(r[5])] = [Number(r[6]) || 0, Number(r[7]) || 0];
+    if (r[0] && r[1]) (comp[anorm(r[0])] ??= {})[String(r[1]).trim()] = Number(r[2]) || 0;
+  }
+  const pos = {}, codByName = {}, cat = {};
+  for (const r of S['Cadastro Brinquedos'].slice(1)) if (r[0] && r[5]) { codByName[anorm(r[3])] = r[5]; pos[r[5]] = typeof r[6] === 'number' ? r[6] : 999 }
+  const itens = {};
+  for (const r of S['Cadastro Itens'].slice(1)) if (r[1] && r[2]) (itens[r[2]] ??= []).push(String(r[1]).trim());
+  const reservas = [];
+  S['Reservas'].slice(3).forEach((r, i) => {
+    const data = xlDate(r[0]);
+    if (!data || !r[2] || !r[4] || data < desde) return;
+    const brinq = String(r[4]).trim();
+    if (r[6]) cat[brinq] = String(r[6]).trim();
+    reservas.push({ i, data, cliente: String(r[2]).trim(), kit: r[3] ? String(r[3]).trim() : '', brinquedo: brinq, cod: r[11] || codByName[anorm(brinq)] || '' });
+  });
+  const usados = new Set(reservas.map(r => r.cod));
+  const posU = {}, itensU = {}; for (const c of usados) { if (c in pos) posU[c] = pos[c]; if (itens[c]) itensU[c] = itens[c] }
+  return { v: 1, kits, comp, pos: posU, itens: itensU, cat, reservas, lidoEm: Date.now() };
+}
+export function acervoDias(D) {
+  const m = new Map(); for (const r of D.reservas) { if (!m.has(r.data)) m.set(r.data, new Set()); m.get(r.data).add(r.cliente) }
+  return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([data, s]) => ({ data, clientes: s.size }));
+}
+export function acervoDoDia(D, data) {
+  const by = new Map(); for (const r of D.reservas) if (r.data === data) { if (!by.has(r.cliente)) by.set(r.cliente, []); by.get(r.cliente).push(r) }
+  return [...by].map(([cliente, rs]) => {
+    const kit = (rs.find(r => r.kit) || {}).kit || '', linhas = [], k = D.kits[anorm(kit)];
+    if (kit && k) linhas.push(['base', 'Cavalete Madeira'], ['base', `${k[0]} placas de EVA`], ['base', 'Bordas'], ['base', 'Sapateira'], ['base', 'Itens da Sapateira'], ['base', 'Kit Limpeza'], ['base', `${k[1]} unifrme(s)`], ['base', `${k[1]} croc's`]);
+    for (const r of [...rs].sort((a, b) => ((D.pos[a.cod] ?? 999) - (D.pos[b.cod] ?? 999)) || a.i - b.i)) {
+      const nome = r.brinquedo.includes(' - ') ? r.brinquedo.slice(0, r.brinquedo.lastIndexOf(' - ')).trim() : r.brinquedo;
+      linhas.push(['brinquedo', nome]); for (const it of D.itens[r.cod] || []) linhas.push(['item', it]);
+    }
+    // conferência: a reserva fecha com a composição do kit?
+    const alertas = [], need = D.comp[anorm(kit)];
+    if (!kit) alertas.push('sem kit, só adicionais');
+    else if (need) {
+      const c = {}; for (const r of rs) { const g = D.cat[r.brinquedo]; if (g) c[g] = (c[g] || 0) + 1 }
+      for (const g of Object.keys(need)) if ((c[g] || 0) !== need[g]) alertas.push(`${g}: tem ${c[g] || 0}, o kit pede ${need[g]}`);
+    }
+    return { cliente, kit, data, linhas, alertas };
+  });
+}
+export async function makeAcervoPdf(lista, { PDFLib, fontkit, fetchBytes }) {
+  const { PDFDocument, rgb } = PDFLib;
+  const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
+  const [fr, fb] = await Promise.all(['fonts/Montserrat_400Regular.ttf', 'fonts/Montserrat_600SemiBold.ttf'].map(fetchBytes));
+  const R = await pdf.embedFont(fr, { subset: true }), B = await pdf.embedFont(fb, { subset: true });
+  const CINZA = rgb(0.949, 0.949, 0.949), BORDA = rgb(0.62, 0.62, 0.62), TINTA = rgb(0.13, 0.13, 0.13), MUDO = rgb(0.47, 0.47, 0.47);
+  const W = 595.28, H = 841.89, x0 = 150, rh = 17;
+  const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const clean = s => String(s ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '');
+  for (const a of lista) {
+    let page = pdf.addPage([W, H]), y = H - 70;
+    const [yy, mm, dd] = a.data.split('-'), dow = DIAS[new Date(+yy, mm - 1, +dd).getDay()];
+    const head = (lbl, val, bold) => {
+      page.drawText(lbl, { x: x0, y, size: 11, font: R, color: TINTA });
+      page.drawRectangle({ x: x0 + 55, y: y - 5, width: 190, height: 18, color: CINZA });
+      const f = bold ? B : R, t = clean(val), w = f.widthOfTextAtSize(t, 11);
+      page.drawText(t, { x: bold ? x0 + 150 - w / 2 : x0 + 60, y, size: 11, font: f, color: TINTA }); y -= 20;
+    };
+    head('Cliente', a.cliente); head('Kit:', a.kit || '—', true); head('Data:', `${dd}/${mm}/${yy}`, true);
+    page.drawText(`${dow} · ${a.linhas.filter(l => l[0] === 'brinquedo').length} brinquedos · ${a.linhas.length} itens para conferir`, { x: x0, y: y - 2, size: 8.5, font: R, color: MUDO }); y -= 22;
+    for (const [tipo, txt] of a.linhas) {
+      if (y < 50) { page = pdf.addPage([W, H]); y = H - 60; page.drawText(clean(`${a.cliente} (continuação)`), { x: x0, y, size: 10, font: B, color: TINTA }); y -= 22 }
+      page.drawRectangle({ x: x0, y: y - 4, width: 40, height: rh, borderColor: BORDA, borderWidth: 0.6, color: rgb(1, 1, 1) });
+      if (tipo !== 'item') page.drawRectangle({ x: x0 + 46, y: y - 4, width: 200, height: rh, color: CINZA });
+      page.drawText(clean(txt), { x: x0 + 52 + (tipo === 'item' ? 10 : 0), y: y + 1, size: 10.5, font: tipo === 'brinquedo' ? B : R, color: TINTA });
+      y -= rh;
+    }
+  }
+  pdf.setTitle(lista[0] ? `Acervo ${lista[0].data.split('-').reverse().join('/')}` : 'Acervo');
+  return pdf.save();
+}
+export const acervoFileName = data => { const [y, m, d] = data.split('-'); const dow = ['Domingo', 'Segunda', 'Terca', 'Quarta', 'Quinta', 'Sexta', 'Sabado'][new Date(+y, m - 1, +d).getDay()]; return `Acervo ${d}-${m} ${dow}.pdf` };
+
+/* ---------------- acervo a partir do que ela cola (ou do print) ---------------- */
+const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+/ ]/g, ' ').replace(/\s+/g, ' ').trim();
+const bigr = s => { const t = ' ' + s + ' ', o = new Map(); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); o.set(b, (o.get(b) || 0) + 1) } return o };
+const dice = (a, b) => { if (!a || !b) return 0; const A = bigr(a), B = bigr(b); let x = 0, n = 0; for (const [k, v] of A) { n += v; x += Math.min(v, B.get(k) || 0) } for (const v of B.values()) n += v; return 2 * x / n };
+// Catálogo (acervo-catalogo.json) -> mesmo formato que acervoDoDia usa.
+export function catalogoParaDados(C, reservas = []) {
+  const pos = {}, cat = {}, itens = C.itens || {};
+  for (const b of C.brinquedos) { pos[b.cod] = b.pos; cat[`${b.nome} - ${b.cat}`] = b.cat }
+  return { kits: C.kits, comp: C.comp, pos, itens, cat, reservas };
+}
+export function acharBrinquedo(texto, C, prefCat = '') {
+  const q = fold(String(texto).replace(/\s-\s(G|M|P|ADD|INT)\s*$/i, ''));
+  if (!q || q.length < 3) return null;
+  let best = null;
+  for (const b of C.brinquedos) {
+    const n = fold(b.nome);
+    if (/nao usar/.test(n) || n === 'extra') continue;
+    let s;
+    if (n === q) s = 1;
+    else if ((q.startsWith(n + ' ') || n.startsWith(q + ' ')) && Math.min(n.length, q.length) >= 4) s = 0.85;
+    else if ((q.includes(n) || n.includes(q)) && Math.min(n.length, q.length) >= 4) s = 0.6 + 0.3 * Math.min(n.length, q.length) / Math.max(n.length, q.length);
+    else s = dice(n, q);
+    if (prefCat && b.cat === prefCat) s += 0.12;           // estava embaixo de GRANDES / MÉDIO / PEQUENOS
+    if (!best || s > best.s) best = { b, s };
+  }
+  return best && best.s >= 0.55 ? { b: best.b, s: Math.min(1, best.s) } : null;
+}
+// Texto colado: lista do WhatsApp ("GRANDES 1- Cozinha + geladeira 2- Mesa de carrinhos"), linhas soltas ou separadas por vírgula.
+export function lerListaBrinquedos(texto, C) {
+  const t = String(texto || '').replace(/\r/g, '')
+    .replace(/\b(grandes?|m[eé]dios?|pequenos?|adicionais?|extras?)\b\s*:?/gi, m => `\n§${m.trim().replace(':', '')}§\n`)
+    .replace(/(^|\s)\d{1,2}\s*[-–.)]\s*(?=\D)/g, '\n');
+  const out = []; let sec = '';
+  for (const raw of t.split(/\n|;|,(?!\d)/)) {
+    const hdr = raw.match(/§(.+)§/);
+    if (hdr) { const h = fold(hdr[1]); sec = h.startsWith('gran') ? 'G' : h.startsWith('med') ? 'M' : h.startsWith('peq') ? 'P' : 'ADD'; continue }
+    const p = raw.replace(/^[\s•*\-–✅✔️☑️🔹▪️]+/u, '').replace(/^\d+\s*x\s*/i, '').trim();
+    if (p.length < 3 || /^le brinquet$/i.test(p)) continue;
+    const m = acharBrinquedo(p, C, sec);
+    out.push({ texto: p, brinquedo: m ? m.b : null, certeza: m ? Math.round(m.s * 100) : 0 });
+  }
+  return out;
+}
+// Linhas copiadas da aba Reservas (Data, OS, Cliente, Kit, Brinquedo, ...): várias clientes e datas de uma vez.
+export function lerReservasColadas(texto, C) {
+  const out = [];
+  String(texto || '').replace(/\r/g, '').split('\n').forEach((ln, i) => {
+    const c = ln.split('\t'); if (c.length < 5) return;
+    const m = String(c[0]).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m || !c[2] || !c[4]) return;
+    const y = m[3].length === 2 ? '20' + m[3] : m[3], data = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    const hit = acharBrinquedo(c[4], C);
+    out.push({ i, data, cliente: c[2].trim(), kit: (c[3] || '').trim(), brinquedo: hit ? `${hit.b.nome} - ${hit.b.cat}` : c[4].trim(), cod: hit ? hit.b.cod : '' });
+  });
+  return out;
+}
+export function reservaManual({ cliente, data, kit, brinquedos }) {
+  return brinquedos.map((b, i) => ({ i, data, cliente, kit: kit || '', brinquedo: `${b.nome} - ${b.cat}`, cod: b.cod }));
+}
+
+/* ---------------- ler o print com IA (Gemini, chave fica só no aparelho) ---------------- */
+export async function lerPrintAcervo(file, key, C) {
+  const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file) });
+  const nomes = C.brinquedos.filter(b => !/NAO USAR/i.test(b.nome)).map(b => `${b.nome} (${b.cat})`).join('; ');
+  const prompt = `Esta imagem é um print com a escolha de brinquedos de uma festa infantil (pode ser conversa de WhatsApp, planilha ou lista).
+Extraia: o nome da cliente (mãe), a data da festa (dd/mm/aaaa), o kit (Oui, Merci, Jolie ou vazio) e a lista de brinquedos escolhidos, um por item, como escrito.
+Quando um brinquedo for claramente um destes do catálogo, use o nome do catálogo: ${nomes}.
+Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","data":"","kit":"","brinquedos":[""]}`;
+  let last;
+  for (const model of ['gemini-2.5-flash', 'gemini-flash-latest']) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/png', data: b64 } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '{}';
+      const o = JSON.parse(txt.replace(/^```json|```$/g, '').trim());
+      return { cliente: String(o.cliente || '').trim(), data: String(o.data || '').trim(), kit: String(o.kit || '').trim(), brinquedos: (o.brinquedos || []).map(String) };
+    }
+    last = j.error?.message || ('erro ' + r.status);
+    if (r.status === 400 || r.status === 403) break;   // chave errada: não adianta tentar outro modelo
+  }
+  throw new Error(last || 'não consegui ler o print');
+}
