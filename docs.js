@@ -316,3 +316,39 @@ export const recreationFileName = f => {
   const m = String(f.quando || '').match(/(\d{1,2})\/(\d{1,2})/);
   return `Recreacao - ${f.mae}${m ? ' ' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0') : ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '');
 };
+
+/* ---------------- achar a festa de cada ficha de recreação ---------------- */
+// O formulário de recreação só traz o nome da mãe. A festa (endereço, data, horário)
+// vem do formulário de contrato da mesma pessoa, ou de uma mensagem que cite o nome dela.
+const STOP = new Set(['de', 'da', 'do', 'dos', 'das', 'e', 'mae', 'mamae', 'sra', 'dona', 'festa', 'aniversario']);
+export function nameTokens(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+}
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+export function festaWhen(data, inicio, fim) {
+  const dt = parseDateBR(data); if (!dt) return '';
+  const h = s => { const m = String(s || '').match(/(\d{1,2})(?::(\d{2}))?/); return m ? (+m[1]) + 'h' + (m[2] && m[2] !== '00' ? m[2] : '') : '' };
+  const dm = String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
+  return [DIAS[dt.getDay()], dm, [h(inicio), h(fim)].filter(Boolean).join(' - ')].filter(Boolean).join(' ');
+}
+// candidates: [{ names: [texto...], endereco, quando, data: Date|null, fonte }]
+// Retorna { match, score, ambiguous: [cands] }. Exige o primeiro nome igual; sobrenome desempata.
+export function findFesta(nome, candidates, ref = new Date()) {
+  const q = nameTokens(nome); if (!q.length) return { match: null, ambiguous: [] };
+  const scored = [];
+  for (const c of candidates) {
+    if (!c.endereco) continue;
+    const toks = new Set(c.names.flatMap(nameTokens));
+    if (!toks.has(q[0])) continue;                       // primeiro nome obrigatório
+    let s = 2; for (const t of q.slice(1)) if (toks.has(t)) s += 1;
+    if (c.fonte === 'contrato') s += 0.5;                 // contrato é a fonte mais confiável
+    if (c.data && c.data >= new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1)) s += 0.25; // festa ainda não passou
+    scored.push({ c, s });
+  }
+  if (!scored.length) return { match: null, ambiguous: [] };
+  scored.sort((a, b) => b.s - a.s);
+  const top = scored[0], rivals = scored.filter(x => x.s === top.s && x.c.endereco.toLowerCase() !== top.c.endereco.toLowerCase());
+  if (rivals.length) return { match: null, ambiguous: [top, ...rivals].map(x => x.c) };
+  return { match: top.c, score: top.s, ambiguous: [] };
+}

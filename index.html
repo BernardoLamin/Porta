@@ -382,7 +382,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261214022547';
+import * as Docs from './docs.js?v=20261217213702';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -660,7 +660,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261214022547';
+const APP_V = '20261217213702';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -852,8 +852,30 @@ const saveKit = (k, v) => { try { const m = JSON.parse(LS.get('porta.kits') || '
 // busca nas mensagens recentes: lista de brinquedos (linhas "Nome - G/M/P"), endereço e "Dom 13/12 15h - 18h"
 const recent = () => [...msgs].sort((a, b) => b.ts - a.ts).filter(m => m.body);
 const lastToys = () => (recent().find(m => (m.body.match(/ - [GMP]\b/g) || []).length >= 3) || {}).body || '';
-const lastAddr = () => (recent().find(m => /^(rua|r\.|av\.?|avenida|estrada|praia|travessa|alameda)\b/i.test(m.body.trim()) && m.body.length < 140) || {}).body || '';
-const lastWhen = () => (recent().find(m => /\b\d{1,2}\/\d{1,2}\b.*\d{1,2}h/i.test(m.body) && m.body.length < 60) || {}).body || '';
+/* Endereço e horário da ficha de recreação: vêm da festa DESTA mãe (contrato ou mensagem com o nome dela), nunca do último endereço colado. */
+const ADDR_RE = /^(rua|r\.|av\.?|avenida|estrada|estr\.|praia|travessa|tv\.|alameda|al\.|rodovia|largo|pra[çc]a|condom[ií]nio)\s/i;
+function addrLine(body){
+  for (const raw of String(body || '').split('\n')){
+    const l = raw.trim().replace(/^[\s•*\-📍📭🏠]+/u, '').replace(/^endere[cç]o( do evento| da festa)?\s*:\s*/i, '').trim();
+    if (ADDR_RE.test(l) && l.length < 160) return l;
+  }
+  return '';
+}
+function festaCandidates(){
+  const out = [];
+  for (const m of msgs){
+    const f = formOf(m);
+    if (f && f.kind === 'contract'){
+      const d = Docs.contractFromForm(f);
+      out.push({ names: [d.responsavel, d.aniversariante], endereco: d.enderecoEvento, quando: Docs.festaWhen(d.data, d.inicio, d.fim), data: Docs.parseDateBR(d.data), fonte: 'contrato', quem: d.responsavel });
+    } else if (!f && m.body){
+      const a = addrLine(m.body);
+      if (a) out.push({ names: [m.body], endereco: a, quando: '', data: null, fonte: 'mensagem', quem: '' });
+    }
+  }
+  return out;
+}
+const allAddrs = () => [...new Set(festaCandidates().map(c => c.endereco).filter(Boolean))];
 let gen = null;
 function fld(id, label, value, opt = {}){
   const v = esc(value ?? '');
@@ -898,11 +920,19 @@ function openGen(kind, mid){
     $('genGo').textContent = 'Gerar contrato e enviar';
   } else {
     const P = f.pairs, nome = (P.find(([h]) => /seu nome/i.test(h)) || [])[1] || '';
+    const r = Docs.findFesta(nome, festaCandidates(), new Date(m.ts)), c = r.match;
+    gen.auto = c ? c.endereco : '';
     $('hGen').textContent = '📋 Ficha de recreação';
-    $('genInfo').textContent = `${P.length} respostas do formulário. Confira a mãe, a data e o endereço.`;
-    $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) + fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', lastWhen(), { w: 1 }) +
-      fld('endereco', 'Endereço', lastAddr(), { w: 1 }) + fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
+    $('genInfo').innerHTML = c
+      ? `✅ Achei a festa de <b>${esc(nome)}</b> ${c.fonte === 'contrato' ? `no contrato de <b>${esc(c.quem)}</b>` : 'numa mensagem com o nome dela'}. Confira antes de gerar.`
+      : r.ambiguous.length
+        ? `⚠️ Há mais de uma festa com o nome <b>${esc(nome)}</b>. Escolha o endereço certo na lista.`
+        : `⚠️ Não achei a festa de <b>${esc(nome || 'esta mãe')}</b> na conversa (cole o formulário de contrato dela, ou escolha o endereço na lista).`;
+    $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) + fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', c ? c.quando : '', { w: 1 }) +
+      fld('endereco', 'Endereço da festa', c ? c.endereco : '', { w: 1, list: 'addrList' }) + fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
+      `<datalist id="addrList">${(r.ambiguous.length ? r.ambiguous.map(x => x.endereco) : allAddrs()).map(a => `<option value="${esc(a)}">`).join('')}</datalist>` +
       `<div class="sum">${P.slice(1, 6).map(([q, a]) => `${esc(q)} <b>${esc(a || '—')}</b>`).join('<br>')}${P.length > 6 ? '<br>…' : ''}</div>`;
+    $('g_endereco').addEventListener('input', () => { delete gen.okOther });
     $('genGo').textContent = 'Gerar ficha e enviar';
   }
   open('dlgGen');
@@ -919,6 +949,17 @@ async function buildGen(){
     return new File([bytes], Docs.contractFileName(d), { type: 'application/pdf' });
   }
   const f = { mae: gv('mae'), quando: gv('quando'), endereco: gv('endereco'), recreador: gv('recreador'), pairs: gen.f.pairs };
+  // conferência antes de gerar: sem endereço/data não sai, e endereço de outra mãe não passa calado
+  if (!f.mae) throw new Error('falta o nome da mãe');
+  if (!f.endereco) throw new Error('falta o endereço da festa');
+  if (!f.quando) throw new Error('falta a data e o horário');
+  if (f.endereco !== gen.auto){
+    const dono = festaCandidates().find(c => c.fonte === 'contrato' && c.endereco.toLowerCase() === f.endereco.toLowerCase());
+    if (dono && Docs.nameTokens(dono.quem)[0] && Docs.nameTokens(dono.quem)[0] !== Docs.nameTokens(f.mae)[0] && !gen.okOther){
+      gen.okOther = true;
+      throw new Error(`esse endereço é da festa de ${dono.quem}. Se estiver certo, toque de novo para gerar`);
+    }
+  }
   const bytes = await Docs.makeRecreationXlsx(f, { JSZip: await loadJSZip() });
   return new File([bytes], Docs.recreationFileName(f), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
