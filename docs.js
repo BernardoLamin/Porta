@@ -299,7 +299,8 @@ export async function makeRecreationXlsx(f, { JSZip }) {
     `<row r="1">${cell('B1', `Recreação · ${f.mae}`, 1)}</row>`,
     `<row r="2">${cell('C2', f.recreador || f.mae, 2)}</row>`,
   ];
-  const lines = [['Mãe / festa', f.mae, 4], ['Data e horário', f.quando, 4], ['Endereço', f.endereco, 4], ...f.pairs.filter(([q]) => q).map(([q, a]) => [q, a, 5])];
+  const top = f.local === false ? [['Mãe / festa', f.mae, 4]] : [['Mãe / festa', f.mae, 4], ['Data e horário', f.quando, 4], ['Endereço', f.endereco, 4]];
+  const lines = [...top, ...f.pairs.filter(([q]) => q).map(([q, a]) => [q, a, 5])];
   lines.forEach(([q, a, s], i) => { const r = i + 3; rows.push(`<row r="${r}" ht="${rowH(q, a)}" customHeight="1">${cell('B' + r, q, 3)}${cell('C' + r, a ?? '', s)}</row>`) });
   const last = lines.length + 2;
   const sheet = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="B1:C${last}"/><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="2" topLeftCell="C3" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr baseColWidth="8" defaultRowHeight="15"/><cols><col width="3" customWidth="1" min="1" max="1"/><col width="30" customWidth="1" min="2" max="2"/><col width="40" customWidth="1" min="3" max="3"/></cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.75" right="0.75" top="1" bottom="1" header="0.5" footer="0.5"/></worksheet>`;
@@ -312,10 +313,65 @@ export async function makeRecreationXlsx(f, { JSZip }) {
   z.file('xl/worksheets/sheet1.xml', sheet);
   return z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
-export const recreationFileName = f => {
+export const recreationFileName = (f, ext = 'xlsx') => {
   const m = String(f.quando || '').match(/(\d{1,2})\/(\d{1,2})/);
-  return `Recreacao - ${f.mae}${m ? ' ' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0') : ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '');
+  return `Recreacao - ${f.mae}${m ? ' ' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0') : ''}.${ext}`.replace(/[\\/:*?"<>|]/g, '');
 };
+export const RECREATION_QUESTIONS = RECREATION_HEADER.filter(h => !/carimbo|seu nome/i.test(h));
+
+/* ---------------- ficha de recreação (PDF, mesmo layout da planilha) ---------------- */
+// Título, nome do recreador, e a tabela de duas colunas: pergunta em verde-sálvia com letra branca,
+// resposta centralizada; as 3 primeiras respostas (mãe, data, endereço) em cinza e negrito.
+export async function makeRecreationPdf(f, { PDFLib, fontkit, fetchBytes }) {
+  const { PDFDocument, rgb } = PDFLib;
+  const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
+  const [fr, fb] = await Promise.all(['fonts/Montserrat_400Regular.ttf', 'fonts/Montserrat_600SemiBold.ttf'].map(fetchBytes));
+  const R = await pdf.embedFont(fr, { subset: true }), B = await pdf.embedFont(fb, { subset: true });
+  const hex = h => rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255);
+  const VERDE = hex('8C997D'), CINZA = hex('F2F2F2'), BORDA = hex('BFBFBF'), TINTA = hex('222222'), VAZIO = hex('9E9E9E');
+  const W = 595.28, H = 841.89, M = 48, C1 = 205, C2 = W - 2 * M - C1, PAD = 6, LH = 12.5;
+  const wrap = (text, font, size, width) => {
+    const out = [];
+    const clean = String(text ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ +$/gm, '');
+    for (const para of clean.split('\n')) {
+      let line = '';
+      for (const w of para.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + ' ' + w : w;
+        if (font.widthOfTextAtSize(t, size) <= width) { line = t; continue }
+        if (line) out.push(line);
+        line = w;
+        while (font.widthOfTextAtSize(line, size) > width) { let k = line.length; while (k > 1 && font.widthOfTextAtSize(line.slice(0, k), size) > width) k--; out.push(line.slice(0, k)); line = line.slice(k) }
+      }
+      out.push(line);
+    }
+    return out.length ? out : [''];
+  };
+  let page = pdf.addPage([W, H]), y = H - M;
+  const head = () => {
+    page.drawText(`Recreação · ${f.mae || ''}`, { x: M, y: y - 14, size: 13, font: B, color: TINTA }); y -= 30;
+    const rec = f.recreador || f.mae || '';
+    if (rec) { const w = B.widthOfTextAtSize(rec, 11); page.drawText(rec, { x: M + C1 + (C2 - w) / 2, y: y - 11, size: 11, font: B, color: TINTA }) }
+    y -= 24;
+  };
+  head();
+  const top = f.local === false ? [['Mãe / festa', f.mae, 'top']] : [['Mãe / festa', f.mae, 'top'], ['Data e horário', f.quando, 'top'], ['Endereço', f.endereco, 'top']];
+  const lines = [...top, ...f.pairs.filter(([q]) => q).map(([q, a]) => [q, a, 'body'])];
+  for (const [q, a, kind] of lines) {
+    const ql = wrap(q, R, 9.5, C1 - 2 * PAD), empty = !String(a ?? '').trim();
+    const af = kind === 'top' ? B : R, al = wrap(empty ? (kind === 'top' ? 'preencher' : '') : a, af, 10, C2 - 2 * PAD);
+    const h = Math.max(24, Math.max(ql.length, al.length) * LH + 2 * PAD);
+    if (y - h < M) { page = pdf.addPage([W, H]); y = H - M }
+    page.drawRectangle({ x: M, y: y - h, width: C1, height: h, color: VERDE, borderColor: BORDA, borderWidth: 0.6 });
+    page.drawRectangle({ x: M + C1, y: y - h, width: C2, height: h, color: kind === 'top' ? CINZA : rgb(1, 1, 1), borderColor: BORDA, borderWidth: 0.6 });
+    const qy = y - (h - ql.length * LH) / 2 - 9.5;
+    ql.forEach((t, i) => page.drawText(t, { x: M + PAD, y: qy - i * LH, size: 9.5, font: R, color: rgb(1, 1, 1) }));
+    const ay = y - (h - al.length * LH) / 2 - 10;
+    al.forEach((t, i) => { const w = af.widthOfTextAtSize(t, 10); page.drawText(t, { x: M + C1 + (C2 - w) / 2, y: ay - i * LH, size: 10, font: af, color: empty ? VAZIO : TINTA }) });
+    y -= h;
+  }
+  pdf.setTitle(`Recreação · ${f.mae || ''}`);
+  return pdf.save();
+}
 
 /* ---------------- achar a festa de cada ficha de recreação ---------------- */
 // O formulário de recreação só traz o nome da mãe. A festa (endereço, data, horário)

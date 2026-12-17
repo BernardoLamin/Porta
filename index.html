@@ -98,6 +98,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gf label.w{grid-column:1/-1}
 .gf input,.gf textarea,.gf select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;width:100%;color:var(--ink)}
 .gf textarea{min-height:70px;resize:vertical;font:inherit;font-size:15px}
+.gf .ck span{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}.gf .ck input{width:20px;height:20px;padding:0;flex:none}
+.gf .lochint{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}
+.gf .fmt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:14px;color:var(--mute)}.gf .fmt label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px}.gf .fmt input{width:20px;height:20px;padding:0;flex:none}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:10px}.cr small{display:block;color:var(--mute);font-size:12px}.cr .ok{color:#2e9e5b;font-weight:600}.crh{font-size:14px;margin:14px 0 6px}.crnew{justify-content:flex-start;flex-wrap:wrap}
+@media(max-width:400px){.ib{padding:0 8px;font-size:13.5px}}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
@@ -250,6 +255,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <header class="top">
     <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
     <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
+    <button class="ib" id="btnCriar" hidden title="Criar ficha de recreação ou contrato">Criar</button>
     <button class="ib" id="btnFest" hidden title="Festas: tudo de cada festa junto">Festas</button>
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
@@ -364,6 +370,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <form class="gf" id="snForm" hidden><label class="w">Título<input id="snT" maxlength="80" placeholder="ex.: Lembrete da 2ª parcela"></label><label class="w">Texto<textarea id="snB" rows="5" placeholder="Escreva a mensagem"></textarea></label></form>
   <div class="row"><button type="button" class="sec" id="snNew">+ Nova resposta</button><button type="button" class="pri" id="snSave" hidden>Salvar</button><button type="button" class="pri" data-close="dlgSnip" id="snClose">Fechar</button></div>
 </div></div>
+<div class="dlg" id="dlgCriar" role="dialog" aria-modal="true" aria-labelledby="hCriar"><div class="card">
+  <h2 id="hCriar">✨ Criar</h2><p>Ficha de recreação ou contrato, do zero ou a partir das respostas coladas aqui. Na hora de gerar, a ficha pode sair em Excel ou PDF.</p>
+  <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button></div>
+  <h3 class="crh">Respostas coladas na conversa</h3>
+  <div class="sn" id="crList"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgCriar">Fechar</button></div>
+</div></div>
 <div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card">
   <h2 id="hFest">🎈 Festas</h2><p>Tudo de cada festa junto, organizado pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
@@ -382,7 +395,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217215351';
+import * as Docs from './docs.js?v=20261217215934';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -660,7 +673,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217215351';
+const APP_V = '20261217215934';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -884,15 +897,15 @@ function fld(id, label, value, opt = {}){
 }
 const gv = id => ($('g_' + id)?.value ?? '').trim();
 const num = s => Number(String(s).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) || 0;
-function openGen(kind, mid){
-  const m = msgs.find(x => x.id === mid); const f = m && formOf(m); if (!f) return;
-  gen = { kind, f };
+function openGen(kind, mid, blank){
+  const m = mid ? msgs.find(x => x.id === mid) : null; const f = blank || (m && formOf(m)); if (!f) return;
+  gen = { kind, f, blank: !!blank };
   if (kind === 'contract'){
     const d = Docs.contractFromForm(f), dt = Docs.parseDateBR(d.data);
     const due = dt ? Docs.fmtDateBR(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 3)) : '';
     const frete = LS.get('porta.frete') || '';
     $('hGen').textContent = '📄 Contrato · ' + (d.responsavel || 'cliente');
-    $('genInfo').textContent = 'Já preenchi com o formulário. Confira e complete o que não vem nele (valores, frete, brinquedos).';
+    $('genInfo').textContent = gen.blank ? 'Contrato novo: preencha os dados da cliente e da festa.' : 'Já preenchi com o formulário. Confira e complete o que não vem nele (valores, frete, brinquedos).';
     $('genFields').innerHTML =
       fld('responsavel', 'Responsável', d.responsavel) + fld('qualificacao', 'Qualificação civil', d.qualificacao) +
       fld('cpf', 'CPF', d.cpf) + fld('telefone', 'Telefone', d.telefone) +
@@ -920,18 +933,28 @@ function openGen(kind, mid){
     $('genGo').textContent = 'Gerar contrato e enviar';
   } else {
     const P = f.pairs, nome = (P.find(([h]) => /seu nome/i.test(h)) || [])[1] || '';
-    const r = Docs.findFesta(nome, festaCandidates(), new Date(m.ts)), c = r.match;
+    const r = gen.blank ? { match: null, ambiguous: [] } : Docs.findFesta(nome, festaCandidates(), new Date(m ? m.ts : Date.now())), c = r.match;
     gen.auto = c ? c.endereco : '';
-    $('hGen').textContent = '📋 Ficha de recreação';
-    $('genInfo').innerHTML = c
-      ? `✅ Achei a festa de <b>${esc(nome)}</b> ${c.fonte === 'contrato' ? `no contrato de <b>${esc(c.quem)}</b>` : 'numa mensagem com o nome dela'}. Confira antes de gerar.`
-      : r.ambiguous.length
-        ? `⚠️ Há mais de uma festa com o nome <b>${esc(nome)}</b>. Escolha o endereço certo na lista.`
-        : `⚠️ Não achei a festa de <b>${esc(nome || 'esta mãe')}</b> na conversa. Preencha abaixo, ou gere em branco: a ficha vai com um aviso para preencher à mão.`;
-    $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) + fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', c ? c.quando : '', { w: 1 }) +
-      fld('endereco', 'Endereço da festa', c ? c.endereco : '', { w: 1, list: 'addrList' }) + fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
+    const showLoc = LS.get('porta.recLocal') === '1', fmt = LS.get('porta.recFmt') || 'xlsx';
+    $('hGen').textContent = gen.blank ? '📋 Nova ficha de recreação' : '📋 Ficha de recreação';
+    $('genInfo').innerHTML = gen.blank ? 'Preencha o que a mãe respondeu. O que ficar em branco sai em branco na ficha.' : `${P.length} respostas do formulário de <b>${esc(nome || '—')}</b>. Confira e gere.`;
+    const locInfo = c
+      ? `✅ Achei a festa ${c.fonte === 'contrato' ? `no contrato de <b>${esc(c.quem)}</b>` : 'numa mensagem com o nome dela'}.`
+      : r.ambiguous.length ? `⚠️ Há mais de uma festa com esse nome. Escolha o endereço certo na lista.`
+      : `⚠️ Não achei a festa na conversa. Preencha, ou deixe em branco: a ficha vai com aviso para preencher à mão.`;
+    $('genFields').innerHTML = fld('mae', 'Mãe / festa', nome, { w: 1 }) +
+      `<label class="w ck"><span><input type="checkbox" id="g_local" ${showLoc ? 'checked' : ''}> Mostrar data e endereço na ficha</span></label>` +
+      `<div id="locBox" style="display:${showLoc ? 'contents' : 'none'}"><p class="w lochint">${locInfo}</p>` +
+        fld('quando', 'Data e horário (ex.: Dom 13/12 15h - 18h)', c ? c.quando : '', { w: 1 }) +
+        fld('endereco', 'Endereço da festa', c ? c.endereco : '', { w: 1, list: 'addrList' }) + `</div>` +
+      fld('recreador', 'Recreador (opcional)', '', { w: 1 }) +
       `<datalist id="addrList">${(r.ambiguous.length ? r.ambiguous.map(x => x.endereco) : allAddrs()).map(a => `<option value="${esc(a)}">`).join('')}</datalist>` +
-      `<div class="sum">${P.slice(1, 6).map(([q, a]) => `${esc(q)} <b>${esc(a || '—')}</b>`).join('<br>')}${P.length > 6 ? '<br>…' : ''}</div>`;
+      (gen.blank
+        ? Docs.RECREATION_QUESTIONS.map((q, i) => fld('q' + i, q, '', /brincadeiras!|coment|brincadeira que/i.test(q) ? { w: 1, area: 1, rows: 3 } : { w: 1 })).join('')
+        : `<div class="sum">${P.slice(1, 6).map(([q, a]) => `${esc(q)} <b>${esc(a || '—')}</b>`).join('<br>')}${P.length > 6 ? '<br>…' : ''}</div>`) +
+      `<div class="w fmt" role="radiogroup" aria-label="Exportar como">Exportar como <label><input type="radio" name="g_fmt" value="xlsx" ${fmt === 'xlsx' ? 'checked' : ''}> Excel</label><label><input type="radio" name="g_fmt" value="pdf" ${fmt === 'pdf' ? 'checked' : ''}> PDF</label></div>`;
+    $('g_local').onchange = e => { $('locBox').style.display = e.target.checked ? 'contents' : 'none'; LS.set('porta.recLocal', e.target.checked ? '1' : '0') };
+    document.querySelectorAll('input[name="g_fmt"]').forEach(x => x.onchange = () => LS.set('porta.recFmt', x.value));
     $('g_endereco').addEventListener('input', () => { delete gen.okOther });
     $('genGo').textContent = 'Gerar ficha e enviar';
   }
@@ -948,21 +971,32 @@ async function buildGen(){
     const bytes = await Docs.makeContract(d, await pdfLibs());
     return new File([bytes], Docs.contractFileName(d), { type: 'application/pdf' });
   }
-  const f = { mae: gv('mae'), quando: gv('quando'), endereco: gv('endereco'), recreador: gv('recreador'), pairs: gen.f.pairs };
-  // conferência antes de gerar: sem endereço/data não sai, e endereço de outra mãe não passa calado
+  const local = !!$('g_local')?.checked, fmt = document.querySelector('input[name="g_fmt"]:checked')?.value || 'xlsx';
+  const pairs = gen.blank
+    ? [['Carimbo de data/hora', Docs.fmtDateBR(new Date())], ...Docs.RECREATION_QUESTIONS.map((q, i) => [q, gv('q' + i)]), ['Seu nome', gv('mae')]]
+    : gen.f.pairs;
+  const f = { mae: gv('mae'), quando: local ? gv('quando') : '', endereco: local ? gv('endereco') : '', recreador: gv('recreador'), pairs, local };
   if (!f.mae) throw new Error('falta o nome da mãe');
-  // endereço/horário podem ir em branco: a ficha sai assim mesmo e vai com aviso para preencher à mão
-  const faltam = [!f.quando && 'data e horário', !f.endereco && 'endereço'].filter(Boolean);
-  gen.aviso = faltam.length ? `⚠️ Ficha de ${f.mae} saiu sem ${faltam.join(' e ')}. Preencher manualmente na planilha antes de mandar para o recreador.` : '';
-  if (f.endereco !== gen.auto){
-    const dono = festaCandidates().find(c => c.fonte === 'contrato' && c.endereco.toLowerCase() === f.endereco.toLowerCase());
-    if (dono && Docs.nameTokens(dono.quem)[0] && Docs.nameTokens(dono.quem)[0] !== Docs.nameTokens(f.mae)[0] && !gen.okOther){
-      gen.okOther = true;
-      throw new Error(`esse endereço é da festa de ${dono.quem}. Se estiver certo, toque de novo para gerar`);
+  gen.aviso = '';
+  if (local){
+    // data/endereço podem ir em branco: a ficha sai e vai com aviso para preencher à mão
+    const faltam = [!f.quando && 'data e horário', !f.endereco && 'endereço'].filter(Boolean);
+    if (faltam.length) gen.aviso = `⚠️ Ficha de ${f.mae} saiu sem ${faltam.join(' e ')}. Preencher manualmente antes de mandar para o recreador.`;
+    // endereço de outra mãe não passa calado
+    if (f.endereco && f.endereco !== gen.auto){
+      const dono = festaCandidates().find(c => c.fonte === 'contrato' && c.endereco.toLowerCase() === f.endereco.toLowerCase());
+      if (dono && Docs.nameTokens(dono.quem)[0] && Docs.nameTokens(dono.quem)[0] !== Docs.nameTokens(f.mae)[0] && !gen.okOther){
+        gen.okOther = true;
+        throw new Error(`esse endereço é da festa de ${dono.quem}. Se estiver certo, toque de novo para gerar`);
+      }
     }
   }
+  if (fmt === 'pdf'){
+    const bytes = await Docs.makeRecreationPdf(f, await pdfLibs());
+    return new File([bytes], Docs.recreationFileName(f, 'pdf'), { type: 'application/pdf' });
+  }
   const bytes = await Docs.makeRecreationXlsx(f, { JSZip: await loadJSZip() });
-  return new File([bytes], Docs.recreationFileName(f), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return new File([bytes], Docs.recreationFileName(f, 'xlsx'), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 $('genPrev').onclick = async () => {
   const b = $('genPrev'); b.textContent = 'Gerando…';
@@ -1050,6 +1084,23 @@ function festLabel(m){
   return m.body.slice(0, 60);
 }
 const festIcon = m => m.media ? (/pdf$/i.test(m.media.name) ? '📄' : /xlsx?$/i.test(m.media.name) ? '📋' : /zip$/i.test(m.media.name) ? '🗂️' : '📎') : (formOf(m) ? '📝' : '💬');
+/* ---------- aba Criar ---------- */
+const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function criarList(){
+  const files = msgs.filter(x => x.media?.name).map(x => ({ n: nrm(x.media.name).replace(/%20/g, ' ').replace(/20(?=[a-z])/g, ' '), ts: x.ts }));
+  const rows = [...msgs].filter(x => formOf(x)).sort((a, b) => b.ts - a.ts).map(x => {
+    const f = formOf(x), rec = f.kind !== 'contract';
+    const nome = rec ? ((f.pairs.find(([h]) => /seu nome/i.test(h)) || [])[1] || '') : Docs.contractFromForm(f).responsavel;
+    const pre = rec ? 'recreacao - ' : 'contrato_le_brinquet_', key = nrm(nome);
+    const done = key && files.some(fl => fl.ts > x.ts && fl.n.startsWith(pre) && fl.n.includes(key));
+    return `<div class="it cr"><div><b>${esc(nome || 'Sem nome')}</b><small>${rec ? '📋 Recreação' : '📄 Contrato'} · ${new Date(x.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${done ? ' · <span class="ok">✓ já gerado</span>' : ''}</small></div><button type="button" data-crg="${rec ? 'recreation' : 'contract'}" data-crm="${esc(x.id)}">${done ? 'Gerar de novo' : 'Gerar'}</button></div>`;
+  });
+  $('crList').innerHTML = rows.join('') || '<p>Nenhuma resposta de formulário colada nesta conversa ainda.</p>';
+}
+$('btnCriar').onclick = () => { criarList(); open('dlgCriar') };
+$('crList').onclick = e => { const b = e.target.closest('[data-crg]'); if (!b) return; close('dlgCriar'); openGen(b.dataset.crg, b.dataset.crm) };
+$('crRec').onclick = () => { close('dlgCriar'); openGen('recreation', null, { kind: 'recreation', pairs: [] }) };
+$('crCon').onclick = () => { close('dlgCriar'); openGen('contract', null, { kind: 'contract', pairs: Docs.CONTRACT_HEADER.map(h => [h, '']) }) };
 $('btnFest').onclick = () => {
   const groups = new Map();
   for (const m of msgs) for (const k of festKeys(m)) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m) }
@@ -1466,7 +1517,7 @@ function enter(){
   LS.set('porta.last', room + '.' + key);
   saveCt(room, key, { last: Date.now() });
   renderCts();
-  ['btnQr', 'btnMenu', 'comp', 'btnFest'].forEach(id => $(id).hidden = false);
+  ['btnQr', 'btnMenu', 'comp', 'btnFest', 'btnCriar'].forEach(id => $(id).hidden = false);
   snips = null;
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   window.splashText?.('abrindo ' + ((getCts().find(c => c.r === room) || {}).label || 'a sala').toLowerCase());
