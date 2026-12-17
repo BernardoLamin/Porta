@@ -515,13 +515,20 @@ export async function makeAcervoPdf(lista, { PDFLib, fontkit, fetchBytes }) {
     };
     head('Cliente', a.cliente); head('Kit:', a.kit || '—', true); head('Data:', `${dd}/${mm}/${yy}`, true);
     page.drawText(`${dow} · ${a.linhas.filter(l => l[0] === 'brinquedo').length} brinquedos · ${a.linhas.length} itens para conferir`, { x: x0, y: y - 2, size: 8.5, font: R, color: MUDO }); y -= 22;
-    for (const [tipo, txt] of a.linhas) {
-      if (y < 50) { page = pdf.addPage([W, H]); y = H - 60; page.drawText(clean(`${a.cliente} (continuação)`), { x: x0, y, size: 10, font: B, color: TINTA }); y -= 22 }
-      page.drawRectangle({ x: x0, y: y - 4, width: 40, height: rh, borderColor: BORDA, borderWidth: 0.6, color: rgb(1, 1, 1) });
-      if (tipo !== 'item') page.drawRectangle({ x: x0 + 46, y: y - 4, width: 200, height: rh, color: CINZA });
-      page.drawText(clean(txt), { x: x0 + 52 + (tipo === 'item' ? 10 : 0), y: y + 1, size: 10.5, font: tipo === 'brinquedo' ? B : R, color: TINTA });
-      y -= rh;
-    }
+    // sempre 1 página por cliente: até caber, linha normal; depois encolhe; lista muito longa vira 2 colunas
+    const n = a.linhas.length, avail = y - 36;
+    let cols = 1, h = Math.min(rh, avail / Math.max(n, 1));
+    if (h < 11) { cols = 2; h = Math.min(rh, avail / Math.ceil(n / 2)) }
+    const fs = Math.max(6.5, Math.min(10.5, h * 0.62)), box = cols === 1 ? 40 : 22, colW = cols === 1 ? 246 : 228;
+    const left = cols === 1 ? x0 : 60, gap = 18, perCol = Math.ceil(n / cols), top = y;
+    a.linhas.forEach(([tipo, txt], k) => {
+      const c = Math.floor(k / perCol), cx = left + c * (colW + gap), cy = top - (k % perCol) * h;
+      page.drawRectangle({ x: cx, y: cy - h * 0.25, width: box, height: h, borderColor: BORDA, borderWidth: 0.6, color: rgb(1, 1, 1) });
+      if (tipo !== 'item') page.drawRectangle({ x: cx + box + 6, y: cy - h * 0.25, width: colW - box - 6, height: h, color: CINZA });
+      let t = clean(txt); const f = tipo === 'brinquedo' ? B : R, maxW = colW - box - 14 - (tipo === 'item' ? 10 : 0);
+      while (t.length > 3 && f.widthOfTextAtSize(t, fs) > maxW) t = t.slice(0, -2) + '…';
+      page.drawText(t, { x: cx + box + 12 + (tipo === 'item' ? 10 : 0), y: cy - h * 0.25 + (h - fs) / 2 + fs * 0.22, size: fs, font: f, color: TINTA });
+    });
   }
   pdf.setTitle(lista[0] ? `Acervo ${lista[0].data.split('-').reverse().join('/')}` : 'Acervo');
   return pdf.save();
@@ -596,7 +603,7 @@ Extraia: o nome da cliente (mãe), a data da festa (dd/mm/aaaa), o kit (Oui, Mer
 Quando um brinquedo for claramente um destes do catálogo, use o nome do catálogo: ${nomes}.
 Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","data":"","kit":"","brinquedos":[""]}`;
   let last;
-  for (const model of ['gemini-2.5-flash', 'gemini-flash-latest']) {
+  for (const model of ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash']) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/png', data: b64 } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
@@ -608,7 +615,7 @@ Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","d
       return { cliente: String(o.cliente || '').trim(), data: String(o.data || '').trim(), kit: String(o.kit || '').trim(), brinquedos: (o.brinquedos || []).map(String) };
     }
     last = j.error?.message || ('erro ' + r.status);
-    if (r.status === 400 || r.status === 403) break;   // chave errada: não adianta tentar outro modelo
+    if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test(last))) break;   // chave errada: não adianta tentar outro modelo
   }
   throw new Error(last || 'não consegui ler o print');
 }
