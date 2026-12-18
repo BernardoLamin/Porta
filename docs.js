@@ -688,36 +688,40 @@ export function classeCarro(f) {
   return 'passeio';
 }
 const RANK = { passeio: 0, medio: 1, grande: 2 };
-export function sugerirLogistica(L, frota = FROTA_PADRAO) {
+// Só confere o que a Maria preencheu: nada é sugerido nem preenchido. Cada festa volta com o que está faltando ou inconsistente.
+export function conferirLogistica(L) {
   const dias = {};
   for (const f of L.festas) (dias[f.data] ??= []).push(f);
   const out = [];
   for (const [data, fs] of Object.entries(dias).sort()) {
-    const agenda = {};                                     // motorista -> [[ini, fim]] em minutos
-    const ocupar = (n, a, b) => (agenda[n] ??= []).push([a, b]);
-    const livre = (n, a, b) => !(agenda[n] || []).some(([x, y]) => a < y && x < b);
-    for (const f of fs) { for (const n of [f.motoIda, f.motoVolta]) { const nome = fold(n).split(/\s+/)[0]; if (nome && f.chegada != null) ocupar(nome, (f.chegada || 0) - (f.trajeto || 40) - 30, (f.chegada || 0) + 20 + (f.trajeto || 40)) } }
-    const linhas = [];
-    for (const f of [...fs].sort((a, b) => (a.chegada ?? 9999) - (b.chegada ?? 9999))) {
-      const classe = classeCarro(f), t = f.trajeto ?? L.desloc[fold(f.bairro)] ?? 45, alertas = [];
-      let ida = f.motoIda, volta = f.motoVolta, sugIda = false, sugVolta = false;
-      if (classe && f.chegada != null) {
-        const ini = f.chegada - t - 30, fimIda = f.chegada + 20 + t;
-        const cand = frota.filter(m => RANK[m.classe] >= RANK[classe]).sort((a, b) => RANK[a.classe] - RANK[b.classe]);
-        if (!ida) { const m = cand.find(m => livre(fold(m.nome), ini, fimIda)); if (m) { ida = m.nome; sugIda = true; ocupar(fold(m.nome), ini, fimIda) } else alertas.push('nenhum motorista livre para a ida') }
-        if (!volta && f.busca != null) {
-          const vi = f.busca - t - 10, vf = f.busca + 20 + t, preferido = fold(ida).split(/\s+/)[0];
-          const m = [frota.find(x => fold(x.nome) === preferido), ...cand].filter(Boolean).find(m => RANK[m.classe] >= RANK[classe] && livre(fold(m.nome), vi, vf));
-          if (m) { volta = m.nome; sugVolta = true; ocupar(fold(m.nome), vi, vf) } else alertas.push('nenhum motorista livre para a busca');
+    const agenda = {};                                       // motorista -> [[ini, fim, festa]]
+    const linhas = [...fs].sort((a, b) => (a.chegada ?? 9999) - (b.chegada ?? 9999)).map(f => {
+      const classe = classeCarro(f), t = f.trajeto ?? L.desloc[fold(f.bairro)] ?? null, alertas = [];
+      const saida = f.chegada != null && t != null ? f.chegada - t : null;
+      if (classe) {
+        if (!f.motoIda) alertas.push('sem motorista de ida');
+        if (!f.motoVolta) alertas.push('sem motorista de busca');
+        if (f.chegada == null) alertas.push('sem horário de chegada');
+        if (f.busca == null) alertas.push('sem horário de busca');
+        if (!f.montagem) alertas.push('falta quem monta');
+        if (f.liberacao == null) alertas.push('falta liberação da mãe');
+        else if (f.chegada != null && f.chegada < f.liberacao) alertas.push(`motorista chega (${fHM(f.chegada)}) antes da liberação (${fHM(f.liberacao)})`);
+        if (f.busca != null && f.fim != null && f.busca < f.fim) alertas.push(`busca (${fHM(f.busca)}) antes do fim da festa (${fHM(f.fim)})`);
+        if (f.chegada != null && f.inicio != null && f.tempoMont != null && f.chegada + f.tempoMont > f.inicio) alertas.push(`montagem termina depois do início da festa`);
+        for (const [n, hora] of [[f.motoIda, f.chegada], [f.motoVolta, f.busca]]) {
+          const nome = fold(n).replace(/\s*\d+[a-z]?$/, '').split(/\s+/)[0], viagem = (fold(n).match(/(\d+)[a-z]?$/) || [])[1] || '';
+          if (!nome || hora == null || /uber|lalamove/.test(nome)) continue;
+          const a = hora - (t ?? 40) - 30, b = hora + 20 + (t ?? 40);
+          // "Paula 1A" e "Paula 1B" são a mesma viagem (duas festas juntas): não é choque
+          const choque = (agenda[nome] || []).find(([x, y, , v]) => a < y && x < b && !(viagem && v === viagem));
+          if (choque) alertas.push(`${n.trim()} também está em ${choque[2]} no mesmo horário`);
+          (agenda[nome] ??= []).push([a, b, f.festa.split(/\s+[—–-]\s+/)[0], viagem]);
         }
       }
-      if (!f.montagem && classe) alertas.push('falta quem monta');
       if (/a definir/i.test(f.monitoras) || (!f.monitoras && classe)) alertas.push('falta monitora');
       if (/recrea/i.test(f.servicos) && !f.recreadores) alertas.push('falta recreador');
-      if (f.liberacao == null && classe) alertas.push('falta liberação da mãe');
-      else if (f.liberacao != null && f.chegada != null && f.chegada < f.liberacao) alertas.push('motorista chega antes da liberação');
-      linhas.push({ ...f, classe, t, saida: f.chegada != null ? f.chegada - t : null, ida, volta, sugIda, sugVolta, alertas });
-    }
+      return { ...f, classe, t, saida, ida: f.motoIda, volta: f.motoVolta, alertas };
+    });
     out.push({ data, linhas });
   }
   return out;

@@ -410,7 +410,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div class="row"><button type="button" class="sec" data-close="dlgPos">Fechar</button></div>
 </div></div>
 <div class="dlg" id="dlgLog" role="dialog" aria-modal="true" aria-labelledby="hLog"><div class="card">
-  <h2 id="hLog">🚚 Logística</h2><p id="logInfo">Escolha a planilha de logística da semana (Excel). A Porta sugere motorista onde estiver vazio, mostra os alertas e monta a mensagem do grupo.</p>
+  <h2 id="hLog">🚚 Logística</h2><p id="logInfo">Escolha a planilha de logística da semana (Excel). A Porta confere o que está preenchido, aponta o que falta ou não bate e monta a mensagem do grupo. Ela não preenche nada.</p>
   <div class="acebt"><button type="button" class="sec" id="logPick">📊 Escolher planilha de logística</button><input type="file" id="logFile" accept=".xlsx" hidden></div>
   <div id="logOut"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
@@ -433,7 +433,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218001650';
+import * as Docs from './docs.js?v=20261218023718';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -711,7 +711,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218001650';
+const APP_V = '20261218023718';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1249,12 +1249,12 @@ function openPos(tipos = ['monitoria', 'atelie', 'inflavel'], titulo = ''){
 let LOG = null;
 function logRender(){
   const box = $('logOut'); if (!LOG){ box.innerHTML = ''; return }
-  const dias = Docs.sugerirLogistica(LOG), F = Docs.fHM;
+  const dias = Docs.conferirLogistica(LOG), F = Docs.fHM;
   box.innerHTML = dias.map((d, di) => {
     const [y, m, dd] = d.data.split('-'), al = d.linhas.reduce((n, l) => n + l.alertas.length, 0);
     return `<details class="logd" ${di === 0 ? 'open' : ''}><summary><b>${dd}/${m}</b> · ${d.linhas.length} festa(s)${al ? ` · <span class="warn">⚠️ ${al} alerta(s)</span>` : ' · ✓'}</summary>` +
       d.linhas.map((l, li) => `<div class="logl"><b>${esc(l.festa)}</b><small>${esc(l.bairro)} · ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''} · festa ${F(l.inicio)}–${F(l.fim)}</small>` +
-        (l.classe ? `<div>🚐 Ida <b>${esc(l.ida || 'A DEFINIR')}</b>${l.sugIda ? ' <em>sugestão</em>' : ''} · sai ${F(l.saida)} · chega ${F(l.chegada)}</div><div>🔙 Busca <b>${esc(l.volta || 'A DEFINIR')}</b>${l.sugVolta ? ' <em>sugestão</em>' : ''} · ${F(l.busca)}</div>` : '<div>Sem frete</div>') +
+        (l.classe ? `<div>🚐 Ida <b>${esc(l.ida || '—')}</b> · sai ${F(l.saida)} · chega ${F(l.chegada)}</div><div>🔙 Busca <b>${esc(l.volta || '—')}</b> · ${F(l.busca)}</div>` : '<div>Sem frete</div>') + (l.alertas.length ? '' : '<div class="ok">✓ tudo certo nesta festa</div>') +
         (l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '') +
         `<div class="acts"><button type="button" data-lpre="${di}:${li}">💬 Pré-festa</button><button type="button" data-lpos="${di}:${li}">✅ Pós-festa</button></div></div>`).join('') +
       `<div class="acts"><button type="button" class="pri" data-lmsg="${di}">Copiar mensagem do grupo</button><button type="button" data-lsala="${di}">Mandar aqui na sala</button></div></details>`;
@@ -1271,7 +1271,7 @@ function logRender(){
 $('logPick').onclick = () => $('logFile').click();
 $('logFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas. Onde diz "sugestão" é palpite da Porta: confirme com o motorista.`; logRender() }
+  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() }
   catch (err){ toast('Não consegui ler a planilha: ' + err.message) }
 };
 

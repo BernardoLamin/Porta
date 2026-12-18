@@ -421,8 +421,7 @@ async function bomDia(sala, { enviar, forcar }) {
     const ruins = fb.filter((x) => !x.ok);
     L.push('📊 Semana passada na Porta:', `• ${gerados.filter((a) => a.n.startsWith('contrato')).length} contratos, ${gerados.filter((a) => a.n.startsWith('recreacao')).length} fichas e ${gerados.filter((a) => a.n.startsWith('acervo')).length} acervos gerados`, `• Feedback: ${fb.length - ruins.length} 👍 e ${ruins.length} 👎`, ...ruins.slice(0, 5).map((x) => `  – ${x.tipo}${x.nome ? ' (' + x.nome + ')' : ''}: ${x.nota || 'sem comentário'}`), '');
   }
-  const dAno = Math.floor((Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()) - Date.UTC(agora.getUTCFullYear(), 0, 0)) / 864e5);
-  L.push('❓ Pergunta do dia (para a Porta aprender a sua rotina):', PERGUNTAS[dAno % PERGUNTAS.length], 'Responda aqui mesmo, começando com "R:" 💬');
+
   const texto = L.join('\n').trim();
   // faxina: contadores antigos de leitura de print
   await pool.query("DELETE FROM kv WHERE k LIKE 'ia:%' AND right(k, 10) < $1", [hojeISO]).catch(() => {});
