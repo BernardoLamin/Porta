@@ -24,14 +24,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto 1fr auto auto auto auto auto;height:100dvh;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.app{display:grid;grid-template-rows:auto 1fr auto auto auto auto auto;position:fixed;inset:0;height:auto;max-width:900px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 [hidden]{display:none!important}
+html,body{background:var(--panel)}
+@media (display-mode:standalone){.top{padding-top:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 .modo{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;flex:none}.modo .mt{position:relative;width:30px;height:18px;border-radius:999px;background:var(--line);transition:background .2s}.modo .mt i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .2s}.modo[aria-checked=true] .mt{background:var(--acc)}.modo[aria-checked=true] .mt i{transform:translateX(12px);background:#fff}body.gossip .modo{border-radius:2px;font-family:'Playfair Display',Georgia,serif;font-style:italic}@media(max-width:420px){.modo{padding:0 8px}.modo #modoTx{font-size:12px}}.tabs{display:flex}.tabs .ib{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tabs .ib svg{flex:none}.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:column;justify-content:center;gap:3px;min-height:56px!important;padding:6px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}@media(min-width:620px){.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:row;gap:7px;font-size:14px;min-height:46px!important}}.top:has(#btnCriar:not([hidden])) .tabs{order:9;flex:1 0 calc(100% + 24px);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 -12px -10px;border-top:1px solid var(--line)}.top:has(#btnCriar:not([hidden])) .tabs .ib{min-height:44px;border-radius:0;color:var(--ink);border-bottom:2px solid transparent}.top:has(#btnCriar:not([hidden])) .tabs .ib.on,.top:has(#btnCriar:not([hidden])) .tabs .ib:hover{color:var(--acc);border-bottom-color:var(--acc);background:transparent}
 body.gossip .tt b{font-family:var(--disp);font-style:italic}
-.av{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none}
+.av{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none;cursor:pointer}
 .av svg{width:22px;height:22px}
 .tt{flex:1}
 .tt b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -311,7 +313,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 </script>
 <div class="app">
   <header class="top">
-    <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
+    <div class="av" id="btnPorta" role="button" tabindex="0" aria-label="Abrir as conversas" title="Abrir as conversas"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
     <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
     <button type="button" class="modo" id="btnModo" role="switch" aria-checked="false" title="Trocar entre o visual Normal e o Gossip"><span class="mt" aria-hidden="true"><i></i></span><span id="modoTx">Gossip</span></button>
     <button class="ib kiss" id="btnKiss" hidden aria-label="Bastidores da sala" title="Bastidores da sala"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2.2-3.6 4.8-5 7-3.6.9-.8 1.8-1.1 3-1.1s2.1.3 3 1.1c2.2-1.4 4.8 0 7 3.6-2.6 3.7-6 5.4-10 5.4S4.6 15.7 2 12z"></path><path d="M2.5 12c3 .9 6 1.2 9.5 1.2s6.5-.3 9.5-1.2"></path></svg></button>
@@ -534,7 +536,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218204651';
+import * as Docs from './docs.js?v=20261218205452';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -872,7 +874,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218204651';
+const APP_V = '20261218205452';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -2122,7 +2124,7 @@ function ctHtml(list, withActions){
 function renderCts(){
   const a = getCts();
   $('ctList').innerHTML = a.length ? ctHtml(a, true) : '<p>Nenhuma conversa salva ainda.</p>';
-  $('heroContacts').innerHTML = a.length ? ctHtml(a, false) : '';
+  const hc = document.getElementById('heroContacts'); if (hc) hc.innerHTML = a.length ? ctHtml(a, false) : '';
   const c = curCt(); if (c && room) $('title').textContent = c.label;
 }
 function openCt(r){ const c = getCts().find(x => x.r === r); if (c){ close('dlgCt'); location.hash = c.r + '.' + c.k } }
@@ -2142,6 +2144,7 @@ function ctClick(e){
 }
 $('ctList').onclick = ctClick; $('heroContacts').onclick = ctClick;
 $('title').parentElement.onclick = () => { renderCts(); open('dlgCt') };
+$('btnPorta').onclick = () => { renderCts(); open('dlgCt') }; $('btnPorta').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('btnPorta').click() } };
 $('btnRename').onclick = () => { close('dlgMenu'); renderCts(); open('dlgCt'); setTimeout(() => renameCt(room), 60) };
 $('btnNew3').onclick = () => { close('dlgCt'); newRoom() };
 function joinFrom(v){
