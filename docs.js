@@ -626,3 +626,113 @@ Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","d
   }
   throw new Error(last || 'não consegui ler o print');
 }
+
+/* ---------------- pré-festa: 3 mensagens por festa (texto do modelo da Maria) ---------------- */
+export function artigoDe(nome) {
+  const ns = String(nome || '').split(/\s+e\s+|,\s*/).map(s => s.trim()).filter(Boolean);
+  const um = n => { const p = n.split(/\s+/)[0] || n; return (/a$/i.test(p) && !/^(luca|joshua|noah|nikita|elia)$/i.test(p) ? 'da ' : 'do ') + n };
+  return ns.length ? ns.map(um).join(' e ') : 'do(a) aniversariante';
+}
+export function preFesta({ mae, crianca, inicio, fim }) {
+  const nomeMae = String(mae || '').trim().split(/\s+/)[0] || '';
+  const h = s => { const m = String(s || '').match(/(\d{1,2})(?::(\d{2}))?/); return m ? `${m[1].padStart(2, '0')}:${m[2] || '00'}` : '' };
+  return [
+    { titulo: 'Mensagem 1 · Montagem', texto: `Bom dia${nomeMae ? ', ' + nomeMae : ''}!\nEstá chegando o dia da festa ${artigoDe(crianca)}, estamos animadas! 🥳 Vou te pedir algumas informações para organizarmos os detalhes da montagem:\n✨ A partir de qual horário o motorista pode chegar para deixar os brinquedos?\n📸 Você possui alguma foto do local escolhido para montarmos?\n🌧️ Caso a festa seja a céu aberto, em caso de chuva, podemos remanejar a brinquedoteca para qual ambiente coberto?\n🌾A montagem será feita em local com grama ou terra?\n☎️ Caso seja necessário, quem devemos procurar ao chegar no local: nome e telefone da pessoa, apartamento e bloco?\n💟 Foi contratado serviço de decoração? Se sim, qual empresa foi contratada?` },
+    { titulo: 'Mensagem 2 · Horário', texto: `⏰ Confirme o horário de início e fim da festa de acordo com o convite:\nInício às ${h(inicio) || '__:__'}\nFim às ${h(fim) || '__:__'}` },
+    { titulo: 'Mensagem 3 · Outras informações', texto: `—> Outras informações:\n🧼 O lugar escolhido precisa estar seco e limpo para que possamos montar nossa estrutura!\n⚠️ O motorista chegará primeiro com os brinquedos, pedimos a gentileza de deixá-los embalados até que a equipe finalize a montagem.\n🚺 A monitora estará com vocês durante todo o evento e às ${h(fim) || '__:__'} iniciará a desmontagem da brinquedoteca.` },
+  ];
+}
+
+/* ---------------- pós-festa: questionários da equipe (texto do modelo da Maria) ---------------- */
+export const POS_FESTA = {
+  monitoria: `LE BRINQUET | MONITORIA | *PÓS FESTA*\n1. A higienização no início da festa foi feita?\n2. Como foi a festa? Aconteceu algum problema? Fale em linhas gerais ou através de áudio.\n3. Nosso espaço ficou cheio?\n4. Teve alguma outra atração que não seja da Le Brinquet? Musicalização, pula pula?\n5. Algum problema com os brinquedos?\n6. Algum brinquedo representou risco ou precisou ser retirado do espaço?\n7. O tatame foi higienizado após o uso?\n8. Alguma outra consideração?\nObrigada por mais uma festa conosco! 🥳`,
+  atelie: `LE BRINQUET | ATELIÊ | *PÓS FESTA*\n1. Como foi a festa? Fale em linhas gerais ou através de áudio\n2. As atividades propostas foram executadas?\n3. As crianças gostaram?\n4. Sobrou material? Qual?\n5. Foi feita higienização após?\n6. O material acabou cedo?\nObrigada por mais uma festa conosco! 🥳`,
+  inflavel: `LE BRINQUET | INFLÁVEL| *PÓS FESTA*\n1. Como foi a festa? Fale em linhas gerais ou através de áudio\n2. Todas as crianças conseguiram brincar de forma segura e organizada?\n3. O inflável está mantendo a pressão de ar constante?\n4. O inflável foi limpo antes de ser desligado?\n5. Houve algum problema com o inflável?\nObrigada por mais uma festa conosco! 🥳🥳`,
+};
+export function posFestaPara(festa) {   // qual questionário cada festa pede, pelo kit e serviços
+  const s = fold(`${festa.kit || ''} ${festa.servicos || ''}`), out = [];
+  if (!/sem kit/.test(s) || /recrea/.test(s)) out.push('monitoria');
+  if (/ateli|oficina|mesa kids/.test(s)) out.push('atelie');
+  if (/pula|inflav|castelo|splash|bubble|arco/.test(s)) out.push('inflavel');
+  return out.length ? out : ['monitoria'];
+}
+
+/* ---------------- logística: ler a planilha, sugerir motorista e montar a mensagem do grupo ---------------- */
+const tHM = v => { if (typeof v === 'number') { const m = Math.round((v % 1) * 1440); return m } const x = String(v ?? '').match(/(\d{1,2}):(\d{2})/); return x ? +x[1] * 60 + +x[2] : null };
+const fHM = m => m == null ? '—' : `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0')}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`;
+export const FROTA_PADRAO = [
+  { nome: 'Paula', classe: 'passeio' }, { nome: 'Carlos', classe: 'passeio' }, { nome: 'Eduardo', classe: 'passeio' }, { nome: 'Fábio', classe: 'passeio' },
+  { nome: 'Eduarda', classe: 'medio' }, { nome: 'Hailon', classe: 'medio' }, { nome: 'Nelson', classe: 'medio' }, { nome: 'Flaviano', classe: 'medio' }, { nome: 'Ricardo', classe: 'medio' },
+  { nome: 'Tacilene', classe: 'grande' }, { nome: 'José', classe: 'grande' },
+];
+export async function readLogisticaXlsx(bytes, { JSZip }) {
+  const S = await readSheets(bytes, JSZip, ['Logística', 'Tabelas']);
+  if (!S['Logística']) throw new Error('a planilha não tem a aba "Logística"');
+  const desloc = {};
+  for (const r of (S['Tabelas'] || []).slice(1)) if (r[3] && r[4] != null) desloc[fold(r[3])] = tHM(r[4]);
+  const festas = [];
+  for (const r of S['Logística'].slice(2)) {
+    const data = xlDate(r[0]); if (!data || !r[3]) continue;
+    festas.push({ data, inicio: tHM(r[1]), fim: tHM(r[2]), festa: String(r[3]).trim(), endereco: String(r[4] || '').trim(), bairro: String(r[5] || '').trim(), kit: String(r[6] || '').trim(), servicos: String(r[7] || '').trim(),
+      procurar: String(r[8] || '').trim(), liberacao: tHM(r[9]), monitoras: String(r[10] || '').trim(), recreadores: String(r[11] || '').trim(), montagem: String(r[12] || '').trim(),
+      motoIda: String(r[13] || '').trim(), motoVolta: String(r[14] || '').trim(), tempoMont: tHM(r[15]), chegada: tHM(r[21]), busca: tHM(r[22]), deposito: tHM(r[19]), trajeto: tHM(r[20]), alerta: String(r[23] || '').trim(), obs: String(r[24] || '').trim() });
+  }
+  return { festas, desloc };
+}
+// Classe de carro: Jolie, inflável, casinha grande ou bubble → grande; Merci → médio; Oui → passeio. Sem kit → sem frete (recreação vai de Uber).
+export function classeCarro(f) {
+  const s = fold(`${f.kit} ${f.servicos}`);
+  if (/sem kit/.test(s) && !/splash|castelo|pula|inflav|bubble|piscina/.test(s)) return null;
+  if (/jolie|splash|castelo grande|arco|bubble|grand maison|casinha grande|piscina grande/.test(s)) return 'grande';
+  if (/merci|pula|piscina/.test(s)) return 'medio';
+  return 'passeio';
+}
+const RANK = { passeio: 0, medio: 1, grande: 2 };
+export function sugerirLogistica(L, frota = FROTA_PADRAO) {
+  const dias = {};
+  for (const f of L.festas) (dias[f.data] ??= []).push(f);
+  const out = [];
+  for (const [data, fs] of Object.entries(dias).sort()) {
+    const agenda = {};                                     // motorista -> [[ini, fim]] em minutos
+    const ocupar = (n, a, b) => (agenda[n] ??= []).push([a, b]);
+    const livre = (n, a, b) => !(agenda[n] || []).some(([x, y]) => a < y && x < b);
+    for (const f of fs) { for (const n of [f.motoIda, f.motoVolta]) { const nome = fold(n).split(/\s+/)[0]; if (nome && f.chegada != null) ocupar(nome, (f.chegada || 0) - (f.trajeto || 40) - 30, (f.chegada || 0) + 20 + (f.trajeto || 40)) } }
+    const linhas = [];
+    for (const f of [...fs].sort((a, b) => (a.chegada ?? 9999) - (b.chegada ?? 9999))) {
+      const classe = classeCarro(f), t = f.trajeto ?? L.desloc[fold(f.bairro)] ?? 45, alertas = [];
+      let ida = f.motoIda, volta = f.motoVolta, sugIda = false, sugVolta = false;
+      if (classe && f.chegada != null) {
+        const ini = f.chegada - t - 30, fimIda = f.chegada + 20 + t;
+        const cand = frota.filter(m => RANK[m.classe] >= RANK[classe]).sort((a, b) => RANK[a.classe] - RANK[b.classe]);
+        if (!ida) { const m = cand.find(m => livre(fold(m.nome), ini, fimIda)); if (m) { ida = m.nome; sugIda = true; ocupar(fold(m.nome), ini, fimIda) } else alertas.push('nenhum motorista livre para a ida') }
+        if (!volta && f.busca != null) {
+          const vi = f.busca - t - 10, vf = f.busca + 20 + t, preferido = fold(ida).split(/\s+/)[0];
+          const m = [frota.find(x => fold(x.nome) === preferido), ...cand].filter(Boolean).find(m => RANK[m.classe] >= RANK[classe] && livre(fold(m.nome), vi, vf));
+          if (m) { volta = m.nome; sugVolta = true; ocupar(fold(m.nome), vi, vf) } else alertas.push('nenhum motorista livre para a busca');
+        }
+      }
+      if (!f.montagem && classe) alertas.push('falta quem monta');
+      if (/a definir/i.test(f.monitoras) || (!f.monitoras && classe)) alertas.push('falta monitora');
+      if (/recrea/i.test(f.servicos) && !f.recreadores) alertas.push('falta recreador');
+      if (f.liberacao == null && classe) alertas.push('falta liberação da mãe');
+      else if (f.liberacao != null && f.chegada != null && f.chegada < f.liberacao) alertas.push('motorista chega antes da liberação');
+      linhas.push({ ...f, classe, t, saida: f.chegada != null ? f.chegada - t : null, ida, volta, sugIda, sugVolta, alertas });
+    }
+    out.push({ data, linhas });
+  }
+  return out;
+}
+export function mensagemLogistica(dia) {
+  const [y, m, d] = dia.data.split('-'), dow = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(+y, m - 1, +d).getDay()];
+  const L = [`🚚 *LOGÍSTICA · ${dow} ${d}/${m}*`, ''];
+  for (const f of dia.linhas) {
+    L.push(`*${f.festa}*`, `📍 ${f.endereco || f.bairro}${f.bairro && f.endereco && !f.endereco.includes(f.bairro) ? ' · ' + f.bairro : ''}`, `🎈 ${f.kit}${f.servicos ? ' + ' + f.servicos : ''} · festa ${fHM(f.inicio)}–${fHM(f.fim)}`);
+    if (f.classe) L.push(`🚐 Ida: ${f.ida || 'A DEFINIR'} · sai ${fHM(f.saida)} · chega ${fHM(f.chegada)}`, `🔙 Busca: ${f.volta || 'A DEFINIR'} · ${fHM(f.busca)}`);
+    else L.push('🚐 Sem frete');
+    if (f.montagem || f.monitoras) L.push(`👩 Montagem: ${f.montagem || '—'} · Monitoras: ${f.monitoras || '—'}${f.recreadores ? ' · Recreação: ' + f.recreadores : ''}`);
+    if (f.procurar) L.push(`☎️ Procurar: ${f.procurar}`);
+    L.push('');
+  }
+  return L.join('\n').trim();
+}
+export { fHM };

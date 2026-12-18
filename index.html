@@ -105,6 +105,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media(max-width:400px){.ib{padding:0 8px;font-size:13.5px}}
 .gf > .w{grid-column:1/-1}.acebt{display:flex;flex-wrap:wrap;gap:8px}.acebt button{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.aceit{display:grid;gap:2px;margin-bottom:6px}.aceit select{width:100%}.aceit small{color:var(--mute);font-size:12px}.aceit.nf select{border-color:#e0a030}
 .acealert{grid-column:1/-1;background:light-dark(#fff4e0,#3a2e17);border-radius:10px;padding:8px 10px;font-size:14px}.acedias{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acekey p{font-size:13px;color:var(--mute);margin:6px 0}.acekey summary{font-size:13px;color:var(--mute);cursor:pointer}.muted{color:var(--mute);font-size:13px}
+.msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
+.logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
@@ -374,7 +377,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </div></div>
 <div class="dlg" id="dlgCriar" role="dialog" aria-modal="true" aria-labelledby="hCriar"><div class="card">
   <h2 id="hCriar">✨ Criar</h2><p>Ficha de recreação ou contrato, do zero ou a partir das respostas coladas aqui. Na hora de gerar, a ficha pode sair em Excel ou PDF.</p>
-  <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button><button type="button" class="sec" id="crAce">📦 Acervo</button></div>
+  <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button><button type="button" class="sec" id="crAce">📦 Acervo</button><button type="button" class="sec" id="crPre">💬 Pré-festa</button><button type="button" class="sec" id="crPos">✅ Pós-festa</button><button type="button" class="sec" id="crLog">🚚 Logística</button></div>
   <h3 class="crh">Respostas coladas na conversa</h3>
   <div class="sn" id="crList"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgCriar">Fechar</button></div>
@@ -394,6 +397,24 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   </div>
   <div class="row"><button type="button" class="sec" data-close="dlgAce">Fechar</button><button type="button" class="sec" id="acePrev">Ver antes</button><button class="pri" id="aceGo">Gerar PDF e enviar</button></div>
 </form></div>
+<div class="dlg" id="dlgPre" role="dialog" aria-modal="true" aria-labelledby="hPre"><div class="card">
+  <h2 id="hPre">💬 Pré-festa</h2><p>As 3 mensagens do pré-festa, prontas para copiar no WhatsApp da mãe.</p>
+  <div class="gf"><label>Mãe<input id="preMae" autocomplete="off"></label><label>Criança(s)<input id="preCri" autocomplete="off" placeholder="Ex.: Catarina e Sofia"></label>
+  <label>Início<input id="preIni" type="time"></label><label>Fim<input id="preFim" type="time"></label><label class="w">Telefone da mãe (opcional, para abrir o WhatsApp dela)<input id="preTel" inputmode="tel" autocomplete="off"></label></div>
+  <div id="preOut" class="msgs3"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgPre">Fechar</button></div>
+</div></div>
+<div class="dlg" id="dlgPos" role="dialog" aria-modal="true" aria-labelledby="hPos"><div class="card">
+  <h2 id="hPos">✅ Pós-festa</h2><p>O questionário certo para cada equipe. Copie para o WhatsApp da monitora ou mande aqui na sala.</p>
+  <div id="posOut" class="msgs3"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgPos">Fechar</button></div>
+</div></div>
+<div class="dlg" id="dlgLog" role="dialog" aria-modal="true" aria-labelledby="hLog"><div class="card">
+  <h2 id="hLog">🚚 Logística</h2><p id="logInfo">Escolha a planilha de logística da semana (Excel). A Porta sugere motorista onde estiver vazio, mostra os alertas e monta a mensagem do grupo.</p>
+  <div class="acebt"><button type="button" class="sec" id="logPick">📊 Escolher planilha de logística</button><input type="file" id="logFile" accept=".xlsx" hidden></div>
+  <div id="logOut"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
+</div></div>
 <div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card">
   <h2 id="hFest">🎈 Festas</h2><p>Tudo de cada festa junto, organizado pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
@@ -412,7 +433,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261217232205';
+import * as Docs from './docs.js?v=20261218001302';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -690,7 +711,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261217232205';
+const APP_V = '20261218001302';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1028,6 +1049,7 @@ $('fGen').onsubmit = async e => {
     if (gen.kind !== 'contract' && gen.aviso){ txt.value = gen.aviso + (txt.value.trim() ? '\n' + txt.value : '') }
     sendFiles([file]);
     toast(gen.kind !== 'contract' && gen.aviso ? 'Ficha enviada com aviso: preencher à mão' : 'Documento gerado ✓ enviando');
+    setTimeout(() => askFb(gen.kind === 'contract' ? 'contrato' : 'ficha de recreação', gv('mae') || gv('responsavel')), 2500);
   }
   catch (err) { toast('Não deu para gerar: ' + err.message) }
   b.textContent = t; b.disabled = false;
@@ -1148,7 +1170,7 @@ $('aceList').addEventListener('change', e => { const s = e.target.closest('[data
 $('aceList').addEventListener('click', async e => {
   const b = e.target.closest('[data-acedia]'); if (!b) return;
   b.textContent = 'Gerando…';
-  try { const lista = Docs.acervoDoDia(aceMulti, b.dataset.acedia); const bytes = await Docs.makeAcervoPdf(lista, await pdfLibs()); close('dlgAce'); sendFiles([new File([bytes], Docs.acervoFileName(b.dataset.acedia), { type: 'application/pdf' })]);
+  try { const lista = Docs.acervoDoDia(aceMulti, b.dataset.acedia); const bytes = await Docs.makeAcervoPdf(lista, await pdfLibs()); close('dlgAce'); sendFiles([new File([bytes], Docs.acervoFileName(b.dataset.acedia), { type: 'application/pdf' })]); setTimeout(() => askFb('acervo', b.dataset.acedia.split('-').reverse().join('/')), 2500);
     const al = lista.filter(a => a.alertas.length && a.kit); if (al.length) setTimeout(() => sendMsg({ body: '⚠️ Conferir no acervo de ' + b.dataset.acedia.split('-').reverse().join('/') + ':\n' + al.map(a => `• ${a.cliente}: ${a.alertas.join('; ')}`).join('\n') }), 800);
   } catch (err){ toast('Não deu para gerar: ' + err.message); aceRender() }
 });
@@ -1185,8 +1207,72 @@ async function buildAce(){
 $('acePrev').onclick = async () => { try { const f = await buildAce(), u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000) } catch (err){ toast('Não deu para gerar: ' + err.message) } };
 $('fAce').onsubmit = async e => {
   e.preventDefault(); const b = $('aceGo'); b.disabled = true; b.textContent = 'Gerando…';
-  try { const f = await buildAce(); close('dlgAce'); sendFiles([f]); toast('Acervo gerado ✓ enviando') } catch (err){ toast('Não deu para gerar: ' + err.message) }
+  try { const f = await buildAce(); close('dlgAce'); sendFiles([f]); toast('Acervo gerado ✓ enviando'); setTimeout(() => askFb('acervo', $('aceCli').value.trim()), 2500) } catch (err){ toast('Não deu para gerar: ' + err.message) }
   b.disabled = false; b.textContent = 'Gerar PDF e enviar';
+};
+
+/* ---------- feedback: ficou certo? ---------- */
+function askFb(tipo, nome){
+  document.getElementById('fbBar')?.remove();
+  const bar = document.createElement('div'); bar.id = 'fbBar'; bar.className = 'fbbar';
+  bar.innerHTML = `<span>Ficou certo${nome ? ' o ' + esc(tipo) : ''}?</span><button type="button" data-fb="1" aria-label="Ficou certo">👍</button><button type="button" data-fb="0" aria-label="Teve erro">👎</button><button type="button" data-fb="x" aria-label="Fechar">✕</button>`;
+  document.body.appendChild(bar);
+  const fim = () => bar.remove(), t = setTimeout(fim, 20000);
+  bar.onclick = async e => {
+    const b = e.target.closest('[data-fb]'); if (!b) return; clearTimeout(t);
+    if (b.dataset.fb === 'x') return fim();
+    if (b.dataset.fb === '1'){ api('fb', { tipo, nome, ok: true }).catch(() => {}); fim(); toast('Obrigado 💛'); return }
+    bar.innerHTML = `<input id="fbNota" placeholder="O que estava errado?" maxlength="300"><button type="button" id="fbEnv">Enviar</button>`;
+    $('fbNota').focus();
+    $('fbEnv').onclick = () => { api('fb', { tipo, nome, ok: false, nota: $('fbNota').value.trim() }).catch(() => {}); fim(); toast('Anotado. Vamos corrigir 💛') };
+  };
+}
+
+/* ---------- pré-festa, pós-festa, logística ---------- */
+async function copyTxt(t){ try { await navigator.clipboard.writeText(t); toast('Copiado ✓') } catch { toast('Não consegui copiar: segure e copie à mão') } }
+const waLink = (tel, txt) => { const d = String(tel || '').replace(/\D/g, ''); if (d.length < 10) return ''; return `https://wa.me/${d.startsWith('55') ? d : '55' + d}?text=${encodeURIComponent(txt)}` };
+function msgCards(box, itens, tel){
+  box.innerHTML = itens.map((m, i) => `<div class="m3"><div class="m3h"><b>${esc(m.titulo)}</b><span><button type="button" data-m3c="${i}">copiar</button>${tel && waLink(tel, m.texto) ? `<a href="${waLink(tel, m.texto)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${m.sala ? `<button type="button" data-m3s="${i}">mandar aqui</button>` : ''}</span></div><pre>${esc(m.texto)}</pre></div>`).join('');
+  box.onclick = e => { const c = e.target.closest('[data-m3c]'), s2 = e.target.closest('[data-m3s]'); if (c) copyTxt(itens[+c.dataset.m3c].texto); if (s2){ sendMsg({ body: itens[+s2.dataset.m3s].texto }); toast('Mandado na sala ✓') } };
+}
+function preRender(){ msgCards($('preOut'), Docs.preFesta({ mae: $('preMae').value, crianca: $('preCri').value, inicio: $('preIni').value, fim: $('preFim').value }), $('preTel').value) }
+['preMae', 'preCri', 'preIni', 'preFim', 'preTel'].forEach(id => $(id).addEventListener('input', preRender));
+function openPre(pre = {}){
+  $('preMae').value = pre.mae || ''; $('preCri').value = pre.crianca || ''; $('preIni').value = pre.inicio || ''; $('preFim').value = pre.fim || ''; $('preTel').value = pre.tel || '';
+  preRender(); open('dlgPre');
+}
+function openPos(tipos = ['monitoria', 'atelie', 'inflavel'], titulo = ''){
+  const nomes = { monitoria: 'Monitoria', atelie: 'Ateliê', inflavel: 'Inflável' };
+  msgCards($('posOut'), tipos.map(t => ({ titulo: (titulo ? titulo + ' · ' : '') + nomes[t], texto: Docs.POS_FESTA[t], sala: true })));
+  open('dlgPos');
+}
+let LOG = null;
+function logRender(){
+  const box = $('logOut'); if (!LOG){ box.innerHTML = ''; return }
+  const dias = Docs.sugerirLogistica(LOG), F = Docs.fHM;
+  box.innerHTML = dias.map((d, di) => {
+    const [y, m, dd] = d.data.split('-'), al = d.linhas.reduce((n, l) => n + l.alertas.length, 0);
+    return `<details class="logd" ${di === 0 ? 'open' : ''}><summary><b>${dd}/${m}</b> · ${d.linhas.length} festa(s)${al ? ` · <span class="warn">⚠️ ${al} alerta(s)</span>` : ' · ✓'}</summary>` +
+      d.linhas.map((l, li) => `<div class="logl"><b>${esc(l.festa)}</b><small>${esc(l.bairro)} · ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''} · festa ${F(l.inicio)}–${F(l.fim)}</small>` +
+        (l.classe ? `<div>🚐 Ida <b>${esc(l.ida || 'A DEFINIR')}</b>${l.sugIda ? ' <em>sugestão</em>' : ''} · sai ${F(l.saida)} · chega ${F(l.chegada)}</div><div>🔙 Busca <b>${esc(l.volta || 'A DEFINIR')}</b>${l.sugVolta ? ' <em>sugestão</em>' : ''} · ${F(l.busca)}</div>` : '<div>Sem frete</div>') +
+        (l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '') +
+        `<div class="acts"><button type="button" data-lpre="${di}:${li}">💬 Pré-festa</button><button type="button" data-lpos="${di}:${li}">✅ Pós-festa</button></div></div>`).join('') +
+      `<div class="acts"><button type="button" class="pri" data-lmsg="${di}">Copiar mensagem do grupo</button><button type="button" data-lsala="${di}">Mandar aqui na sala</button></div></details>`;
+  }).join('');
+  box.onclick = e => {
+    const g = (a) => { const [di, li] = a.split(':').map(Number); return dias[di].linhas[li] };
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.lmsg != null) copyTxt(Docs.mensagemLogistica(dias[+t.dataset.lmsg]));
+    if (t.dataset.lsala != null){ sendMsg({ body: Docs.mensagemLogistica(dias[+t.dataset.lsala]) }); toast('Logística mandada na sala ✓'); setTimeout(() => askFb('logística', dias[+t.dataset.lsala].data.split('-').reverse().join('/')), 2500) }
+    if (t.dataset.lpre){ const l = g(t.dataset.lpre), [mae, cri] = l.festa.split(/\s+[—–-]\s+/); close('dlgLog'); openPre({ mae, crianca: cri && !/festa|infantil|anos/i.test(cri) ? cri : '', inicio: F(l.inicio), fim: F(l.fim) }) }
+    if (t.dataset.lpos){ const l = g(t.dataset.lpos); close('dlgLog'); openPos(Docs.posFestaPara(l), l.festa.split(/\s+[—–-]\s+/)[0]) }
+  };
+}
+$('logPick').onclick = () => $('logFile').click();
+$('logFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas. Onde diz "sugestão" é palpite da Porta: confirme com o motorista.`; logRender() }
+  catch (err){ toast('Não consegui ler a planilha: ' + err.message) }
 };
 
 /* ---------- aba Criar ---------- */
@@ -1198,14 +1284,18 @@ function criarList(){
     const nome = rec ? ((f.pairs.find(([h]) => /seu nome/i.test(h)) || [])[1] || '') : Docs.contractFromForm(f).responsavel;
     const pre = rec ? 'recreacao - ' : 'contrato_le_brinquet_', key = nrm(nome);
     const done = key && files.some(fl => fl.ts > x.ts && fl.n.startsWith(pre) && fl.n.includes(key));
-    return `<div class="it cr"><div><b>${esc(nome || 'Sem nome')}</b><small>${rec ? '📋 Recreação' : '📄 Contrato'} · ${new Date(x.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${done ? ' · <span class="ok">✓ já gerado</span>' : ''}</small></div><button type="button" data-crg="${rec ? 'recreation' : 'contract'}" data-crm="${esc(x.id)}">${done ? 'Gerar de novo' : 'Gerar'}</button></div>`;
+    return `<div class="it cr"><div><b>${esc(nome || 'Sem nome')}</b><small>${rec ? '📋 Recreação' : '📄 Contrato'} · ${new Date(x.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${done ? ' · <span class="ok">✓ já gerado</span>' : ''}</small></div><span class="crb">${rec ? '' : `<button type="button" data-crpre="${esc(x.id)}">💬 Pré-festa</button>`}<button type="button" data-crg="${rec ? 'recreation' : 'contract'}" data-crm="${esc(x.id)}">${done ? 'Gerar de novo' : 'Gerar'}</button></span></div>`;
   });
   $('crList').innerHTML = rows.join('') || '<p>Nenhuma resposta de formulário colada nesta conversa ainda.</p>';
 }
 $('btnCriar').onclick = () => { criarList(); open('dlgCriar') };
-$('crList').onclick = e => { const b = e.target.closest('[data-crg]'); if (!b) return; close('dlgCriar'); openGen(b.dataset.crg, b.dataset.crm) };
+$('crList').onclick = e => { const p = e.target.closest('[data-crpre]'); if (p){ const f = formOf(msgs.find(x => x.id === p.dataset.crpre)); const d = Docs.contractFromForm(f); close('dlgCriar'); openPre({ mae: d.responsavel, crianca: d.aniversariante, inicio: d.inicio, fim: d.fim, tel: d.telefone }); return }
+  const b = e.target.closest('[data-crg]'); if (!b) return; close('dlgCriar'); openGen(b.dataset.crg, b.dataset.crm) };
 $('crRec').onclick = () => { close('dlgCriar'); openGen('recreation', null, { kind: 'recreation', pairs: [] }) };
 $('crAce').onclick = () => { close('dlgCriar'); openAce() };
+$('crPre').onclick = () => { close('dlgCriar'); openPre() };
+$('crPos').onclick = () => { close('dlgCriar'); openPos() };
+$('crLog').onclick = () => { close('dlgCriar'); logRender(); open('dlgLog') };
 $('crCon').onclick = () => { close('dlgCriar'); openGen('contract', null, { kind: 'contract', pairs: Docs.CONTRACT_HEADER.map(h => [h, '']) }) };
 $('btnFest').onclick = () => {
   const groups = new Map();

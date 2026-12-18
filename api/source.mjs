@@ -268,6 +268,13 @@ async function handle(req) {
     return json(req, { error: 'a IA não respondeu: ' + last.slice(0, 160) }, 502);
   }
 
+  // Feedback da Maria sobre o que a Porta gerou (👍/👎 + o que estava errado)
+  if (path === '/fb') {
+    const item = { t: Date.now(), tipo: String(b.tipo || '').slice(0, 40), nome: String(b.nome || '').slice(0, 120), ok: b.ok === true, nota: String(b.nota || '').slice(0, 1000) };
+    await pool.query("INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = (CASE WHEN jsonb_array_length(kv.v::jsonb) > 500 THEN (kv.v::jsonb - 0) ELSE kv.v::jsonb END || EXCLUDED.v::jsonb)::text", ['fb:' + room, JSON.stringify([item])]);
+    return json(req, { ok: true });
+  }
+
   // Respostas prontas da sala (lista editável)
   if (path === '/snips') {
     const k = 'snips:' + room;
@@ -340,6 +347,20 @@ const BOM_DIA = [
   'Bom dia ✨ Tudo o que importa hoje está aqui embaixo, em ordem.',
   'Bom dia, Maria 🎀 Café, foco e um pouquinho de glamour.',
 ];
+const PERGUNTAS = [
+  'Por que a logística fecha na terça e só vai para o grupo na quinta?',
+  'O que acontece quando a mãe não responde o pré-festa até 3 dias antes da festa?',
+  'Como você decide qual motorista vai em cada festa? Tem preferência para Niterói ou Serra?',
+  'Quando a mãe escolhe um brinquedo que já está reservado em outra festa, o que você faz?',
+  'Por que o pagamento é cobrado em três dias diferentes (quarta, quinta e sexta)?',
+  'Em que momento a reserva vira contrato, e quem decide os valores e o frete?',
+  'Quais festas precisam de lona e quem avisa o depósito?',
+  'O que mais te toma tempo na semana e você gostaria que sumisse?',
+  'Quando entra uma monitora novata, o que muda na preparação da festa?',
+  'O que você faz com as respostas do pós-festa da equipe?',
+  'Como você sabe que uma festa está 100% pronta?',
+  'Qual informação você mais procura no WhatsApp e demora para achar?',
+];
 const foldN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const primeiro = (s) => foldN(s).split(/\s+/).filter((w) => w.length > 2)[0] || '';
 async function trelloHoje(hoje) {
@@ -391,7 +412,17 @@ async function bomDia(sala, { enviar, forcar }) {
   } else if (tr?.erro) L.push(`📋 Não consegui ler o Trello (${tr.erro}).`, '');
   if (festas.length) L.push('🎈 Próximas festas:', ...festas.map((x) => '• ' + x.txt + (x.dias === 0 ? ' — hoje!' : '')), '');
   if (pend.length) L.push('📝 Ainda falta gerar (toque em Criar):', ...[...new Set(pend)].slice(0, 10).map((t) => '• ' + t), '');
-  if (!festas.length && !pend.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕');
+  if (!festas.length && !pend.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕', '');
+  // segunda-feira: resumo da semana anterior (o que a Porta gerou e o feedback)
+  if (agora.getUTCDay() === 1) {
+    const semana = Date.now() - 7 * 864e5, gerados = arquivos.filter((a) => a.ts > semana && /^(contrato_le_brinquet_|recreacao|acervo )/.test(a.n));
+    const { rows: fr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['fb:' + sala]);
+    const fb = (fr[0] ? JSON.parse(fr[0].v) : []).filter((x) => x.t > semana);
+    const ruins = fb.filter((x) => !x.ok);
+    L.push('📊 Semana passada na Porta:', `• ${gerados.filter((a) => a.n.startsWith('contrato')).length} contratos, ${gerados.filter((a) => a.n.startsWith('recreacao')).length} fichas e ${gerados.filter((a) => a.n.startsWith('acervo')).length} acervos gerados`, `• Feedback: ${fb.length - ruins.length} 👍 e ${ruins.length} 👎`, ...ruins.slice(0, 5).map((x) => `  – ${x.tipo}${x.nome ? ' (' + x.nome + ')' : ''}: ${x.nota || 'sem comentário'}`), '');
+  }
+  const dAno = Math.floor((Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()) - Date.UTC(agora.getUTCFullYear(), 0, 0)) / 864e5);
+  L.push('❓ Pergunta do dia (para a Porta aprender a sua rotina):', PERGUNTAS[dAno % PERGUNTAS.length], 'Responda aqui mesmo, começando com "R:" 💬');
   const texto = L.join('\n').trim();
   // faxina: contadores antigos de leitura de print
   await pool.query("DELETE FROM kv WHERE k LIKE 'ia:%' AND right(k, 10) < $1", [hojeISO]).catch(() => {});
