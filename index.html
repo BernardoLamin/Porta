@@ -17,7 +17,7 @@
 <style>
 /* Porta — chat privado por link/QR entre dois aparelhos.
    Fundo índigo-noite / papel claro; bolha própria coral; Figtree. */
-:root{color-scheme:light dark;--bg:light-dark(#eef0f6,#12141c);--panel:light-dark(#ffffff,#1b1e2a);--ink:light-dark(#151826,#eceef6);--mute:light-dark(#5f667d,#9aa1b8);--line:light-dark(#d9dceb,#2a2e3f);--me:light-dark(#ff6b4a,#e85a3a);--them:light-dark(#ffffff,#232736);--acc:light-dark(#3b3fd8,#8f93ff)}
+:root{color-scheme:dark;--bg:#161925;--panel:#1e2232;--ink:#eef0f6;--mute:#a2a8bc;--line:#2c3145;--me:#8b8cf8;--them:#232839;--acc:#8b8cf8;--card:#232839;--cardl:#2f3550;--warn:#f0b45a;--ok:#4cc283;--send:#c0563f;--mine-ink:#11121c;--disp:Inter,system-ui,sans-serif;--dstyle:normal;--r:16px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
@@ -28,7 +28,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs{display:flex}.top:has(#btnCriar:not([hidden])) .tabs{order:9;flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 -12px -10px;border-top:1px solid var(--line)}.top:has(#btnCriar:not([hidden])) .tabs .ib{min-height:44px;border-radius:0;color:var(--ink);border-bottom:2px solid transparent}.top:has(#btnCriar:not([hidden])) .tabs .ib.on,.top:has(#btnCriar:not([hidden])) .tabs .ib:hover{color:var(--acc);border-bottom-color:var(--acc);background:transparent}
+body.gossip .tt b{font-family:var(--disp);font-style:italic}
 .av{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none}
 .av svg{width:22px;height:22px}
 .tt{flex:1}
@@ -41,9 +43,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .feed{overflow-y:auto;padding:16px 12px 8px;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
 .day{align-self:center;font-size:13px;color:var(--mute);background:var(--panel);padding:3px 12px;border-radius:99px;margin:10px 0 6px;border:1px solid var(--line)}
 .m{max-width:min(80%,520px);padding:8px 11px 6px;border-radius:16px;background:var(--them);box-shadow:0 1px 0 var(--line);align-self:flex-start;position:relative;animation:pop .18s ease-out}
-.m.me{align-self:flex-end;background:var(--me);color:#fff;box-shadow:none}
+.m.me{align-self:flex-end;background:var(--me);color:var(--mine-ink);box-shadow:none}.m.me .who,.m.me a{color:inherit}
 .m .who{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
-body.gossip .m{border-radius:2px}body.gossip .m.me{color:#160a10}body.gossip .m.ag{background:#1d181c;border:1px solid #4a3a43;box-shadow:none;max-width:min(86%,520px);padding:12px 14px 8px}body.gossip .m.ag .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}body.gossip .m.ag .tx .gh{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:16px;line-height:1.4;margin-bottom:4px}body.gossip .m.ag .tx .gx{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;color:var(--acc);margin-top:4px}
+body.gossip .m{border-radius:2px}.m.ag{background:var(--card);border:1px solid var(--cardl);box-shadow:none;max-width:min(86%,520px);padding:12px 14px 8px}.m.ag .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}.m.ag .tx .gh{display:block;font-family:var(--disp);font-style:var(--dstyle);font-size:16px;line-height:1.4;margin-bottom:2px}.m.ag .tx .gx{display:block;font-family:var(--disp);font-style:italic;color:var(--acc);margin-top:8px}.bd{white-space:normal}.bds{display:grid;gap:3px;font-size:14px;line-height:1.45;margin-top:8px}.bds b{font-size:13px}.bds.w{padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 11%,transparent)}.bds.w b{color:var(--warn)}.bdbt{display:inline-block;margin-top:6px;padding:8px 0;font-size:14px;font-weight:600;color:var(--acc);background:none;border:0}
 .m .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 .m .tx a{color:inherit;text-decoration:underline}
 .m .ft{font-size:13px;opacity:.75;text-align:right;margin-top:2px;white-space:nowrap}
@@ -91,7 +93,7 @@ body.gossip .m{border-radius:2px}body.gossip .m.me{color:#160a10}body.gossip .m.
 #dlgText .card{width:min(760px,100%)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .acts button{min-height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;background:var(--acc);color:#fff}
-.acts button.alt{background:#0000001a;color:inherit}
+.acts button.alt{background:#0000001a;color:inherit}.acts .chip{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel);color:var(--ink);border:1px solid var(--line)}.acts .chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:transparent}
 .m.flash{animation:flash 1.6s ease}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--me)}100%{box-shadow:none}}
 .gf{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
@@ -108,8 +110,8 @@ body.gossip .m{border-radius:2px}body.gossip .m.me{color:#160a10}body.gossip .m.
 .acealert{grid-column:1/-1;background:light-dark(#fff4e0,#3a2e17);border-radius:10px;padding:8px 10px;font-size:14px}.acedias{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acekey p{font-size:13px;color:var(--mute);margin:6px 0}.acekey summary{font-size:13px;color:var(--mute);cursor:pointer}.muted{color:var(--mute);font-size:13px}
 .msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
 .logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
-body.gossip{--bg:#0f0d10;--panel:#171418;--ink:#f7efe9;--mute:#b8acb3;--line:#3a3036;--them:#1d181c;--acc:#ff5ca8;--me:#ff5ca8;color-scheme:dark}
+.fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar .fbo{width:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
+body.gossip{--bg:#0f0d10;--panel:#171418;--ink:#f7efe9;--mute:#b8acb3;--line:#3a3036;--them:#1d181c;--acc:#ff5ca8;--me:#ff5ca8;--card:#1d181c;--cardl:#4a3a43;--warn:#ffb347;--ok:#7fd9a4;--send:#ff5ca8;--mine-ink:#160a10;--disp:'Playfair Display',Georgia,serif;--dstyle:italic;--r:2px;color-scheme:dark}
 body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'Playfair Display',Georgia,serif;font-style:italic}body.gossip .card,body.gossip .hk,body.gossip .hpb,body.gossip .hpb i{border-radius:2px}
 .kiss{display:grid;place-items:center;color:var(--acc)}.kissm>button{display:flex;align-items:center;gap:12px;min-height:52px;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:6px 4px}.kissm>button span{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:2px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-size:12px;font-weight:700}.kissm>button b{display:grid;font-size:15px;font-weight:600}.kissm>button small{font-size:12px;font-weight:400;color:var(--mute)}
 .hmode{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}.hmode button{min-height:38px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:600}.hmode button.on{background:var(--acc);color:light-dark(#fff,#11121c)}body.gossip .hmode button.on{color:#160a10}.hmode button[data-m=gossip]{font-family:'Playfair Display',Georgia,serif;font-style:italic}
@@ -122,11 +124,11 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
 .hgrid{display:grid;gap:4px 24px}@media(min-width:760px){.hkpi{grid-template-columns:repeat(4,minmax(0,1fr))}.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hp{display:grid;gap:5px;width:100%;text-align:left;padding:7px 0;border:0;background:none}.hpl{display:flex;justify-content:space-between;gap:8px;font-size:14px}.hpb{display:block;height:8px;border-radius:999px;background:var(--line);overflow:hidden}.hpb i{display:block;height:100%;border-radius:999px}.hpb .ok{background:#2e9e5b}.hpb .mid{background:#e0a040}.hpb .bad{background:#d9534f}
-.hpri{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}.hpri small{color:var(--mute)}.hok{color:#2e9e5b;font-size:14px;margin:0}
+.hpcs{display:grid;gap:8px}.hpc{display:flex;gap:12px;padding:10px 12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}.hpc>span{flex:none;width:58px;padding-top:2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.hpc div{display:grid;gap:2px;min-width:0}.hpc b{font-size:14px}.hpc small{font-size:13px;color:var(--mute);line-height:1.4}.hpn{font-size:12px;color:var(--mute)}.hpri{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}.hpri small{color:var(--mute)}.hok{color:#2e9e5b;font-size:14px;margin:0}
 .hvol{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;align-items:end}.hvol div{display:grid;grid-template-rows:16px 1fr 16px;height:100%;text-align:center;font-size:12px}.hvol i{align-self:end;background:#e48fae;border-radius:6px 6px 2px 2px;min-height:2px}.hvol em{font-style:normal;font-weight:600}.hvol span{color:var(--mute)}.hvol .hoje span{color:var(--acc);font-weight:600}.hhoje{font-size:12px;color:var(--acc);margin-left:auto}
-.hoje .hdate{color:var(--mute);font-size:13px;margin:0;text-transform:capitalize}.hsec{font-size:15px;margin:16px 0 6px}.hchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hchip{display:grid;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:2px}.hchip b{font-size:13px}.hchip span{font-size:13px}.hchip.ok span{color:#2e9e5b}.hchip.bad span{color:light-dark(#a25a00,#f0b45a);font-weight:600}.hres{margin:0 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
-.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hbar .t{background:#c9825b}.hbar .l{width:3px;margin-left:-1.5px;background:#3fc1c9;top:-5px;bottom:-5px;border-radius:2px;z-index:1}.hleg .l{width:3px;height:14px;border-radius:2px;background:#3fc1c9}.hbar .b{width:4px;margin-left:-2px;background:#8b8cf8;top:-3px;bottom:-3px}.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0}.hleg span{display:flex;align-items:center;gap:6px}.hleg i{display:inline-block;width:18px;height:8px;border-radius:999px}.hleg .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hleg .t{background:#c9825b}.hleg .r{background:#e48fae}.hleg .b{width:4px;height:12px;border-radius:2px;background:#8b8cf8}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
-.hscroll{overflow-x:auto}.hmon{border-collapse:collapse;font-size:12px;min-width:100%}.hmon th,.hmon td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.hmon td:first-child,.hmon th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}.hon{background:#e48fae33;color:light-dark(#9c3c63,#f2a9c4);border-radius:6px;padding:1px 5px}.hck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}.hck input{width:20px;height:20px;flex:none;margin-top:1px}.hck input:checked+span{text-decoration:line-through;color:var(--mute)}
+.hoje .hdate{color:var(--acc);font-size:12px;font-weight:600;letter-spacing:.08em;margin:0;text-transform:uppercase}.htop h2{font-family:var(--disp);font-style:var(--dstyle);font-size:28px;line-height:1.1;margin:2px 0}.hsub{margin:0;font-size:13px;color:var(--mute)}.hsign{text-align:center;font-size:13px;color:var(--mute);font-family:var(--disp);font-style:var(--dstyle);margin:18px 0 6px}.hsec{font-family:var(--disp);font-style:var(--dstyle)}.hk{border-radius:var(--r)!important;background:var(--panel)}.hk b{font-family:var(--disp)}.hsec{font-size:15px;margin:16px 0 6px}.hchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hchip{display:grid;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:2px}.hchip b{font-size:13px}.hchip span{font-size:13px}.hchip.ok span{color:#2e9e5b}.hchip.bad span{color:light-dark(#a25a00,#f0b45a);font-weight:600}.hres{margin:0 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hbar .t{background:#c9825b}.hbar .l{width:3px;margin-left:-1.5px;background:#3fc1c9;top:-5px;bottom:-5px;border-radius:2px;z-index:1}.hleg .l{width:3px;height:14px;border-radius:2px;background:#3fc1c9}.hbar .b{width:4px;margin-left:-2px;background:#8b8cf8;top:-3px;bottom:-3px}.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0}.hleg span{display:flex;align-items:center;gap:6px}.hleg i{display:inline-block;width:18px;height:8px;border-radius:999px}.hleg .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hleg .t{background:#c9825b}.hleg .r{background:#e48fae}.hleg .b{width:4px;height:12px;border-radius:2px;background:#8b8cf8}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:8px;margin:4px 0 8px;padding:12px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}.hst{display:grid;grid-template-columns:52px 14px minmax(0,1fr);gap:8px;align-items:start}.hst>b{font-size:13px;font-variant-numeric:tabular-nums}.hst>i{width:12px;height:12px;margin-top:3px;border-radius:4px}.hst span{display:grid;gap:1px}.hst span b{font-size:13px;font-weight:600}.hst small{font-size:12px;color:var(--mute);line-height:1.4}.hx2{font-size:12px;color:var(--mute)}.hv{font-size:12px;border-top:1px solid var(--line);padding-top:8px;font-weight:400}.hv.ok{color:var(--ok)}.hlab em{font-style:normal}.hlab .pt{color:var(--ok)}.hlab .pd{color:var(--warn)}.hscale{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;font-size:11px;color:var(--mute);margin:2px 0 4px}.hscale div{position:relative;height:14px}.hoje .hscale span{position:absolute;top:0;transform:translateX(-50%);color:var(--mute);font-weight:400;white-space:nowrap}.hoje .hscale span:first-child{transform:none}.hoje .hscale span:last-child{transform:translateX(-100%)}
+.hscroll{overflow-x:auto}.hmon{border-collapse:collapse;font-size:12px;min-width:100%}.hmon th,.hmon td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.hmon td:first-child,.hmon th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}.hon{background:#e48fae33;color:light-dark(#9c3c63,#f2a9c4);border-radius:6px;padding:1px 5px}.hck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}.hck input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--acc)}.hck input:checked+span{text-decoration:line-through;color:var(--mute)}.hoje .hck input{width:20px;height:20px;min-width:20px;padding:0;margin:1px 0 0;flex:none;border:0;border-radius:4px}.hoje .hck span{flex:1;min-width:0;color:var(--ink);font-weight:400}.hoje .hck input:checked+span{color:var(--mute)}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
@@ -170,7 +172,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .comp .ed img{max-height:60px;border-radius:6px}
 .rnd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
 .att{color:var(--acc);border:1px solid var(--line)}
-.send{background:var(--me);color:#fff}
+.send{background:var(--send);color:#fff}
 .send:disabled{opacity:.45;cursor:default}
 .rnd svg{width:22px;height:22px}
 .drop{position:fixed;inset:0;background:color-mix(in srgb,var(--acc) 25%,transparent);border:3px dashed var(--acc);display:none;place-items:center;font-size:22px;font-weight:700;z-index:5}
@@ -279,12 +281,14 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <header class="top">
     <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
     <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
+    <button class="ib kiss" id="btnKiss" hidden aria-label="Bastidores da sala" title="Bastidores da sala"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2.2-3.6 4.8-5 7-3.6.9-.8 1.8-1.1 3-1.1s2.1.3 3 1.1c2.2-1.4 4.8 0 7 3.6-2.6 3.7-6 5.4-10 5.4S4.6 15.7 2 12z"></path><path d="M2.5 12c3 .9 6 1.2 9.5 1.2s6.5-.3 9.5-1.2"></path></svg></button>
+    <nav class="tabs" id="tabs" aria-label="Ações da sala">
     <button class="ib" id="btnCriar" hidden title="Criar ficha de recreação ou contrato">Criar</button>
     <button class="ib" id="btnFest" hidden title="Hoje: agenda, equipe e rotina do dia">Hoje</button>
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
     <button class="ib" id="btnMe">Eu</button>
-    <button class="ib kiss" id="btnKiss" hidden aria-label="Bastidores da sala" title="Bastidores da sala"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2.2-3.6 4.8-5 7-3.6.9-.8 1.8-1.1 3-1.1s2.1.3 3 1.1c2.2-1.4 4.8 0 7 3.6-2.6 3.7-6 5.4-10 5.4S4.6 15.7 2 12z"></path><path d="M2.5 12c3 .9 6 1.2 9.5 1.2s6.5-.3 9.5-1.2"></path></svg></button>
+    </nav>
   </header>
 
   <main class="feed" id="feed" aria-live="polite">
@@ -445,7 +449,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
 </div></div>
 <div class="dlg full" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card hoje">
-  <div class="htop"><div><p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2></div><button type="button" class="hx" data-close="dlgFest" aria-label="Fechar">✕</button></div>
+  <div class="htop"><div><p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2><p class="hsub" id="hjSub"></p></div><button type="button" class="hx" data-close="dlgFest" aria-label="Fechar">✕</button></div>
   <div class="hmode" role="group" aria-label="Modo do painel"><button type="button" data-m="normal">Normal</button><button type="button" data-m="gossip">Gossip</button></div>
   <div class="hspot" id="hjSpot" hidden></div>
   <div class="hweek"><button type="button" id="hjPrev" aria-label="Semana anterior">‹</button><span id="hjSem"></span><button type="button" id="hjNext" aria-label="Próxima semana">›</button><button type="button" class="hhoje" id="hjNow" hidden>voltar para esta semana</button></div>
@@ -463,6 +467,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   </div>
   <h3 class="hsec" data-g="Os arquivos de cada festa">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
+  <p class="hsign" id="hjSign"></p>
 </div></div>
 <div class="dlg" id="dlgCon" role="dialog" aria-modal="true" aria-labelledby="hCon"><div class="card">
   <h2 id="hCon">🔗 Contas e planilhas</h2>
@@ -494,7 +499,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218124639';
+import * as Docs from './docs.js?v=20261218130154';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -593,16 +598,27 @@ async function copyRich(plain, html){
   }
 }
 const gOn = () => document.body.classList.contains('gossip');
-// Modo Gossip: mesmas mensagens do Agente, com o tom do desenho (só muda a exibição neste aparelho)
+// Mensagens do Agente no formato do desenho: bom dia em cartão com seções e botão para o painel Hoje.
+// No modo Gossip, todas as mensagens do Agente ganham o tom do desenho (só muda a exibição neste aparelho).
 const G_TROCA = [[/^📋 Trello de hoje/m, '📋 To-do da diva'], [/^⏰ Vencendo hoje ou atrasado:/m, '⏰ Correndo contra o relógio:'], [/^🎈 Próximas festas:/m, '🎈 Na agenda social:'], [/^⚠️ Logística para conferir:/m, '💋 Escândalos para conferir:'], [/^📝 Ainda falta gerar \(toque em Criar\):/m, '📝 Ainda falta gerar (toque em Criar), darling:'], [/^Tudo em dia por aqui\./m, 'Nenhum escândalo hoje.'], [/^📊 Semana passada na Porta:/m, '📊 O que rolou na semana:']];
-function gossipAg(m){
-  let b = String(m.body || ''); const bd = /^Bom dia/.test(b);
-  for (const [r, t] of G_TROCA) b = b.replace(r, t);
-  const tag = bd ? 'Spotted · ' + fmtT(m.ts) : /resposta|formul/i.test(b.split('\n')[0]) ? 'Breaking news' : 'Gossip Porta';
-  let html;
-  if (bd){ const [l1, ...rest] = b.split('\n'); html = `<span class="gh">${esc(l1.replace(/^Bom dia(, Maria)?[,!]?\s*/, 'Bom dia, Upper East Side. '))}</span>` + linkify(rest.join('\n').trim()) + '<span class="gx">Você sabe que me ama. XOXO, Porta</span>' }
-  else html = linkify(b);
-  return { tag, html };
+function bdHtml(b, g){
+  const [l1, ...rest] = b.split('\n');
+  const hello = g ? l1.replace(/^Bom dia(, Maria)?[,!]?\s*/, 'Bom dia, Upper East Side. ') : l1;
+  const blocos = rest.join('\n').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  const sec = blocos.map(bl => {
+    const ls = bl.split('\n').map(x => x.trim()).filter(Boolean);
+    const cab = /:\s*$/.test(ls[0]) ? ls.shift() : null;
+    const w = cab && /⚠️|💋|⏰|Correndo/.test(cab);
+    return `<div class="bds${w ? ' w' : ''}">${cab ? `<b>${esc(cab.replace(/:\s*$/, ''))}</b>` : ''}${ls.map(x => `<span>${linkify(x.replace(/^•\s*/, ''))}</span>`).join('')}</div>`;
+  }).join('');
+  return `<div class="bd"><span class="gh">${esc(hello)}</span>${sec}<button type="button" class="bdbt" data-hoje>${g ? 'Abrir o painel Hoje ›' : 'Abrir o painel Hoje ›'}</button>${g ? '<span class="gx">Você sabe que me ama. XOXO, Porta</span>' : ''}</div>`;
+}
+function agCard(m){
+  const g = gOn(); let b = String(m.body || ''); const bd = /^Bom dia/.test(b);
+  if (!g && !bd) return null;
+  if (g) for (const [r, t] of G_TROCA) b = b.replace(r, t);
+  const tag = bd ? (g ? 'Spotted · ' : 'Bom dia · ') + fmtT(m.ts) : /resposta|formul/i.test(b.split('\n')[0]) ? 'Breaking news' : 'Gossip Porta';
+  return { tag, html: bd ? bdHtml(b, g) : linkify(b) };
 }
 const msgHtml = b => isTable(b) ? tableHtml(b, true) : `<div>${esc(b).replace(/\n/g, '<br>')}</div>`;
 
@@ -624,7 +640,7 @@ function render(force){
   let last = '', prevDev = '';
   feed.innerHTML = all.map(m => {
     let h = ''; const d = fmtD(m.ts); if (d !== last){ h += `<div class="day">${d}</div>`; last = d; prevDev = '' }
-    const mine = m.dev === devId, ga = !mine && m.dev === 'agente' && gOn() && m.body && !isTable(m.body) ? gossipAg(m) : null, showWho = !mine && (m.dev !== prevDev || !!ga); prevDev = m.dev;
+    const mine = m.dev === devId, ga = !mine && m.dev === 'agente' && m.body && !isTable(m.body) ? agCard(m) : null, showWho = !mine && (m.dev !== prevDev || !!ga); prevDev = m.dev;
     const tb = isTable(m.body);
     h += `<div class="m${mine ? ' me' : ''}${ga ? ' ag' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
       (showWho ? `<div class="who">${esc(ga ? ga.tag : m.sender || 'Anônimo')}</div>` : '') +
@@ -641,6 +657,8 @@ feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scro
 feed.addEventListener('click', async e => {
   const g = e.target.closest('[data-gen]');
   if (g){ openGen(g.dataset.gen, g.dataset.mid); return }
+  const pf = e.target.closest('[data-crpre]');
+  if (pf){ const f = formOf(msgs.find(x => x.id === pf.dataset.crpre)); if (f){ const d = Docs.contractFromForm(f); openPre({ mae: d.responsavel, crianca: d.aniversariante, inicio: d.inicio, fim: d.fim, tel: d.telefone }) } return }
   const z = e.target.closest('[data-zip]');
   if (z){ openZip(z.dataset.zip, z.dataset.zname, Number(z.dataset.zsize)); return }
   const c = e.target.closest('[data-cp]');
@@ -784,7 +802,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218124639';
+const APP_V = '20261218130154';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -962,11 +980,19 @@ function formOf(m){
   if (!formCache.has(m.id)) formCache.set(m.id, Docs.parseFormPaste(m.body));
   return formCache.get(m.id);
 }
+function formDone(m, f){
+  const rec = f.kind !== 'contract';
+  const nome = rec ? ((f.pairs.find(([h]) => /seu nome/i.test(h)) || [])[1] || '') : Docs.contractFromForm(f).responsavel, key = nrm(nome);
+  const pre = rec ? 'recreacao - ' : 'contrato_le_brinquet_';
+  return !!key && msgs.some(x => x.media?.name && x.ts > m.ts && (() => { const n = nrm(x.media.name).replace(/%20/g, ' ').replace(/20(?=[a-z])/g, ' '); return n.startsWith(pre) && n.includes(key) })());
+}
 function formActs(m){
   const f = formOf(m); if (!f) return '';
+  let done = false; try { done = formDone(m, f) } catch {}
+  const chip = done ? `<span class="chip ok">${gOn() ? '✓ já virou ficha' : '✓ já gerado'}</span>` : '';
   return f.kind === 'contract'
-    ? `<div class="acts"><button data-gen="contract" data-mid="${esc(m.id)}">📄 Gerar contrato</button></div>`
-    : `<div class="acts"><button data-gen="recreation" data-mid="${esc(m.id)}">📋 Gerar ficha de recreação</button></div>`;
+    ? `<div class="acts">${chip}<button class="chip" data-crpre="${esc(m.id)}">💬 Pré-festa</button><button data-gen="contract" data-mid="${esc(m.id)}">📄 ${done ? 'Gerar de novo' : 'Gerar contrato'}</button></div>`
+    : `<div class="acts">${chip}<button data-gen="recreation" data-mid="${esc(m.id)}">📋 ${done ? 'Gerar de novo' : 'Gerar ficha de recreação'}</button></div>`;
 }
 let libsP = null;
 function loadScript(src){ return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('não carregou ' + src)); document.head.appendChild(sc) }) }
@@ -1290,7 +1316,7 @@ $('fAce').onsubmit = async e => {
 function askFb(tipo, nome){
   document.getElementById('fbBar')?.remove();
   const bar = document.createElement('div'); bar.id = 'fbBar'; bar.className = 'fbbar';
-  bar.innerHTML = `<span>${gOn() ? 'Ficou impecável?' : 'Ficou certo?'} <small>${esc(tipo)}</small></span><button type="button" data-fb="1" aria-label="Ficou certo">👍</button><button type="button" data-fb="0" aria-label="Teve erro">👎</button><button type="button" data-fb="x" aria-label="Fechar">✕</button>`;
+  bar.innerHTML = `<span>${gOn() ? 'Ficou impecável?' : 'Ficou certo?'} <small>${esc(tipo)}</small></span><button type="button" class="fbo" data-fb="1" aria-label="Ficou certo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg></button><button type="button" class="fbo" data-fb="0" aria-label="Tem algo errado"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><button type="button" data-fb="x" aria-label="Fechar">✕</button>`;
   document.body.appendChild(bar);
   const fim = () => bar.remove(), t = setTimeout(fim, 20000);
   bar.onclick = async e => {
@@ -1374,7 +1400,14 @@ $('logFile').onchange = async e => {
 };
 
 /* ---------- painel Hoje ---------- */
-let LOGSRV = null, hjSem = 0;
+let LOGSRV = null, LOGSRV_T = 0, hjSem = 0;
+// planilha ligada ao Google: com a Porta aberta, busca a logística de novo a cada 10 minutos (o servidor relê a planilha quando a última leitura passou de 10 min)
+async function logAuto() {
+  if (document.hidden || !room) return;
+  try { const L = await api('log', {}); const mudou = !LOGSRV || L.em !== LOGSRV.em; LOGSRV = L; LOGSRV_T = Date.now(); if (mudou && $('dlgFest').classList.contains('on') && !$('dlgFest').querySelector('details[open]')) hojeRender() } catch {}
+}
+setInterval(logAuto, 10 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LOGSRV_T > 10 * 60e3) logAuto() });
 const NOMES_SALA = { 'p-knajxi': 'Maria' };
 const ROTINA = {
   1: ['Enviar script pré festa para as mães da semana', 'Confirmar monitoras da semana', 'Confirmar com o Lekolé/Juan a musicalização do fds', 'Verificar postagem da Bodytech (se tiver festa parceria)', 'Verificar hora extra pendente das festas do fds', 'Fazer ping nas mensagens da semana passada'],
@@ -1394,8 +1427,11 @@ async function hojeRender(){
   const h = new Date().getHours(), nome = NOMES_SALA[room] || '', hojeISO = isoDia(hoje), amanhaISO = isoDia(new Date(hoje.getTime() + 864e5));
   const g = ehGossip();
   $('hFest').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}${g ? '.' : '!'}`;
-  $('hjData').textContent = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
-  if (!LOGSRV) { try { LOGSRV = await api('log', {}) } catch { LOGSRV = { festas: [] } } }
+  { const wl = hoje.toLocaleDateString('pt-BR', { weekday: 'long' }), dm = dd(isoDia(hoje));
+    $('hjData').textContent = g ? `Gossip Porta · ${wl.split('-')[0]} ${dm}` : `${wl}, ${dm}`;
+    $('hjSub').textContent = g ? 'Sua única fonte confiável sobre as festas da Le Brinquet.' : 'Resumo da semana da Le Brinquet.';
+    $('hjSign').textContent = g ? 'Você sabe que me ama. XOXO, Porta' : `Porta · versão ${APP_V.slice(6, 8)}/${APP_V.slice(4, 6)}`; }
+  if (!LOGSRV || Date.now() - LOGSRV_T > 5 * 60e3) { try { LOGSRV = await api('log', {}); LOGSRV_T = Date.now() } catch { LOGSRV ||= { festas: [] } } }
   const dias = LOGSRV.festas?.length ? Docs.conferirLogistica(LOGSRV) : [], temLog = dias.length > 0;
   const doDia = Object.fromEntries(dias.map(d => [d.data, d.linhas]));
   const seg = new Date(hoje); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7) + hjSem * 7);
@@ -1416,23 +1452,27 @@ async function hojeRender(){
   $('hjSpot').hidden = !g || !temLog;
   if (g && temLog) $('hjSpot').innerHTML = `<b>SPOTTED</b><p>${fs.length} festa${fs.length === 1 ? '' : 's'} na semana e ${nAl ? nAl + ' escândalo' + (nAl > 1 ? 's' : '') : 'nenhum escândalo'}.${alHoje[0] ? ' ' + esc(curto(alHoje[0].festa)) + ': ' + esc(alHoje[0].alertas[0].toLowerCase()) + '.' : ' Hoje e amanhã, tudo impecável.'}</p>`;
   // prontidão por frente
-  const frentes = [['motoristas', '🚐 Motoristas e horários', l => !!l.classe], ['equipe', '👩 Equipe (monitoras, montagem, recreação)', () => true], ['maes', '🔑 Liberação das mães', l => !!l.classe]];
+  const frentes = [['motoristas', g ? 'Who’s driving?' : 'Motoristas e horários', l => !!l.classe], ['equipe', g ? 'O elenco' : 'Equipe (monitoras, montagem)', () => true], ['maes', g ? 'As mães liberaram?' : 'Liberação das mães', l => !!l.classe]];
   const listas = {};
   let prog = temLog ? frentes.map(([k, rot, aplica]) => {
     const alvo = fs.filter(aplica), falt = alvo.filter(l => l.alertas.some(a => catDe(a) === k));
     listas[k] = falt.flatMap(l => l.alertas.filter(a => catDe(a) === k).map(a => `${DSEM[l.dow]} ${dd(l.data)} · ${curto(l.festa)}: ${a}`));
     const ok = alvo.length - falt.length;
-    return `<button type="button" class="hp" data-hc="${k}"><span class="hpl">${rot}<b>${ok}/${alvo.length}</b></span><span class="hpb"><i style="width:${alvo.length ? pc(ok, alvo.length) : 100}%" class="${ok === alvo.length ? 'ok' : pc(ok, alvo.length) >= 60 ? 'mid' : 'bad'}"></i></span></button>`;
+    const nota = falt.length ? falt.slice(0, 2).map(l => `${curto(l.festa)}: ${l.alertas.filter(a => catDe(a) === k).join(', ').toLowerCase()}`).join(' · ') + (falt.length > 2 ? ` · +${falt.length - 2}` : '') : (g ? 'Impecável.' : 'tudo certo');
+    return `<button type="button" class="hp" data-hc="${k}"><span class="hpl">${rot}<b>${ok}/${alvo.length}</b></span><span class="hpb"><i style="width:${alvo.length ? pc(ok, alvo.length) : 100}%" class="${ok === alvo.length ? 'ok' : pc(ok, alvo.length) >= 60 ? 'mid' : 'bad'}"></i></span><small class="hpn">${esc(nota)}</small></button>`;
   }).join('') : '<p class="muted">Suba a planilha de logística da semana em <b>Criar › 🚚 Logística</b> para ver a prontidão, a agenda e a equipe.</p>';
   listas.docs = docs.pend;
   const okD = docs.total - docs.pend.length;
-  prog += `<button type="button" class="hp" data-hc="docs"><span class="hpl">📄 Contratos e fichas gerados<b>${docs.total ? okD + '/' + docs.total : 'nenhum pedido'}</b></span><span class="hpb"><i style="width:${docs.total ? pc(okD, docs.total) : 0}%" class="${okD === docs.total ? 'ok' : 'mid'}"></i></span></button>`;
+  prog += `<button type="button" class="hp" data-hc="docs"><span class="hpl">${g ? 'Papelada' : 'Contratos e fichas'}<b>${docs.total ? okD + '/' + docs.total : '—'}</b></span><span class="hpb"><i style="width:${docs.total ? pc(okD, docs.total) : 0}%" class="${okD === docs.total ? 'ok' : 'mid'}"></i></span><small class="hpn">${docs.pend.length ? esc(docs.pend.slice(0, 2).join(' · ')) : g ? 'Nada pendente. Por enquanto.' : 'nenhum pedido novo'}</small></button>`;
   $('hjProg').innerHTML = prog; $('hjResolver').innerHTML = '';
   $('hjProg').onclick = e => { const b = e.target.closest('[data-hc]'); if (!b) return; const arr = listas[b.dataset.hc] || []; $('hjResolver').innerHTML = arr.length ? `<ul class="hres">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Nada pendente aqui ✓</p>' };
   // prioridades: hoje e amanhã (sempre a partir de hoje)
-  const pri = [[hojeISO, 'Hoje'], [amanhaISO, 'Amanhã']].flatMap(([iso, rot]) => (doDia[iso] || []).filter(l => l.alertas.length).map(l => `<li><b>${rot} · ${esc(curto(l.festa))}</b> <small>${Docs.fHM(l.inicio)}</small><br>${l.alertas.map(esc).join(' · ')}</li>`));
+  const hh = m => m == null ? '—' : m % 60 ? Docs.fHM(m) : Math.floor(m / 60) + 'h';
+  const pri = [[hojeISO, 'Hoje'], [amanhaISO, 'Amanhã']].flatMap(([iso, rot]) => (doDia[iso] || []).filter(l => l.alertas.length).map(l => `<div class="hpc"><span>${rot}</span><div><b>${esc(curto(l.festa))} · ${hh(l.inicio)}</b><small>${l.alertas.map(esc).join(' · ')}</small></div></div>`));
+  const okHoje = (doDia[hojeISO] || []).filter(l => !l.alertas.length).map(l => curto(l.festa));
+  const maisHoje = !temLog ? '' : !(doDia[hojeISO] || []).length ? (g ? 'Hoje, nenhuma festa. Nada a declarar.' : 'Hoje: nenhuma festa.') : okHoje.length ? (g ? `${okHoje.join(', ')}, hoje, ${okHoje.length > 1 ? 'estão impecáveis' : 'está impecável'}. Nada a declarar.` : `Hoje: ${okHoje.length > 1 ? 'as festas de ' + okHoje.join(', ') + ' estão prontas' : 'a festa de ' + okHoje[0] + ' está pronta'}.`) : '';
   const qtd = iso => (doDia[iso] || []).length;
-  $('hjPri').innerHTML = !temLog ? '<p class="muted">Sem logística carregada.</p>' : pri.length ? `<ul class="hpri">${pri.join('')}</ul>` : `<p class="hok">✓ Nada urgente: ${qtd(hojeISO)} festa(s) hoje e ${qtd(amanhaISO)} amanhã, todas conferidas.</p>`;
+  $('hjPri').innerHTML = !temLog ? '<p class="muted">Sem logística carregada.</p>' : (pri.length ? `<div class="hpcs">${pri.join('')}</div>` : `<p class="hok">✓ Nada urgente: ${qtd(hojeISO)} festa(s) hoje e ${qtd(amanhaISO)} amanhã, todas conferidas.</p>`) + (pri.length && maisHoje ? `<p class="muted">${esc(maisHoje)}</p>` : '');
   // festas por dia
   const cont = semana.map(d => (doDia[isoDia(d)] || []).length), mx = Math.max(1, ...cont);
   $('hjVol').innerHTML = temLog ? `<div class="hvol">${semana.map((d, i) => `<div class="${isoDia(d) === hojeISO ? 'hoje' : ''}"><em>${cont[i] || ''}</em><i style="height:${cont[i] / mx * 100}%"></i><span>${DSEM[d.getDay()]}</span></div>`).join('')}</div>` : '';
@@ -1443,24 +1483,38 @@ async function hojeRender(){
     const html = semana.map(d => {
       const ls = doDia[isoDia(d)] || [], hojeCls = isoDia(d) === hojeISO ? ' hoje' : '';
       if (!ls.length) return '';
-      return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${dd(isoDia(d))}${hojeCls ? ' · hoje' : ''}</h4>` + ls.map(l => {
+      return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${dd(isoDia(d))}${hojeCls ? (g ? ' · hoje, querida' : ' · hoje') : ''}</h4>` + ls.map(l => {
         const mI = l.montIni ?? l.chegada, mF = l.montFim ?? (l.chegada != null ? Math.min(l.chegada + (l.tempoMont || 60), l.inicio ?? 9999) : null);
         const seg = (a, b, c) => a != null && b != null && b > a ? `<i class="${c}" style="left:${pct(a)}%;width:${Math.max(1, pct(b) - pct(a))}%"></i>` : '';
-        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ' · ✓'}</small></span><span class="hbar">${l.liberacao != null ? `<i class="l" style="left:${pct(l.liberacao)}%" title="Liberação da mãe ${F(l.liberacao)}"></i>` : ''}${seg(l.saida, l.chegada ?? mI, 'f')}${seg(mI, mF, 't')}${seg(l.inicio, l.fim, 'r')}${l.busca != null ? `<i class="b" style="left:${pct(l.busca)}%"></i>` : ''}</span></summary>
-          <div class="hdet"><div>📍 ${esc(l.endereco || l.bairro)}</div>${l.classe ? `<div>🔑 Liberação da mãe: ${l.liberacao != null ? F(l.liberacao) + ' · a partir daí a equipe pode entrar na casa' : 'ainda não informada'}</div>` : ''}<div>🎈 ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''}</div>${l.classe ? `<div>🚐 Frete: ${esc(l.ida || '—')} · depósito ${F(l.saida)} · trajeto ${l.t != null ? l.t + ' min' : '—'} · chega ${F(l.chegada)}</div><div>🧩 Montagem ${F(mI)}–${F(mF)}${l.tempoMont != null ? ' · ' + F(l.tempoMont).replace(/^0/, '') + ' no total' : ''} · brinquedoteca pronta ${F(l.pronta ?? (l.inicio != null ? l.inicio - 30 : null))}</div><div>🔙 Busca ${F(l.busca)} · ${esc(l.volta || 'motorista a definir')}</div>` : '<div>Sem montagem nem frete</div>'}${l.valor ? `<div>💰 ${esc(l.valor)}</div>` : ''}<div>👩 Montagem ${esc(l.montagem || '—')} · Monitoras ${esc(l.monitoras || '—')}${l.recreadores ? ' · Recreação ' + esc(l.recreadores) : ''}</div>${l.procurar ? `<div>☎️ ${esc(l.procurar)}</div>` : ''}${l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '<div class="ok">✓ tudo certo nesta festa</div>'}${l.avisos?.length ? `<div class="muted">✍️ Diferente da regra da planilha (ajuste à mão?): ${l.avisos.map(esc).join(' · ')}</div>` : ''}</div></details>`;
+        const hr = (l.inicio != null && l.fim != null && !(l.inicio % 60) && !(l.fim % 60)) ? `${l.inicio / 60}–${l.fim / 60}h` : `${F(l.inicio)}–${F(l.fim)}`;
+        const st = [];
+        const add = (h, c, tN, tG, regra) => { if (h) st.push(`<div class="hst"><b>${h}</b><i style="background:${c}"></i><span><b>${esc(g ? tG : tN)}</b>${regra ? `<small>${esc(regra)}</small>` : ''}</span></div>`) };
+        if (l.classe){
+          add(l.liberacao != null ? F(l.liberacao) : '', '#3fc1c9', 'Liberação da mãe', 'A mãe libera a entrada', 'a partir desse horário a equipe pode entrar na casa; o motorista e a montagem não podem chegar antes');
+          add(l.saida != null ? F(l.saida) : '', '#7d5643', `Motorista chega ao depósito${l.ida ? ' · ' + l.ida : ''}`, `Motorista no depósito${l.ida ? ' (' + l.ida + ')' : ''}`, `carrega e pega o trajeto${l.bairro ? ' até ' + l.bairro : ''}${l.t != null ? ' (' + l.t + ' min)' : ''}`);
+          add(l.chegada != null ? F(l.chegada) : '', '#7d5643', 'Chegada na festa', 'Chega na festa', 'depósito + carregamento + trajeto');
+          add(mI != null ? `${F(mI)}–${F(mF)}` : '', '#c9825b', `Montagem${l.montagem ? ' · ' + l.montagem : ''}`, `Montagem${l.montagem ? ' com ' + l.montagem : ''}`, `${l.kit || ''}${l.servicos ? ' + ' + l.servicos : ''}${l.tempoMont != null ? ' = ' + F(l.tempoMont).replace(/^0/, '') + ' no total, dividido pelas montadoras' : ''}`);
+          const pr = l.pronta ?? (l.inicio != null ? l.inicio - 30 : null);
+          add(pr != null ? F(pr) : '', '#4cc283', 'Brinquedoteca pronta', 'Brinquedoteca pronta', l.inicio != null && pr != null ? `${l.inicio - pr} min antes de a festa começar` : '');
+        }
+        add(l.inicio != null ? `${F(l.inicio)}–${F(l.fim)}` : '', '#e48fae', 'Festa', 'A festa em si', [l.monitoras && 'Monitoras ' + l.monitoras, l.recreadores && 'Recreação ' + l.recreadores, l.procurar && 'procurar ' + l.procurar].filter(Boolean).join(' · '));
+        if (l.classe) add(l.busca != null ? F(l.busca) : '', '#8b8cf8', `Busca na festa${l.volta ? ' · ' + l.volta : ''}`, 'Busca', l.busca != null && l.fim != null ? `${l.busca - l.fim} min depois do fim da festa` : '');
+        const extra = [l.endereco || l.bairro ? '📍 ' + (l.endereco || l.bairro) : '', !l.classe ? (g ? 'Sem montagem nem frete' : 'Sem montagem nem frete') : '', l.valor ? '💰 ' + l.valor : ''].filter(Boolean);
+        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${hr} · <em class="${l.alertas.length ? 'pd' : 'pt'}">${l.alertas.length ? l.alertas.length + ' pend.' : 'pronta'}</em></small></span><span class="hbar">${l.liberacao != null ? `<i class="l" style="left:${pct(l.liberacao)}%" title="Liberação da mãe ${F(l.liberacao)}"></i>` : ''}${seg(l.saida, l.chegada ?? mI, 'f')}${seg(mI, mF, 't')}${seg(l.inicio, l.fim, 'r')}${l.busca != null ? `<i class="b" style="left:${pct(l.busca)}%"></i>` : ''}</span></summary>
+          <div class="hdet">${st.join('')}${extra.map(x => `<div class="hx2">${esc(x)}</div>`).join('')}${l.alertas.length ? `<div class="hv warn">Alerta da planilha: ${l.alertas.map(esc).join(' · ')}</div>` : `<div class="hv ok">${g ? 'Alerta da planilha: OK. Impecável.' : 'Alerta da planilha: OK · tudo certo nesta festa'}</div>`}${l.avisos?.length ? `<div class="muted">✍️ Diferente da regra da planilha (ajuste à mão?): ${l.avisos.map(esc).join(' · ')}</div>` : ''}</div></details>`;
       }).join('') + '</div>';
     }).join('');
-    $('hjAgenda').innerHTML = (html ? html + '<div class="hscale"><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>' : '<p class="muted">Nenhuma festa nesta semana.</p>') + `<p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')}${LOGSRV.em ? ' · atualizada ' + new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
+    $('hjAgenda').innerHTML = (html ? '<div class="hscale"><i></i><div>' + [6, 9, 12, 15, 18, 21, 23].map(h => `<span style="left:${pct(h * 60)}%">${h}h</span>`).join('') + '</div></div>' + html : '<p class="muted">Nenhuma festa nesta semana.</p>') + `<p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')}${LOGSRV.em ? ' · atualizada ' + new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
   }
   // equipe na semana
   const mon = new Map();
   for (const d of semana) for (const l of (doDia[isoDia(d)] || [])) for (const p of new Set([...pessoas(l.monitoras), ...pessoas(l.montagem), ...pessoas(l.recreadores)])) { if (!mon.has(p)) mon.set(p, {}); (mon.get(p)[isoDia(d)] ??= []).push(curto(l.festa).split(' ')[0]) }
-  $('hjMon').innerHTML = mon.size ? `<table class="hmon"><thead><tr><th>Equipe</th>${semana.map(d => `<th>${DSEM[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${[...mon].sort((a, b) => a[0].localeCompare(b[0])).map(([p, ds]) => `<tr><td>${esc(p)}</td>${semana.map(d => { const v = ds[isoDia(d)]; return `<td>${v ? `<span class="hon">${esc(v.join(', '))}</span>` : '—'}</td>` }).join('')}</tr>`).join('')}</tbody></table><p class="muted">${mon.size} pessoas escaladas · rosa: está numa festa (nome da mãe).</p>` : '<p class="muted">A equipe aparece quando a logística da semana tem monitoras.</p>';
+  $('hjMon').innerHTML = mon.size ? `<table class="hmon"><thead><tr><th>Pessoa</th>${semana.map(d => `<th>${DSEM[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${[...mon].sort((a, b) => a[0].localeCompare(b[0])).map(([p, ds]) => `<tr><td>${esc(p)}</td>${semana.map(d => { const v = ds[isoDia(d)]; return `<td>${v ? `<span class="hon">${esc(v.join(', '))}</span>` : '—'}</td>` }).join('')}</tr>`).join('')}</tbody></table><p class="muted">${mon.size} pessoas escaladas${g ? '. Rosa: está numa festa.' : ' · rosa: está numa festa (nome da mãe).'}</p>` : '<p class="muted">A equipe aparece quando a logística da semana tem monitoras.</p>';
   // rotina do dia
-  $('hjRotT').textContent = `Rotina de hoje (${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][wd]})`;
+  { const dn = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][wd]; $('hjRotT').textContent = g ? `Rotina da it-girl · ${dn}` : `Rotina de hoje (${dn})`; }
   if (!itens.length){ $('hjRot').innerHTML = '<p class="muted">Fim de semana: dia de festa 🎈</p>'; return }
   const prRot = () => `<div class="hpb"><i class="${feitos.length === itens.length ? 'ok' : 'mid'}" style="width:${pc(feitos.length, itens.length)}%"></i></div><p class="muted">${feitos.length}/${itens.length} feitos · vale para todos os aparelhos da sala.</p>`;
-  $('hjRot').innerHTML = itens.map((t, i) => `<label class="hck"><input type="checkbox" data-rot="d${wd}-${i}" ${feitos.includes(`d${wd}-${i}`) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') + `<div id="hjRotP">${prRot()}</div>`;
+  $('hjRot').innerHTML = `<div id="hjRotP">${prRot()}</div>` + itens.map((t, i) => `<label class="hck"><input type="checkbox" data-rot="d${wd}-${i}" ${feitos.includes(`d${wd}-${i}`) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
   $('hjRot').onchange = async e => { const c = e.target.closest('[data-rot]'); if (!c) return; try { const r = await api('rotina', { dia: hojeISO, id: c.dataset.rot, feito: c.checked }); feitos = r.feitos; $('hjRotP').innerHTML = prRot(); const k = $('hjKpi').lastElementChild; k.querySelector('b').textContent = `${feitos.length}/${itens.length}`; k.querySelector('small').textContent = `${pc(feitos.length, itens.length)}% feita`; k.classList.toggle('ok', feitos.length === itens.length) } catch { c.checked = !c.checked; toast('Não consegui salvar') } };
 }
 function pendDocs(){
@@ -1489,6 +1543,7 @@ function aplicaModo(){
 }
 document.addEventListener('click', e => { const b = e.target.closest('.hmode button'); if (!b) return; MODO = b.dataset.m; try { localStorage.setItem('porta.modo', MODO) } catch {} aplicaModo(); if ($('dlgFest').classList.contains('on')) hojeRender() });
 $('btnKiss').onclick = () => { aplicaModo(); open('dlgKiss') };
+feed.addEventListener('click', e => { if (e.target.closest('[data-hoje]')) $('btnFest').click() });
 document.querySelectorAll('#dlgKiss [data-k]').forEach(b => b.onclick = () => { close('dlgKiss'); if (b.dataset.k === 'con') { conRender(); open('dlgCon'); return } ({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k] && $(({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k]).click() });
 aplicaModo();
 
