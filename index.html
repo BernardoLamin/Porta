@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .m{max-width:min(80%,520px);padding:8px 11px 6px;border-radius:16px;background:var(--them);box-shadow:0 1px 0 var(--line);align-self:flex-start;position:relative;animation:pop .18s ease-out}
 .m.me{align-self:flex-end;background:var(--me);color:#fff;box-shadow:none}
 .m .who{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
+body.gossip .m{border-radius:2px}body.gossip .m.me{color:#160a10}body.gossip .m.ag{background:#1d181c;border:1px solid #4a3a43;box-shadow:none;max-width:min(86%,520px);padding:12px 14px 8px}body.gossip .m.ag .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}body.gossip .m.ag .tx .gh{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:16px;line-height:1.4;margin-bottom:4px}body.gossip .m.ag .tx .gx{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;color:var(--acc);margin-top:4px}
 .m .tx{white-space:pre-wrap;overflow-wrap:anywhere}
 .m .tx a{color:inherit;text-decoration:underline}
 .m .ft{font-size:13px;opacity:.75;text-align:right;margin-top:2px;white-space:nowrap}
@@ -101,7 +102,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .gf .ck span{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}.gf .ck input{width:20px;height:20px;padding:0;flex:none}
 .gf .lochint{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}
 .gf .fmt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:14px;color:var(--mute)}.gf .fmt label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px}.gf .fmt input{width:20px;height:20px;padding:0;flex:none}
-.cr{display:flex;align-items:center;justify-content:space-between;gap:10px}.cr small{display:block;color:var(--mute);font-size:12px}.cr .ok{color:#2e9e5b;font-weight:600}.crh{font-size:14px;margin:14px 0 6px}.crnew{justify-content:flex-start;flex-wrap:wrap}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:10px}.cr small{display:block;color:var(--mute);font-size:12px}.cr .ok{color:#2e9e5b;font-weight:600}.crh{font-size:14px;margin:14px 0 6px}.crnew{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.crnew button{min-height:48px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:12px;text-align:center}.crnew .pri{grid-column:1/-1;border-color:transparent}body.gossip .crnew button{border-radius:2px}
 @media(max-width:400px){.ib{padding:0 8px;font-size:13.5px}}
 .gf > .w{grid-column:1/-1}.acebt{display:flex;flex-wrap:wrap;gap:8px}.acebt button{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.aceit{display:grid;gap:2px;margin-bottom:6px}.aceit select{width:100%}.aceit small{color:var(--mute);font-size:12px}.aceit.nf select{border-color:#e0a030}
 .acealert{grid-column:1/-1;background:light-dark(#fff4e0,#3a2e17);border-radius:10px;padding:8px 10px;font-size:14px}.acedias{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acekey p{font-size:13px;color:var(--mute);margin:6px 0}.acekey summary{font-size:13px;color:var(--mute);cursor:pointer}.muted{color:var(--mute);font-size:13px}
@@ -493,7 +494,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218120913';
+import * as Docs from './docs.js?v=20261218124639';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -591,6 +592,18 @@ async function copyRich(plain, html){
     let ok = false; try { ok = document.execCommand('copy') } catch {} ta.remove(); toast(ok ? 'Copiado (texto)' : 'Não deu pra copiar'); return ok;
   }
 }
+const gOn = () => document.body.classList.contains('gossip');
+// Modo Gossip: mesmas mensagens do Agente, com o tom do desenho (só muda a exibição neste aparelho)
+const G_TROCA = [[/^📋 Trello de hoje/m, '📋 To-do da diva'], [/^⏰ Vencendo hoje ou atrasado:/m, '⏰ Correndo contra o relógio:'], [/^🎈 Próximas festas:/m, '🎈 Na agenda social:'], [/^⚠️ Logística para conferir:/m, '💋 Escândalos para conferir:'], [/^📝 Ainda falta gerar \(toque em Criar\):/m, '📝 Ainda falta gerar (toque em Criar), darling:'], [/^Tudo em dia por aqui\./m, 'Nenhum escândalo hoje.'], [/^📊 Semana passada na Porta:/m, '📊 O que rolou na semana:']];
+function gossipAg(m){
+  let b = String(m.body || ''); const bd = /^Bom dia/.test(b);
+  for (const [r, t] of G_TROCA) b = b.replace(r, t);
+  const tag = bd ? 'Spotted · ' + fmtT(m.ts) : /resposta|formul/i.test(b.split('\n')[0]) ? 'Breaking news' : 'Gossip Porta';
+  let html;
+  if (bd){ const [l1, ...rest] = b.split('\n'); html = `<span class="gh">${esc(l1.replace(/^Bom dia(, Maria)?[,!]?\s*/, 'Bom dia, Upper East Side. '))}</span>` + linkify(rest.join('\n').trim()) + '<span class="gx">Você sabe que me ama. XOXO, Porta</span>' }
+  else html = linkify(b);
+  return { tag, html };
+}
 const msgHtml = b => isTable(b) ? tableHtml(b, true) : `<div>${esc(b).replace(/\n/g, '<br>')}</div>`;
 
 function mediaHtml(md){
@@ -606,17 +619,17 @@ function mediaHtml(md){
 }
 function render(force){
   const all = [...msgs, ...[...pending.values()].filter(p => !msgs.some(m => m.id === p.id))].sort((a, b) => a.ts - b.ts);
-  if (!all.length){ feed.innerHTML = `<div class="empty"><b>Sala pronta</b>Toque em <b style="display:inline;font-size:inherit">QR</b> para abrir no outro aparelho e mande a primeira mensagem — ou arraste um arquivo aqui.</div>`; return }
+  if (!all.length){ feed.innerHTML = gOn() ? `<div class="empty"><b>Sala pronta</b>Toque no beijo › <b style="display:inline;font-size:inherit">QR Code</b> para abrir no outro aparelho e mande a primeira mensagem — ou arraste um arquivo aqui.</div>` : `<div class="empty"><b>Sala pronta</b>Toque em <b style="display:inline;font-size:inherit">QR</b> para abrir no outro aparelho e mande a primeira mensagem — ou arraste um arquivo aqui.</div>`; return }
   const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140;
   let last = '', prevDev = '';
   feed.innerHTML = all.map(m => {
     let h = ''; const d = fmtD(m.ts); if (d !== last){ h += `<div class="day">${d}</div>`; last = d; prevDev = '' }
-    const mine = m.dev === devId, showWho = !mine && m.dev !== prevDev; prevDev = m.dev;
+    const mine = m.dev === devId, ga = !mine && m.dev === 'agente' && gOn() && m.body && !isTable(m.body) ? gossipAg(m) : null, showWho = !mine && (m.dev !== prevDev || !!ga); prevDev = m.dev;
     const tb = isTable(m.body);
-    h += `<div class="m${mine ? ' me' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
-      (showWho ? `<div class="who">${esc(m.sender || 'Anônimo')}</div>` : '') +
+    h += `<div class="m${mine ? ' me' : ''}${ga ? ' ag' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
+      (showWho ? `<div class="who">${esc(ga ? ga.tag : m.sender || 'Anônimo')}</div>` : '') +
       (m._up ? `<div class="tx">📎 ${esc(m._up.name)}</div><div class="bar"><i style="width:${m._up.pct}%"></i></div>` : mediaHtml(m.media)) +
-      (m.body ? (tb ? tableHtml(m.body) : `<div class="tx">${linkify(m.body)}</div>`) : '') +
+      (m.body ? (tb ? tableHtml(m.body) : `<div class="tx">${ga ? ga.html : linkify(m.body)}</div>`) : '') +
       (m.body && !m._p ? formActs(m) : '') +
       (m.body && !m._p ? `<button class="cp" data-cp="${esc(m.id)}" aria-label="Copiar mensagem">copiar</button>` : '') +
       `<div class="ft">${mine && m.sender ? esc(m.sender) + ' · ' : ''}${m._f ? 'falhou — toque para tentar de novo' : m._p ? (m._up ? m._up.pct + '%' : 'enviando') : fmtT(m.ts)}</div>` +
@@ -771,12 +784,13 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218120913';
+const APP_V = '20261218124639';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
   const el = $('ver');
-  el.innerHTML = `Porta · versão <b>${fmtV(APP_V)}</b>` + (state === 'ok' ? ' · ✓ atualizada' : state === 'new' ? ` · <span class="new">nova ${fmtV(newV)} disponível — toque para atualizar</span>` : '');
+  el.dataset.st = state || '';
+  el.innerHTML = `${gOn() ? 'Gossip Porta' : 'Porta'} · versão <b>${fmtV(APP_V)}</b>` + (state === 'ok' ? (gOn() ? ' · XOXO' : ' · ✓ atualizada') : state === 'new' ? ` · <span class="new">nova ${fmtV(newV)} disponível — toque para atualizar</span>` : '');
   el.onclick = state === 'new' ? hardReload : null; el.style.cursor = state === 'new' ? 'pointer' : '';
 }
 function hardReload(){
@@ -1276,7 +1290,7 @@ $('fAce').onsubmit = async e => {
 function askFb(tipo, nome){
   document.getElementById('fbBar')?.remove();
   const bar = document.createElement('div'); bar.id = 'fbBar'; bar.className = 'fbbar';
-  bar.innerHTML = `<span>Ficou certo? <small>${esc(tipo)}</small></span><button type="button" data-fb="1" aria-label="Ficou certo">👍</button><button type="button" data-fb="0" aria-label="Teve erro">👎</button><button type="button" data-fb="x" aria-label="Fechar">✕</button>`;
+  bar.innerHTML = `<span>${gOn() ? 'Ficou impecável?' : 'Ficou certo?'} <small>${esc(tipo)}</small></span><button type="button" data-fb="1" aria-label="Ficou certo">👍</button><button type="button" data-fb="0" aria-label="Teve erro">👎</button><button type="button" data-fb="x" aria-label="Fechar">✕</button>`;
   document.body.appendChild(bar);
   const fim = () => bar.remove(), t = setTimeout(fim, 20000);
   bar.onclick = async e => {
@@ -1469,6 +1483,9 @@ function aplicaModo(){
   const naSala = !!room;
   $('btnKiss').hidden = !g;
   $('btnMe').hidden = g; $('btnQr').hidden = g || !naSala; $('btnMenu').hidden = g || !naSala;
+  $('txt').dataset.ph = g ? 'Conta tudo…' : 'Mensagem';
+  if ($('ver').dataset.st !== undefined) showVer($('ver').dataset.st);
+  if (naSala) try { render() } catch {}
 }
 document.addEventListener('click', e => { const b = e.target.closest('.hmode button'); if (!b) return; MODO = b.dataset.m; try { localStorage.setItem('porta.modo', MODO) } catch {} aplicaModo(); if ($('dlgFest').classList.contains('on')) hojeRender() });
 $('btnKiss').onclick = () => { aplicaModo(); open('dlgKiss') };
