@@ -174,6 +174,33 @@ async function devsMarcados(room, body, fromDev) {
   }
   return out;
 }
+// Quando alguém responde a enquete, o Agente agradece e já pergunta o detalhe dos itens que fazem sentido
+const ENQ_PERGUNTAS = {
+  1: 'Painel com "o que mudou": quer o aviso na hora que você corrige a planilha, ou um resumo no fim do dia?',
+  2: 'Confirmação da equipe: o pessoal confirmaria por um link do Porta ou prefere o WhatsApp? E com quantas horas de antecedência?',
+  3: 'Lista da portaria: o condomínio pede em qual formato (PDF, foto ou texto no WhatsApp) e com quanto tempo antes?',
+  4: 'Acervo em lote: você quer a lista separada por festa ou tudo junto do fim de semana?',
+  5: 'Ficha e contrato: quando o formulário chega, o que você confere antes de gerar? (valor, horário, endereço…)',
+  6: 'Fretes: como os motoristas te passam o frete hoje (valor, horário, placa)? Por mensagem, foto ou planilha?',
+  7: 'Avisos ao longo do dia: em quais horários ajudam e em quais atrapalham?',
+  8: 'Versão do PDF: prefere v1, v2… ou a hora da atualização no nome (ex.: Sábado 19-12 13h20)?',
+};
+async function enqueteSeguimento(room, body, sender) {
+  const sim = [...body.matchAll(/^✅[^·]*·\s*(\d+)\./gm)].map((x) => Number(x[1]));
+  const talvez = [...body.matchAll(/^🤔[^·]*·\s*(\d+)\./gm)].map((x) => Number(x[1]));
+  const nome = (sender.split(' · ')[0] || '').trim();
+  const alvo = /^(ipad|iphone|desktop|android)$/i.test(nome) || !nome ? '' : '@' + nome.split(' ')[0] + ', ';
+  const foco = [...sim, ...talvez].filter((n) => ENQ_PERGUNTAS[n]).slice(0, 2);
+  const texto = foco.length
+    ? `${alvo ? alvo + 'obrigado' : 'Obrigado'}! 💋 Anotei tudo. Começo por ${sim.length ? 'item ' + sim.slice(0, 2).join(' e ') : 'o que ficou no talvez'}.\nPara acertar do seu jeito, me responde aqui:\n` + foco.map((n, i) => `${i + 1}) ${ENQ_PERGUNTAS[n]}`).join('\n') + '\nPode responder do seu jeito, em áudio ou texto.'
+    : `${alvo ? alvo + 'obrigado' : 'Obrigado'}! Anotei. Nada marcado como "faz sentido": me conta aqui o que mais te toma tempo no dia que eu monto uma proposta nova.`;
+  const id = randomUUID(), ts = Date.now() + 1500;
+  await new Promise((r) => setTimeout(r, 1500));
+  await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1, $2, $3, $4, $5, NULL, $6)', [id, room, 'agente', 'Agente', texto, ts]);
+  const marcados = await devsMarcados(room, texto, 'agente');
+  if (marcados.size) await pushToRoom(room, 'agente', { title: '📣 Agente mencionou você', body: texto.slice(0, 140), room, tag: 'porta-menc-' + id, mencao: true }, marcados);
+  await pushToRoom(room, 'agente', { title: 'Agente', body: texto.slice(0, 140), room, tag: 'porta-' + room }, null, marcados);
+}
 async function pushToRoom(room, fromDev, payload, soDevs = null, excetoDevs = null) {
   await vapid();
   let { rows } = await pool.query('SELECT endpoint, sub, dev FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
@@ -565,6 +592,7 @@ async function handle(req) {
       if (marcados.size) await pushToRoom(room, fromDev, { title: `📣 ${quem.split(' · ')[0]} mencionou você`, body: limpo, room, tag: 'porta-menc-' + id, mencao: true }, marcados);
       await pushToRoom(room, fromDev, { title: quem, body: limpo, room, tag: 'porta-' + room }, null, marcados);
     })().catch((e) => console.error(e));
+    if (body.startsWith('Respostas da enquete ')) enqueteSeguimento(room, body, String(b.sender || '')).catch((e) => console.error('enquete', e));
     if (body) agenteResponde(room, body, String(b.dev || ''), String(b.sender || '')).catch((e) => console.error('agente', e));
     return json(req, { ok: true, id });
   }
