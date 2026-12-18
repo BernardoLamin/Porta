@@ -530,6 +530,7 @@ async function handle(req) {
     );
     const preview = media ? (body ? '📎 ' + body.slice(0, 120) : '📎 ' + media.name) : (body.includes('\t') ? '📊 Tabela' : body.slice(0, 140));
     pushToRoom(room, String(b.dev || ''), { title: String(b.sender || 'Porta').slice(0, 40), body: preview, room, tag: 'porta-' + room }).catch((e) => console.error(e));
+    if (body) agenteResponde(room, body, String(b.dev || ''), String(b.sender || '')).catch((e) => console.error('agente', e));
     return json(req, { ok: true, id });
   }
 
@@ -662,6 +663,65 @@ async function bomDia(sala, { enviar, forcar }) {
   await pool.query("INSERT INTO kv (k, v) VALUES ($1, '1') ON CONFLICT (k) DO UPDATE SET v = '1'", [marca]);
   pushToRoom(sala, 'agente', { title: 'Agente', body: texto.split('\n')[0].slice(0, 140), room: sala, tag: 'porta-' + sala }).catch((e) => console.error(e));
   return { sala, enviado: true, id };
+}
+
+// @agente: quem escreve "@agente ..." na conversa recebe uma resposta da IA (Gemini), como mensagem do Agente.
+// Roda depois de gravar a mensagem, sem segurar o envio. A chave fica só na variável GEMINI_API_KEY da Function.
+async function agenteResponde(room, texto, dev, sender) {
+  if (dev === 'agente' || !/(^|\s)[@＠]agente\b/i.test(texto)) return null;
+  const responde = async (msg) => {
+    await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [randomUUID(), room, 'agente', 'Agente', msg.slice(0, 8000), Date.now()]);
+    pushToRoom(room, 'agente', { title: 'Agente', body: msg.split('\n')[0].slice(0, 140), room, tag: 'porta-' + room }).catch((e) => console.error(e));
+    return msg;
+  };
+  const KEY = process.env.GEMINI_API_KEY;
+  if (!KEY) return responde('Ainda não consigo responder: falta configurar a chave da IA no servidor.');
+  // limite por sala: 60 perguntas por dia (protege a cota grátis); a chave termina na data para a faxina do bom dia
+  const agora = new Date(Date.now() - 3 * 36e5), hoje = agora.toISOString().slice(0, 10);
+  const { rows: lim } = await pool.query("INSERT INTO kv (k, v) VALUES ($1, '1') ON CONFLICT (k) DO UPDATE SET v = (kv.v::int + 1)::text RETURNING v", [`ia:ag:${room}:${hoje}`]);
+  if (Number(lim[0].v) > 60) return Number(lim[0].v) === 61 ? responde('Já respondi 60 perguntas hoje nesta conversa. Amanhã eu volto.') : null;
+  // contexto: últimas mensagens de texto da conversa
+  const { rows: msgs } = await pool.query('SELECT sender, dev, body, media FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 40', [room]);
+  const conversa = msgs.reverse().map((m) => {
+    const quem = m.dev === 'agente' ? 'Agente' : (m.sender || 'Alguém');
+    const b = String(m.body || '');
+    const t = b.includes('\t') ? '[tabela]' : b.replace(/\s+/g, ' ').slice(0, 300);
+    return `${quem}: ${t || (m.media ? '[arquivo ' + (m.media.name || '') + ']' : '')}`;
+  }).join('\n');
+  // contexto: festas de hoje até daqui a 3 dias, da logística guardada na sala
+  const hm = (v) => (v == null || v === '' || isNaN(v) ? '' : String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0'));
+  let festas = 'Sem logística guardada nesta conversa.';
+  try {
+    const { rows: lr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
+    if (lr[0]) {
+      const fim = new Date(agora.getTime() + 3 * 864e5).toISOString().slice(0, 10);
+      const L = (JSON.parse(lr[0].v).festas || []).filter((f) => f.data >= hoje && f.data <= fim).slice(0, 40);
+      festas = L.length ? L.map((f) => [`${f.data.slice(8, 10)}/${f.data.slice(5, 7)} ${hm(f.inicio)}–${hm(f.fim)} ${f.festa}`, f.bairro && 'bairro ' + f.bairro, f.kit && 'kit ' + f.kit, f.monitoras && 'monitoras ' + f.monitoras, f.recreadores && 'recreadores ' + f.recreadores, f.montagem && 'montagem ' + f.montagem, f.motoIda && 'moto ida ' + f.motoIda, f.motoVolta && 'moto volta ' + f.motoVolta, f.montIni != null && f.montIni !== '' && 'montar ' + hm(f.montIni) + '–' + hm(f.montFim), f.alerta && 'alerta: ' + f.alerta].filter(Boolean).join(' · ')).join('\n') : 'Nenhuma festa entre hoje e os próximos 3 dias.';
+    }
+  } catch (e) { console.error('agente log', e); }
+  const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const sistema = 'Você é o Agente da Porta, um assistente dentro de um chat de trabalho. Ajuda a organizar as festas infantis da Le Brinquet: logística, equipe, horários e recados. ' +
+    'Responda em português do Brasil, curto e direto (até 5 linhas), sem markdown pesado. Use só o que está na conversa e na logística abaixo. ' +
+    'Se a informação não estiver lá, diga que não sabe; nunca invente nomes, horários ou valores.';
+  const pergunta = `Agora: ${DIAS[agora.getUTCDay()]}, ${hoje.slice(8, 10)}/${hoje.slice(5, 7)}/${hoje.slice(0, 4)} ${hm(agora.getUTCHours() * 60 + agora.getUTCMinutes())} (horário de Brasília).\n\n` +
+    `Festas de hoje até daqui a 3 dias:\n${festas}\n\nÚltimas mensagens da conversa:\n${conversa}\n\n` +
+    `Responda à última mensagem de ${sender || 'quem chamou'} que menciona @agente: ${texto.slice(0, 2000)}`;
+  let last = '';
+  for (const model of ['gemini-3.5-flash', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-2.5-flash']) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: pergunta }] }], generationConfig: { maxOutputTokens: 1024 } }),
+      });
+      const g = await r.json().catch(() => ({}));
+      const resp = (g.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('').trim();
+      if (r.ok && resp) return responde(resp);
+      last = g.error?.message || (r.ok ? 'resposta vazia' : 'erro ' + r.status);
+      if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test(last))) break;
+    } catch (e) { last = String(e?.message || e); }
+  }
+  console.error('agente', last);
+  return responde('Não consegui responder agora (a IA não respondeu). Tenta de novo em instantes.');
 }
 
 export default {
