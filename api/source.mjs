@@ -237,6 +237,9 @@ async function handle(req) {
     return json(req, { ok: true, salas: out });
   }
 
+  // Volta do Trello (token no '#', mandado pela própria página com o estado assinado)
+  if (path === '/oauth/trello') return trelloVolta(req, url);
+
   // Volta do Google depois que a Maria autoriza (estado assinado: sala.instante.assinatura)
   if (req.method === 'GET' && path === '/oauth/google') {
     const [sala, ts, sig] = String(url.searchParams.get('state') || '').split('.');
@@ -514,6 +517,8 @@ async function handle(req) {
     return json(req, { ok: true });
   }
 
+  if (path === '/trello') return trelloRota(req, room, b);
+
   if (path === '/send') {
     const id = /^[0-9a-f-]{36}$/.test(b.id || '') ? b.id : randomUUID();
     const body = String(b.body || '').slice(0, 8000);
@@ -577,17 +582,76 @@ const PERGUNTAS = [
 ];
 const foldN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const primeiro = (s) => foldN(s).split(/\s+/).filter((w) => w.length > 2)[0] || '';
-async function trelloHoje(hoje) {
-  const K = process.env.TRELLO_KEY, T = process.env.TRELLO_TOKEN, B = process.env.TRELLO_BOARD || 'ZNyF9CDX';
+// Trello no Painel do dia: quem tem acesso ao quadro toca em "Conectar Trello" e autoriza com a própria conta.
+// O servidor precisa só da chave pública da API em TRELLO_KEY; o token de cada sala fica cifrado no banco (kv 'tr:'+sala).
+const TR_VOLTA = () => (process.env.PUBLIC_URL || 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech') + '/oauth/trello';
+async function trelloToken(room) {
+  if (room) {
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['tr:' + room]);
+    if (rows[0]) { try { return decifra(JSON.parse(rows[0].v).t) } catch (e) { console.error('trello token', e) } }
+  }
+  return process.env.TRELLO_TOKEN || null;
+}
+async function trelloLe(hoje, room) {
+  const K = process.env.TRELLO_KEY, B = process.env.TRELLO_BOARD || 'ZNyF9CDX';
+  const T = K ? await trelloToken(room) : null;
   if (!K || !T) return null;
-  const r = await fetch(`https://api.trello.com/1/boards/${B}/lists?cards=open&card_fields=name,due,dueComplete,dueComplete&filter=open&key=${K}&token=${T}`);
-  if (!r.ok) return { erro: 'Trello respondeu ' + r.status };
+  const r = await fetch(`https://api.trello.com/1/boards/${encodeURIComponent(B)}/lists?cards=open&card_fields=name,due,dueComplete,shortUrl&filter=open&key=${encodeURIComponent(K)}&token=${encodeURIComponent(T)}`);
+  if (!r.ok) return { erro: r.status === 401 ? 'a conexão com o Trello expirou ou foi removida: conecte de novo' : r.status === 404 ? 'esta conta do Trello não vê o quadro' : 'Trello respondeu ' + r.status };
   const lists = await r.json(), dia = DIAS_TRELLO[hoje.getUTCDay()];
   const lista = lists.find((l) => foldN(l.name).startsWith(foldN(dia).slice(0, 3)));
-  const doDia = (lista?.cards || []).filter((c) => !c.dueComplete).map((c) => c.name.trim());
+  const link = (u) => (/^https:\/\/trello\.com\//.test(u || '') ? u : '');
+  const cartoes = (lista?.cards || []).filter((c) => !c.dueComplete).map((c) => ({ nome: c.name.trim(), url: link(c.shortUrl), due: c.due || null }));
   const fim = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate(), 23 + 3, 59);
-  const vencendo = lists.flatMap((l) => l.cards).filter((c) => c.due && !c.dueComplete && Date.parse(c.due) <= fim && !doDia.includes(c.name.trim())).map((c) => c.name.trim());
-  return { dia, lista: lista?.name || '', doDia, vencendo };
+  const nomes = cartoes.map((c) => c.nome);
+  const vencendoC = lists.flatMap((l) => (l.cards || []).map((c) => ({ c, l: l.name })))
+    .filter(({ c }) => c.due && !c.dueComplete && Date.parse(c.due) <= fim && !nomes.includes(c.name.trim()))
+    .map(({ c, l }) => ({ nome: c.name.trim(), url: link(c.shortUrl), due: c.due, lista: l, atrasado: Date.parse(c.due) < Date.now() }));
+  return { dia, lista: lista?.name || '', doDia: nomes, vencendo: vencendoC.map((c) => c.nome), cartoes, vencendoC };
+}
+async function trelloRota(req, room, b) {
+  const K = process.env.TRELLO_KEY, B = process.env.TRELLO_BOARD || 'ZNyF9CDX';
+  if (b.desconectar) { await pool.query('DELETE FROM kv WHERE k = $1', ['tr:' + room]); return json(req, { ok: true, configurado: !!K, conectado: false }) }
+  if (!K) return json(req, { configurado: false, conectado: false });
+  if (b.iniciar) {
+    const ts = String(Date.now()), state = `${room}.${ts}.${assina('tr.' + room + '.' + ts)}`;
+    const u = new URL('https://trello.com/1/authorize');
+    for (const [k, v] of Object.entries({ expiration: 'never', name: 'Porta', scope: 'read', response_type: 'token', callback_method: 'fragment', key: K, return_url: TR_VOLTA() + '?state=' + encodeURIComponent(state) })) u.searchParams.set(k, v);
+    return json(req, { url: u.toString() });
+  }
+  const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['tr:' + room]);
+  const info = rows[0] ? JSON.parse(rows[0].v) : null;
+  const quadro = `https://trello.com/b/${B}`;
+  if (!info && !process.env.TRELLO_TOKEN) return json(req, { configurado: true, conectado: false, quadro });
+  let d; try { d = await trelloLe(new Date(Date.now() - 3 * 36e5), room) } catch (e) { d = { erro: String(e?.message || e) } }
+  return json(req, { configurado: true, conectado: true, nome: info?.nome || '', quadroNome: info?.quadro || '', quadro, ...(d || {}) });
+}
+// Volta do Trello: o token chega no "#" da página; um script da própria página manda para cá com o estado assinado.
+async function trelloVolta(req, url) {
+  const [sala, ts, sig] = String(url.searchParams.get('state') || '').split('.');
+  const valido = !!(sala && sig && assina('tr.' + sala + '.' + ts) === sig && Date.now() - Number(ts) < 15 * 60e3);
+  if (req.method === 'GET') {
+    return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trello</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12141c;color:#eceef6;font-family:system-ui,sans-serif;padding:24px;box-sizing:border-box"><div style="max-width:420px;text-align:center"><h1 id="t" style="font-size:24px">Conectando o Trello…</h1><p id="p" style="color:#9aa1b8;line-height:1.5"></p></div><script>
+(async()=>{const T=document.getElementById('t'),P=document.getElementById('p'),tok=(location.hash.match(/token=([A-Za-z0-9]+)/)||[])[1];history.replaceState(null,'',location.pathname+location.search);
+if(!tok){T.textContent='Conexão cancelada';P.textContent='Nada foi conectado. Volte à Porta e toque em Conectar Trello se quiser tentar de novo.';return}
+try{const r=await fetch(location.pathname+location.search,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})}),j=await r.json();T.textContent=j.ok?'Trello conectado':'Não deu certo';P.textContent=j.msg||''}catch(e){T.textContent='Não deu certo';P.textContent='Sem conexão com o servidor. Tente de novo.'}})();
+</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+  }
+  const resp = (ok, msg, st = 200) => new Response(JSON.stringify({ ok, msg }), { status: st, headers: { 'content-type': 'application/json' } });
+  if (req.method !== 'POST') return resp(false, 'método', 405);
+  if (!valido) return resp(false, 'O link venceu. Volte à Porta e toque em Conectar Trello de novo.', 400);
+  const K = process.env.TRELLO_KEY, B = process.env.TRELLO_BOARD || 'ZNyF9CDX';
+  if (!K) return resp(false, 'O Trello ainda não foi ligado no servidor.', 503);
+  let b = {}; try { b = await req.json() } catch {}
+  const tok = String(b.token || '');
+  if (!/^[A-Za-z0-9]{32,128}$/.test(tok)) return resp(false, 'O Trello não mandou uma autorização válida. Tente de novo.', 400);
+  const q = `key=${encodeURIComponent(K)}&token=${encodeURIComponent(tok)}`;
+  const me = await fetch(`https://api.trello.com/1/members/me?fields=fullName,username&${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!me) return resp(false, 'O Trello não confirmou a autorização. Tente de novo.', 400);
+  const bd = await fetch(`https://api.trello.com/1/boards/${encodeURIComponent(B)}?fields=name&${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!bd) return resp(false, `A conta ${me.fullName || me.username} não tem acesso ao quadro. Entre no Trello com a conta que vê o quadro e tente de novo.`, 403);
+  await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['tr:' + sala, JSON.stringify({ t: cifra(tok), nome: String(me.fullName || me.username || '').slice(0, 80), quadro: String(bd.name || '').slice(0, 80), em: Date.now() })]);
+  return resp(true, `Conta ${me.fullName || me.username} ligada ao quadro ${bd.name}. Pode fechar esta aba e voltar à Porta.`);
 }
 async function bomDia(sala, { enviar, forcar }) {
   const agora = new Date(Date.now() - 3 * 3600e3);                       // horário de Brasília (UTC-3)
@@ -634,7 +698,7 @@ async function bomDia(sala, { enviar, forcar }) {
     }
   } catch (e) { console.error('log', e); }
   festas.sort((a, b) => a.dias - b.dias);
-  let tr = null; try { tr = await trelloHoje(agora); } catch (e) { tr = { erro: e.message }; }
+  let tr = null; try { tr = await trelloLe(agora, sala); } catch (e) { tr = { erro: e.message }; }
   const L = [BOM_DIA[agora.getUTCDate() % BOM_DIA.length], ''];
   if (tr && !tr.erro) {
     if (tr.doDia.length) L.push(`📋 Trello de hoje (${tr.lista || tr.dia}):`, ...tr.doDia.map((t) => '• ' + t), '');
