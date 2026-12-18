@@ -13,7 +13,7 @@
 <title>Porta</title>
 <link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <style>
 /* Porta — chat privado por link/QR entre dois aparelhos.
    Fundo índigo-noite / papel claro; bolha própria coral; Figtree. */
@@ -108,6 +108,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
 .logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
+body.gossip{--bg:#0f0d10;--panel:#171418;--ink:#f7efe9;--mute:#b8acb3;--line:#3a3036;--them:#1d181c;--acc:#ff5ca8;--me:#ff5ca8;color-scheme:dark}
+body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'Playfair Display',Georgia,serif;font-style:italic}body.gossip .card,body.gossip .hk,body.gossip .hpb,body.gossip .hpb i{border-radius:2px}
+.kiss{display:grid;place-items:center;color:var(--acc)}.kissm>button{display:flex;align-items:center;gap:12px;min-height:52px;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:6px 4px}.kissm>button span{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:2px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-size:12px;font-weight:700}.kissm>button b{display:grid;font-size:15px;font-weight:600}.kissm>button small{font-size:12px;font-weight:400;color:var(--mute)}
+.hmode{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}.hmode button{min-height:38px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:600}.hmode button.on{background:var(--acc);color:light-dark(#fff,#11121c)}body.gossip .hmode button.on{color:#160a10}.hmode button[data-m=gossip]{font-family:'Playfair Display',Georgia,serif;font-style:italic}
+.hspot{border:1px solid var(--acc);padding:12px 14px;display:grid;gap:4px}.hspot b{font-size:11px;letter-spacing:.18em;color:var(--acc)}.hspot p{margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:18px;line-height:1.35}
 .dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
@@ -275,6 +280,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
     <button class="ib" id="btnMe">Eu</button>
+    <button class="ib kiss" id="btnKiss" hidden aria-label="Bastidores da sala" title="Bastidores da sala"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2.2-3.6 4.8-5 7-3.6.9-.8 1.8-1.1 3-1.1s2.1.3 3 1.1c2.2-1.4 4.8 0 7 3.6-2.6 3.7-6 5.4-10 5.4S4.6 15.7 2 12z"></path><path d="M2.5 12c3 .9 6 1.2 9.5 1.2s6.5-.3 9.5-1.2"></path></svg></button>
   </header>
 
   <main class="feed" id="feed" aria-live="polite">
@@ -427,21 +433,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 </div></div>
 <div class="dlg full" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card hoje">
   <div class="htop"><div><p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2></div><button type="button" class="hx" data-close="dlgFest" aria-label="Fechar">✕</button></div>
+  <div class="hmode" role="group" aria-label="Modo do painel"><button type="button" data-m="normal">Normal</button><button type="button" data-m="gossip">Gossip</button></div>
+  <div class="hspot" id="hjSpot" hidden></div>
   <div class="hweek"><button type="button" id="hjPrev" aria-label="Semana anterior">‹</button><span id="hjSem"></span><button type="button" id="hjNext" aria-label="Próxima semana">›</button><button type="button" class="hhoje" id="hjNow" hidden>voltar para esta semana</button></div>
   <div class="hkpi" id="hjKpi"></div>
   <div class="hgrid">
-    <section><h3 class="hsec">Prontidão da semana</h3><p class="muted">Quantas festas já estão resolvidas em cada frente. Toque numa linha para ver o que falta.</p><div id="hjProg"></div><div id="hjResolver"></div></section>
-    <section><h3 class="hsec">Prioridades · hoje e amanhã</h3><div id="hjPri"></div><h3 class="hsec">Festas por dia</h3><div id="hjVol"></div></section>
+    <section><h3 class="hsec" data-g="Quem está pronta (e quem não está)">Prontidão da semana</h3><p class="muted">Quantas festas já estão resolvidas em cada frente. Toque numa linha para ver o que falta.</p><div id="hjProg"></div><div id="hjResolver"></div></section>
+    <section><h3 class="hsec" data-g="Spotted · hoje e amanhã">Prioridades · hoje e amanhã</h3><div id="hjPri"></div><h3 class="hsec" data-g="Onde vai ser o babado">Festas por dia</h3><div id="hjVol"></div></section>
   </div>
-  <h3 class="hsec">Agenda da semana</h3>
+  <h3 class="hsec" data-g="Agenda social">Agenda da semana</h3>
   <p class="hleg"><span><i class="f"></i>frete (depósito → festa)</span><span><i class="t"></i>montagem</span><span><i class="r"></i>festa</span><span><i class="b"></i>busca</span></p><p class="muted">Horários da planilha de logística. Toque na festa para ver tudo.</p>
   <div id="hjAgenda"></div>
   <div class="hgrid">
-    <section><h3 class="hsec">Equipe na semana</h3><div class="hscroll" id="hjMon"></div></section>
+    <section><h3 class="hsec" data-g="Quem vai com quem">Equipe na semana</h3><div class="hscroll" id="hjMon"></div></section>
     <section><h3 class="hsec" id="hjRotT">Rotina de hoje</h3><div id="hjRot"></div></section>
   </div>
-  <h3 class="hsec">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
+  <h3 class="hsec" data-g="Os arquivos de cada festa">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
+</div></div>
+<div class="dlg" id="dlgKiss" role="dialog" aria-modal="true" aria-labelledby="hKiss"><div class="card kissm">
+  <h2 id="hKiss">Bastidores da sala</h2>
+  <button type="button" data-k="snip"><span>Aa</span><b>Editar informações<small>respostas prontas e textos da sala</small></b></button>
+  <button type="button" data-k="qr"><span>QR</span><b>QR Code<small>abrir a sala em outro aparelho</small></b></button>
+  <button type="button" data-k="menu"><span>S</span><b>Sala<small>quem está aqui, notificações, limpar</small></b></button>
+  <button type="button" data-k="me"><span>Eu</span><b>Eu<small>seu nome e o modo Normal ou Gossip</small></b></button>
+  <div class="hmode" role="group" aria-label="Modo"><button type="button" data-m="normal">Normal</button><button type="button" data-m="gossip">Gossip</button></div>
+  <div class="row"><button type="button" class="pri" data-close="dlgKiss">Fechar</button></div>
 </div></div>
 <div class="dlg" id="dlgChat" role="dialog" aria-modal="true" aria-labelledby="hChat"><div class="card">
   <h2 id="hChat">Conversa</h2>
@@ -456,7 +473,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218031542';
+import * as Docs from './docs.js?v=20261218032157';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -734,7 +751,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218031542';
+const APP_V = '20261218032157';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1317,7 +1334,8 @@ const dd = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 async function hojeRender(){
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const h = new Date().getHours(), nome = NOMES_SALA[room] || '', hojeISO = isoDia(hoje), amanhaISO = isoDia(new Date(hoje.getTime() + 864e5));
-  $('hFest').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}!`;
+  const g = ehGossip();
+  $('hFest').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}${g ? '.' : '!'}`;
   $('hjData').textContent = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
   if (!LOGSRV) { try { LOGSRV = await api('log', {}) } catch { LOGSRV = { festas: [] } } }
   const dias = LOGSRV.festas?.length ? Docs.conferirLogistica(LOGSRV) : [], temLog = dias.length > 0;
@@ -1335,7 +1353,10 @@ async function hojeRender(){
   const pc = (x, y) => y ? Math.round(x / y * 100) : 0;
   const docs = pendDocs();
   const kpi = (n, rot, sub, cls = '') => `<div class="hk ${cls}"><b>${n}</b><span>${rot}</span><small>${sub}</small></div>`;
-  $('hjKpi').innerHTML = (temLog ? kpi(fs.length, 'festas na semana', `${fds} no fim de semana`) + kpi(`${pc(prontas, fs.length)}%`, 'prontas', `${prontas} de ${fs.length} sem pendência`, fs.length && prontas === fs.length ? 'ok' : '') + kpi(nAl, 'pendências', comAl ? `em ${comAl} festa${comAl > 1 ? 's' : ''}` : 'tudo certo', nAl ? 'bad' : 'ok') : kpi('—', 'festas na semana', 'suba a logística')) + kpi(itens.length ? `${feitos.length}/${itens.length}` : '🎈', 'rotina de hoje', itens.length ? `${pc(feitos.length, itens.length)}% feita` : 'fim de semana', itens.length && feitos.length === itens.length ? 'ok' : '');
+  $('hjKpi').innerHTML = (temLog ? kpi(fs.length, g ? 'festas no radar' : 'festas na semana', `${fds} no fim de semana`) + kpi(`${pc(prontas, fs.length)}%`, g ? 'impecáveis' : 'prontas', `${prontas} de ${fs.length} sem ${g ? 'escândalo' : 'pendência'}`, fs.length && prontas === fs.length ? 'ok' : '') + kpi(nAl, g ? 'escândalos' : 'pendências', comAl ? `em ${comAl} festa${comAl > 1 ? 's' : ''}` : (g ? 'nada a declarar' : 'tudo certo'), nAl ? 'bad' : 'ok') : kpi('—', 'festas na semana', 'suba a logística')) + kpi(itens.length ? `${feitos.length}/${itens.length}` : '🎈', g ? 'to-do da diva' : 'rotina de hoje', itens.length ? `${pc(feitos.length, itens.length)}% feita` : 'fim de semana', itens.length && feitos.length === itens.length ? 'ok' : '');
+  const alHoje = [hojeISO, amanhaISO].flatMap(iso => (doDia[iso] || []).filter(l => l.alertas.length));
+  $('hjSpot').hidden = !g || !temLog;
+  if (g && temLog) $('hjSpot').innerHTML = `<b>SPOTTED</b><p>${fs.length} festa${fs.length === 1 ? '' : 's'} na semana e ${nAl ? nAl + ' escândalo' + (nAl > 1 ? 's' : '') : 'nenhum escândalo'}.${alHoje[0] ? ' ' + esc(curto(alHoje[0].festa)) + ': ' + esc(alHoje[0].alertas[0].toLowerCase()) + '.' : ' Hoje e amanhã, tudo impecável.'}</p>`;
   // prontidão por frente
   const frentes = [['motoristas', '🚐 Motoristas e horários', l => !!l.classe], ['equipe', '👩 Equipe (monitoras, montagem, recreação)', () => true], ['maes', '🔑 Liberação das mães', l => !!l.classe]];
   const listas = {};
@@ -1395,6 +1416,20 @@ function pendDocs(){
 $('hjPrev').onclick = () => { hjSem--; hojeRender() };
 $('hjNext').onclick = () => { hjSem++; hojeRender() };
 $('hjNow').onclick = () => { hjSem = 0; hojeRender() };
+let MODO = (() => { try { return localStorage.getItem('porta.modo') || 'normal' } catch { return 'normal' } })();
+const ehGossip = () => MODO === 'gossip';
+function aplicaModo(){
+  const g = ehGossip(); document.body.classList.toggle('gossip', g);
+  document.querySelectorAll('.hmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === MODO); b.setAttribute('aria-pressed', b.dataset.m === MODO) });
+  document.querySelectorAll('[data-g]').forEach(h => { h.dataset.n ??= h.textContent; h.textContent = g ? h.dataset.g : h.dataset.n });
+  const naSala = !!room;
+  $('btnKiss').hidden = !g;
+  $('btnMe').hidden = g; $('btnQr').hidden = g || !naSala; $('btnMenu').hidden = g || !naSala;
+}
+document.addEventListener('click', e => { const b = e.target.closest('.hmode button'); if (!b) return; MODO = b.dataset.m; try { localStorage.setItem('porta.modo', MODO) } catch {} aplicaModo(); if ($('dlgFest').classList.contains('on')) hojeRender() });
+$('btnKiss').onclick = () => { aplicaModo(); open('dlgKiss') };
+document.querySelectorAll('#dlgKiss [data-k]').forEach(b => b.onclick = () => { close('dlgKiss'); ({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k] && $(({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k]).click() });
+aplicaModo();
 
 /* ---------- aba Criar ---------- */
 const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1834,7 +1869,7 @@ function enter(){
   LS.set('porta.last', room + '.' + key);
   saveCt(room, key, { last: Date.now() });
   renderCts();
-  ['btnQr', 'btnMenu', 'comp', 'btnFest', 'btnCriar'].forEach(id => $(id).hidden = false);
+  ['btnQr', 'btnMenu', 'comp', 'btnFest', 'btnCriar'].forEach(id => $(id).hidden = false); aplicaModo();
   snips = null;
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   window.splashText?.('abrindo ' + ((getCts().find(c => c.r === room) || {}).label || 'a sala').toLowerCase());
