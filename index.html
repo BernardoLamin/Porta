@@ -445,7 +445,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218024344';
+import * as Docs from './docs.js?v=20261218024652';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -723,7 +723,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218024344';
+const APP_V = '20261218024652';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1300,7 +1300,7 @@ const ROTINA = {
 const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const curto = f => f.split(/\s+[—–-]\s+/)[0];
-const pessoas = txt => String(txt || '').split(/,|\/|;|\+|\s+e\s+/).map(x => x.replace(/\(.*?\)/g, '').replace(/\s*-\s*$/, '').trim()).filter(x => x && !/a definir|^—$|^-$|vaga|treinamento/i.test(x));
+const pessoas = txt => String(txt || '').replace(/\bN\/A\b/gi, '').split(/,|\/|;|\+|\s+e\s+/).map(x => x.replace(/\(.*?\)/g, '').replace(/\s*-\s*$/, '').trim()).filter(x => x && !/a definir|^—$|^-$|vaga|treinamento|^apoio$|^n\/?a$|^a$/i.test(x));
 async function hojeRender(){
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const h = new Date().getHours(), nome = NOMES_SALA[room] || '';
