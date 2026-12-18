@@ -367,10 +367,33 @@ async function handle(req) {
   try { b = await req.json(); } catch { return json(req, { error: 'json' }, 400); }
   const { room, key } = b || {};
 
+  // Tela Finanças: só a sala Finanças do casal. Com FINANCAS_DB_URL (só leitura) e atualizar=true, lê o resumo ao vivo; senão, devolve o último resumo guardado.
+  if (path === '/financas') {
+    if (room !== 'fin-5x22bf' || !(await auth(room, key))) return json(req, { error: 'sala sem finanças' }, 403);
+    let resumo = null, aoVivo = false;
+    if (process.env.FINANCAS_DB_URL && b.atualizar) {
+      try {
+        globalThis.__finPool ||= new pg.Pool({ connectionString: process.env.FINANCAS_DB_URL, max: 2 });
+        const { rows } = await globalThis.__finPool.query('SELECT financas.resumo_porta() AS r');
+        resumo = rows[0].r; resumo.lido_em = Date.now(); aoVivo = true;
+        await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['financas-resumo:' + room, JSON.stringify(resumo)]);
+      } catch (e) { console.error('financas', e.message); }
+    }
+    if (!resumo) { const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['financas-resumo:' + room]); resumo = rows[0] ? JSON.parse(rows[0].v) : null; }
+    return json(req, { resumo, ao_vivo: aoVivo, pode_atualizar: !!process.env.FINANCAS_DB_URL });
+  }
+
   if (path === '/join') {
     if (!(await auth(room, key, true))) return json(req, { error: 'chave inválida para esta sala' }, 403);
     const [sealed, presence] = await Promise.all([realtime.seal({ query: liveQuery(room) }), realtime.seal({ query: presenceQuery(room) })]);
-    return json(req, { sealed, presence, realtimeUrl: process.env.NEON_REALTIME_URL });
+    // Salas ligadas: quem entra nesta sala recebe também estas salas na lista de conversas (ex.: Finanças)
+    let salas = [];
+    try {
+      const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['salas-ligadas:' + room]);
+      const lista = rows[0] ? JSON.parse(rows[0].v) : [];
+      if (Array.isArray(lista)) salas = lista.filter((x) => x && ROOM_RE.test(x.r || '') && KEY_RE.test(x.k || '')).map((x) => ({ r: x.r, k: x.k, label: String(x.label || '').slice(0, 40) })).slice(0, 10);
+    } catch {}
+    return json(req, { sealed, presence, realtimeUrl: process.env.NEON_REALTIME_URL, salas });
   }
 
   if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
