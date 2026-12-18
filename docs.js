@@ -668,16 +668,41 @@ export const FROTA_PADRAO = [
 export async function readLogisticaXlsx(bytes, { JSZip }) {
   const S = await readSheets(bytes, JSZip, ['Logística', 'Tabelas']);
   if (!S['Logística']) throw new Error('a planilha não tem a aba "Logística"');
-  const desloc = {};
-  for (const r of (S['Tabelas'] || []).slice(1)) if (r[3] && r[4] != null) desloc[fold(r[3])] = tHM(r[4]);
+  // Aba "Tabelas": kits (A:B), itens extras com palavras-chave (A:C, a partir de "Itens extras"), bairros (D:E) e parâmetros (J:K)
+  const desloc = {}, kits = {}, extras = [], par = {};
+  let modoExtra = false;
+  for (const r of (S['Tabelas'] || []).slice(1)) {
+    if (/itens extras/i.test(String(r[0] || ''))) modoExtra = true;
+    else if (!modoExtra && r[0] && r[1] != null) kits[fold(r[0])] = tHM(r[1]);
+    else if (modoExtra && r[2] && r[1] != null) extras.push([String(r[2]).toLowerCase(), tHM(r[1])]);
+    if (r[3] && r[4] != null && desloc[fold(r[3])] == null) desloc[fold(r[3])] = tHM(r[4]);
+    if (r[9] && r[10] != null) par[fold(r[9])] = tHM(r[10]);
+  }
+  const P = (kw, def) => { const k = Object.keys(par).find(x => x.includes(kw)); return k != null && par[k] != null ? par[k] : def };
+  const regras = { pronta: P('pronta', 30), carreg: P('carregamento', 30), busca: P('busca', 30), limite: P('limite', 150), gordura: P('gordura', 30), kits, extras };
+  const cab = (S['Logística'][1] || []).map(x => fold(x)), iValor = cab.findIndex(x => /^valor/.test(x));
   const festas = [];
   for (const r of S['Logística'].slice(2)) {
     const data = xlDate(r[0]); if (!data || !r[3]) continue;
-    festas.push({ data, inicio: tHM(r[1]), fim: tHM(r[2]), festa: String(r[3]).trim(), endereco: String(r[4] || '').trim(), bairro: String(r[5] || '').trim(), kit: String(r[6] || '').trim(), servicos: String(r[7] || '').trim(),
-      procurar: String(r[8] || '').trim(), liberacao: tHM(r[9]), monitoras: String(r[10] || '').trim(), recreadores: String(r[11] || '').trim(), montagem: String(r[12] || '').trim(),
-      motoIda: String(r[13] || '').trim(), motoVolta: String(r[14] || '').trim(), tempoMont: tHM(r[15]), chegada: tHM(r[21]), busca: tHM(r[22]), deposito: tHM(r[19]), trajeto: tHM(r[20]), alerta: String(r[23] || '').trim(), obs: String(r[24] || '').trim() });
+    const txt = i => String(r[i] ?? '').trim();
+    festas.push({ data, inicio: tHM(r[1]), fim: tHM(r[2]), festa: txt(3), endereco: txt(4), bairro: txt(5), kit: txt(6), servicos: txt(7),
+      procurar: txt(8), liberacao: tHM(r[9]), liberacaoTxt: txt(9), monitoras: txt(10), recreadores: txt(11), montagem: txt(12), motoIda: txt(13), motoVolta: txt(14),
+      tempoMont: tHM(r[15]), pronta: tHM(r[16]), montIni: tHM(r[17]), montFim: tHM(r[18]), deposito: tHM(r[19]), trajeto: tHM(r[20]), chegada: tHM(r[21]), busca: tHM(r[22]),
+      alerta: txt(23), obs: txt(24), valor: iValor >= 0 ? txt(iValor) : '' });
   }
-  return { festas, desloc };
+  return { festas, desloc, regras };
+}
+// Regras da aba "Tabelas" (as mesmas fórmulas da planilha): devolve o que a fórmula calcularia para a linha
+export function regraLogistica(f, R, desloc = {}) {
+  const serv = String(f.servicos || '').toLowerCase();
+  const base = (R.kits[fold(f.kit)] || 0) + R.extras.reduce((n, [pat, t]) => { try { return n + (new RegExp(pat).test(serv) ? t : 0) } catch { return n } }, 0);
+  const tempo = base ? base + R.gordura : 0;
+  if (!tempo || f.inicio == null) return { tempo };
+  const qtd = f.montagem ? f.montagem.replace(/\s+e\s+/gi, ',').split(',').filter(x => x.trim()).length : 0;
+  const dur = Math.ceil(tempo / (qtd || 1) / 5) * 5, pronta = f.inicio - R.pronta, montIni = pronta - dur;
+  const traj = f.trajeto ?? desloc[fold(f.bairro)] ?? null;
+  return { tempo, pronta, montIni, montFim: montIni + dur, deposito: traj != null ? montIni - R.carreg - traj : null, chegada: traj != null ? montIni : null,
+    busca: f.fim != null ? f.fim + R.busca : null, precisa: Math.ceil(tempo / R.limite), qtd };
 }
 // Classe de carro: Jolie, inflável, casinha grande ou bubble → grande; Merci → médio; Oui → passeio. Sem kit → sem frete (recreação vai de Uber).
 export function classeCarro(f) {
@@ -689,38 +714,38 @@ export function classeCarro(f) {
 }
 const RANK = { passeio: 0, medio: 1, grande: 2 };
 // Só confere o que a Maria preencheu: nada é sugerido nem preenchido. Cada festa volta com o que está faltando ou inconsistente.
+// Só confere: o alerta oficial é o da coluna "Alerta" da planilha (as fórmulas da Maria). O Porta soma só o choque de horário do mesmo motorista
+// e avisa (sem contar como pendência) quando um horário da planilha está diferente do que a regra calcularia, sinal de ajuste à mão.
 export function conferirLogistica(L) {
   const dias = {};
   for (const f of L.festas) (dias[f.data] ??= []).push(f);
   const out = [];
   for (const [data, fs] of Object.entries(dias).sort()) {
-    const agenda = {};                                       // motorista -> [[ini, fim, festa]]
-    const linhas = [...fs].sort((a, b) => (a.chegada ?? 9999) - (b.chegada ?? 9999)).map(f => {
-      const classe = classeCarro(f), t = f.trajeto ?? L.desloc[fold(f.bairro)] ?? null, alertas = [];
-      const saida = f.chegada != null && t != null ? f.chegada - t : null;
-      if (classe) {
-        if (!f.motoIda) alertas.push('sem motorista de ida');
-        if (!f.motoVolta) alertas.push('sem motorista de busca');
-        if (f.chegada == null) alertas.push('sem horário de chegada');
-        if (f.busca == null) alertas.push('sem horário de busca');
-        if (!f.montagem) alertas.push('falta quem monta');
-        if (f.liberacao == null) alertas.push('falta liberação da mãe');
-        else if (f.chegada != null && f.chegada < f.liberacao) alertas.push(`motorista chega (${fHM(f.chegada)}) antes da liberação (${fHM(f.liberacao)})`);
-        if (f.busca != null && f.fim != null && f.busca < f.fim) alertas.push(`busca (${fHM(f.busca)}) antes do fim da festa (${fHM(f.fim)})`);
-        if (f.chegada != null && f.inicio != null && f.tempoMont != null && f.chegada + f.tempoMont > f.inicio) alertas.push(`montagem termina depois do início da festa`);
-        for (const [n, hora] of [[f.motoIda, f.chegada], [f.motoVolta, f.busca]]) {
-          const nome = fold(n).replace(/\s*\d+[a-z]?$/, '').split(/\s+/)[0], viagem = (fold(n).match(/(\d+)[a-z]?$/) || [])[1] || '';
-          if (!nome || hora == null || /uber|lalamove/.test(nome)) continue;
-          const a = hora - (t ?? 40) - 30, b = hora + 20 + (t ?? 40);
-          // "Paula 1A" e "Paula 1B" são a mesma viagem (duas festas juntas): não é choque
-          const choque = (agenda[nome] || []).find(([x, y, , v]) => a < y && x < b && !(viagem && v === viagem));
-          if (choque) alertas.push(`${n.trim()} também está em ${choque[2]} no mesmo horário`);
-          (agenda[nome] ??= []).push([a, b, f.festa.split(/\s+[—–-]\s+/)[0], viagem]);
-        }
+    const agenda = {};
+    const linhas = [...fs].sort((a, b) => (a.montIni ?? a.chegada ?? 9999) - (b.montIni ?? b.chegada ?? 9999)).map(f => {
+      const classe = (f.tempoMont ?? 0) > 0 || (f.tempoMont == null && classeCarro(f)) ? (classeCarro(f) || 'passeio') : null;
+      const t = f.trajeto ?? L.desloc?.[fold(f.bairro)] ?? null, alertas = [], avisos = [];
+      const saida = f.deposito ?? (f.chegada != null && t != null ? f.chegada - t : null);
+      if (f.alerta && !/^(ok|sem montagem)$/i.test(f.alerta)) alertas.push(f.alerta);
+      if (!f.alerta && classe) {                              // planilha antiga, sem a coluna Alerta
+        if (!f.motoIda) alertas.push('Falta motorista');
+        if (!f.montagem) alertas.push('Falta monitora da montagem');
+        if (f.liberacao == null) alertas.push('Falta liberação da mãe');
       }
-      if (/a definir/i.test(f.monitoras) || (!f.monitoras && classe)) alertas.push('falta monitora');
-      if (/recrea/i.test(f.servicos) && !f.recreadores) alertas.push('falta recreador');
-      return { ...f, classe, t, saida, ida: f.motoIda, volta: f.motoVolta, alertas };
+      if (L.regras && classe) {
+        const r = regraLogistica(f, L.regras, L.desloc);
+        const cmp = [['tempo de montagem', f.tempoMont, r.tempo], ['início da montagem', f.montIni, r.montIni], ['motorista no depósito', f.deposito, r.deposito], ['chegada na festa', f.chegada, r.chegada], ['busca', f.busca, r.busca]];
+        for (const [nome, v, e] of cmp) if (v != null && e != null && v !== e) avisos.push(`${nome} ${fHM(v)} (regra: ${fHM(e)})`);
+      }
+      for (const [n, ini, fim] of [[f.motoIda, saida, f.chegada], [f.motoVolta, f.busca, f.busca != null && t != null ? f.busca + t : null]]) {
+        const nome = fold(n).replace(/\s*\d+[a-z]?$/, '').split(/\s+/)[0], viagem = (fold(n).match(/(\d+)[a-z]?$/) || [])[1] || '';
+        if (!nome || ini == null || /uber|lalamove|a definir/.test(fold(n))) continue;
+        const a = ini, b = fim ?? ini + 60;
+        const choque = (agenda[nome] || []).find(([x, y, , v]) => a < y && x < b && !(viagem && v === viagem));
+        if (choque) alertas.push(`${n.trim()} também está em ${choque[2]} no mesmo horário`);
+        (agenda[nome] ??= []).push([a, b, f.festa.split(/\s+[—–-]\s+/)[0], viagem]);
+      }
+      return { ...f, classe, t, saida, ida: f.motoIda, volta: f.motoVolta, alertas, avisos };
     });
     out.push({ data, linhas });
   }
@@ -731,7 +756,7 @@ export function mensagemLogistica(dia) {
   const L = [`🚚 *LOGÍSTICA · ${dow} ${d}/${m}*`, ''];
   for (const f of dia.linhas) {
     L.push(`*${f.festa}*`, `📍 ${f.endereco || f.bairro}${f.bairro && f.endereco && !f.endereco.includes(f.bairro) ? ' · ' + f.bairro : ''}`, `🎈 ${f.kit}${f.servicos ? ' + ' + f.servicos : ''} · festa ${fHM(f.inicio)}–${fHM(f.fim)}`);
-    if (f.classe) L.push(`🚐 Ida: ${f.ida || 'A DEFINIR'} · sai ${fHM(f.saida)} · chega ${fHM(f.chegada)}`, `🔙 Busca: ${f.volta || 'A DEFINIR'} · ${fHM(f.busca)}`);
+    if (f.classe) L.push(`🚐 Ida: ${f.ida || 'A DEFINIR'} · depósito ${fHM(f.saida)} · chega ${fHM(f.chegada)}`, ...(f.montIni != null ? [`🧩 Montagem ${fHM(f.montIni)}–${fHM(f.montFim)} · pronta ${fHM(f.pronta)}`] : []), `🔙 Busca: ${f.volta || 'A DEFINIR'} · ${fHM(f.busca)}`);
     else L.push('🚐 Sem frete');
     if (f.montagem || f.monitoras) L.push(`👩 Montagem: ${f.montagem || '—'} · Monitoras: ${f.monitoras || '—'}${f.recreadores ? ' · Recreação: ' + f.recreadores : ''}`);
     if (f.procurar) L.push(`☎️ Procurar: ${f.procurar}`);

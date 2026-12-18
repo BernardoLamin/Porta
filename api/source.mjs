@@ -271,7 +271,7 @@ async function handle(req) {
   // Logística da semana guardada na sala (o painel "Hoje" e o bom dia leem daqui)
   if (path === '/log') {
     if (Array.isArray(b.festas)) {
-      const val = JSON.stringify({ em: Date.now(), arquivo: String(b.arquivo || '').slice(0, 120), festas: b.festas.slice(0, 300), desloc: b.desloc || {} });
+      const val = JSON.stringify({ em: Date.now(), arquivo: String(b.arquivo || '').slice(0, 120), festas: b.festas.slice(0, 300), desloc: b.desloc || {}, regras: b.regras && typeof b.regras === 'object' ? b.regras : null });
       if (val.length > 400000) return json(req, { error: 'logística grande demais' }, 400);
       await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
       return json(req, { ok: true });

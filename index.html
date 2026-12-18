@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .hpri{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}.hpri small{color:var(--mute)}.hok{color:#2e9e5b;font-size:14px;margin:0}
 .hvol{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;align-items:end}.hvol div{display:grid;grid-template-rows:16px 1fr 16px;height:100%;text-align:center;font-size:12px}.hvol i{align-self:end;background:#e48fae;border-radius:6px 6px 2px 2px;min-height:2px}.hvol em{font-style:normal;font-weight:600}.hvol span{color:var(--mute)}.hvol .hoje span{color:var(--acc);font-weight:600}.hhoje{font-size:12px;color:var(--acc);margin-left:auto}
 .hoje .hdate{color:var(--mute);font-size:13px;margin:0;text-transform:capitalize}.hsec{font-size:15px;margin:16px 0 6px}.hchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hchip{display:grid;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:2px}.hchip b{font-size:13px}.hchip span{font-size:13px}.hchip.ok span{color:#2e9e5b}.hchip.bad span{color:light-dark(#a25a00,#f0b45a);font-weight:600}.hres{margin:0 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
-.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .t{background:#c9825b}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
+.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hbar .t{background:#c9825b}.hbar .b{width:4px;margin-left:-2px;background:#8b8cf8;top:-3px;bottom:-3px}.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0}.hleg span{display:flex;align-items:center;gap:6px}.hleg i{display:inline-block;width:18px;height:8px;border-radius:999px}.hleg .f{background:#c9825b66;background-image:repeating-linear-gradient(90deg,#c9825b99 0 4px,transparent 4px 7px)}.hleg .t{background:#c9825b}.hleg .r{background:#e48fae}.hleg .b{width:4px;height:12px;border-radius:2px;background:#8b8cf8}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
 .hscroll{overflow-x:auto}.hmon{border-collapse:collapse;font-size:12px;min-width:100%}.hmon th,.hmon td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.hmon td:first-child,.hmon th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}.hon{background:#e48fae33;color:light-dark(#9c3c63,#f2a9c4);border-radius:6px;padding:1px 5px}.hck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}.hck input{width:20px;height:20px;flex:none;margin-top:1px}.hck input:checked+span{text-decoration:line-through;color:var(--mute)}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
@@ -434,7 +434,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <section><h3 class="hsec">Prioridades · hoje e amanhã</h3><div id="hjPri"></div><h3 class="hsec">Festas por dia</h3><div id="hjVol"></div></section>
   </div>
   <h3 class="hsec">Agenda da semana</h3>
-  <p class="muted">Terracota: motorista levando o kit e a montagem. Rosa: a festa. Toque na festa para ver tudo.</p>
+  <p class="hleg"><span><i class="f"></i>frete (depósito → festa)</span><span><i class="t"></i>montagem</span><span><i class="r"></i>festa</span><span><i class="b"></i>busca</span></p><p class="muted">Horários da planilha de logística. Toque na festa para ver tudo.</p>
   <div id="hjAgenda"></div>
   <div class="hgrid">
     <section><h3 class="hsec">Equipe na semana</h3><div class="hscroll" id="hjMon"></div></section>
@@ -456,7 +456,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218030126';
+import * as Docs from './docs.js?v=20261218031542';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -734,7 +734,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218030126';
+const APP_V = '20261218031542';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1294,7 +1294,7 @@ function logRender(){
 $('logPick').onclick = () => $('logFile').click();
 $('logFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); api('log', { festas: LOG.festas, desloc: LOG.desloc, arquivo: f.name }).then(() => { LOGSRV = { ...LOG, em: Date.now(), arquivo: f.name } }).catch(() => toast('Não consegui guardar a logística no servidor')); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() }
+  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); api('log', { festas: LOG.festas, desloc: LOG.desloc, regras: LOG.regras, arquivo: f.name }).then(() => { LOGSRV = { ...LOG, em: Date.now(), arquivo: f.name } }).catch(() => toast('Não consegui guardar a logística no servidor')); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() }
   catch (err){ toast('Não consegui ler a planilha: ' + err.message) }
 };
 
@@ -1312,7 +1312,7 @@ const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '
 const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const curto = f => f.split(/\s+[—–-]\s+/)[0];
 const pessoas = txt => String(txt || '').replace(/\bN\/A\b/gi, '').split(/,|\/|;|\+|\s+e\s+/).map(x => x.replace(/\(.*?\)/g, '').replace(/\s*-\s*$/, '').trim()).filter(x => x && !/a definir|^—$|^-$|vaga|treinamento|^apoio$|^n\/?a$|^a$/i.test(x));
-const catDe = a => /liberação/.test(a) ? 'maes' : /falta monitora|falta quem monta|falta recreador/.test(a) ? 'equipe' : 'motoristas';
+const catDe = a => /liberação/i.test(a) ? 'maes' : /monitora|montadora|quem monta|recreador/i.test(a) ? 'equipe' : 'motoristas';
 const dd = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 async function hojeRender(){
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
@@ -1365,9 +1365,10 @@ async function hojeRender(){
       const ls = doDia[isoDia(d)] || [], hojeCls = isoDia(d) === hojeISO ? ' hoje' : '';
       if (!ls.length) return '';
       return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${dd(isoDia(d))}${hojeCls ? ' · hoje' : ''}</h4>` + ls.map(l => {
-        const ini = l.saida ?? l.chegada, mont = l.chegada != null ? Math.min((l.chegada + (l.tempoMont || 60)), l.inicio ?? 9999) : null;
-        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ' · ✓'}</small></span><span class="hbar">${ini != null && mont != null ? `<i class="t" style="left:${pct(ini)}%;width:${Math.max(1, pct(mont) - pct(ini))}%"></i>` : ''}${l.inicio != null && l.fim != null ? `<i class="r" style="left:${pct(l.inicio)}%;width:${Math.max(1, pct(l.fim) - pct(l.inicio))}%"></i>` : ''}</span></summary>
-          <div class="hdet"><div>📍 ${esc(l.endereco || l.bairro)}</div><div>🎈 ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''}</div>${l.classe ? `<div>🚐 Ida ${esc(l.ida || '—')} · sai ${F(l.saida)} · chega ${F(l.chegada)} · busca ${esc(l.volta || '—')} ${F(l.busca)}</div>` : '<div>Sem frete</div>'}<div>👩 Montagem ${esc(l.montagem || '—')} · Monitoras ${esc(l.monitoras || '—')}${l.recreadores ? ' · Recreação ' + esc(l.recreadores) : ''}</div>${l.procurar ? `<div>☎️ ${esc(l.procurar)}</div>` : ''}${l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '<div class="ok">✓ tudo certo nesta festa</div>'}</div></details>`;
+        const mI = l.montIni ?? l.chegada, mF = l.montFim ?? (l.chegada != null ? Math.min(l.chegada + (l.tempoMont || 60), l.inicio ?? 9999) : null);
+        const seg = (a, b, c) => a != null && b != null && b > a ? `<i class="${c}" style="left:${pct(a)}%;width:${Math.max(1, pct(b) - pct(a))}%"></i>` : '';
+        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ' · ✓'}</small></span><span class="hbar">${seg(l.saida, l.chegada ?? mI, 'f')}${seg(mI, mF, 't')}${seg(l.inicio, l.fim, 'r')}${l.busca != null ? `<i class="b" style="left:${pct(l.busca)}%"></i>` : ''}</span></summary>
+          <div class="hdet"><div>📍 ${esc(l.endereco || l.bairro)}</div><div>🎈 ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''}</div>${l.classe ? `<div>🚐 Frete: ${esc(l.ida || '—')} · depósito ${F(l.saida)} · trajeto ${l.t != null ? l.t + ' min' : '—'} · chega ${F(l.chegada)}</div><div>🧩 Montagem ${F(mI)}–${F(mF)}${l.tempoMont != null ? ' · ' + F(l.tempoMont).replace(/^0/, '') + ' no total' : ''} · brinquedoteca pronta ${F(l.pronta ?? (l.inicio != null ? l.inicio - 30 : null))}</div><div>🔙 Busca ${F(l.busca)} · ${esc(l.volta || 'motorista a definir')}</div>` : '<div>Sem montagem nem frete</div>'}${l.valor ? `<div>💰 ${esc(l.valor)}</div>` : ''}<div>👩 Montagem ${esc(l.montagem || '—')} · Monitoras ${esc(l.monitoras || '—')}${l.recreadores ? ' · Recreação ' + esc(l.recreadores) : ''}</div>${l.procurar ? `<div>☎️ ${esc(l.procurar)}</div>` : ''}${l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '<div class="ok">✓ tudo certo nesta festa</div>'}${l.avisos?.length ? `<div class="muted">✍️ Diferente da regra da planilha (ajuste à mão?): ${l.avisos.map(esc).join(' · ')}</div>` : ''}</div></details>`;
       }).join('') + '</div>';
     }).join('');
     $('hjAgenda').innerHTML = (html ? html + '<div class="hscale"><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>' : '<p class="muted">Nenhuma festa nesta semana.</p>') + `<p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')}${LOGSRV.em ? ' · atualizada ' + new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
