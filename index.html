@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.tabs{display:flex}.tabs .ib{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tabs .ib svg{flex:none}.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:column;justify-content:center;gap:3px;min-height:56px!important;padding:6px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}@media(min-width:620px){.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:row;gap:7px;font-size:14px;min-height:46px!important}}.top:has(#btnCriar:not([hidden])) .tabs{order:9;flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 -12px -10px;border-top:1px solid var(--line)}.top:has(#btnCriar:not([hidden])) .tabs .ib{min-height:44px;border-radius:0;color:var(--ink);border-bottom:2px solid transparent}.top:has(#btnCriar:not([hidden])) .tabs .ib.on,.top:has(#btnCriar:not([hidden])) .tabs .ib:hover{color:var(--acc);border-bottom-color:var(--acc);background:transparent}
+.tabs{display:flex}.tabs .ib{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tabs .ib svg{flex:none}.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:column;justify-content:center;gap:3px;min-height:56px!important;padding:6px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}@media(min-width:620px){.top:has(#btnCriar:not([hidden])) .tabs .ib{flex-direction:row;gap:7px;font-size:14px;min-height:46px!important}}.top:has(#btnCriar:not([hidden])) .tabs{order:9;flex:1 0 calc(100% + 24px);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 -12px -10px;border-top:1px solid var(--line)}.top:has(#btnCriar:not([hidden])) .tabs .ib{min-height:44px;border-radius:0;color:var(--ink);border-bottom:2px solid transparent}.top:has(#btnCriar:not([hidden])) .tabs .ib.on,.top:has(#btnCriar:not([hidden])) .tabs .ib:hover{color:var(--acc);border-bottom-color:var(--acc);background:transparent}
 body.gossip .tt b{font-family:var(--disp);font-style:italic}
 .av{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;flex:none}
 .av svg{width:22px;height:22px}
@@ -136,7 +136,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 @media(min-width:1000px){
 .app{max-width:none;--side:max(16px,calc((100vw - 1240px)/2))}
 .top{padding-left:var(--side);padding-right:var(--side)}
-.top:has(#btnCriar:not([hidden])) .tabs{margin-left:calc(-1 * var(--side));margin-right:calc(-1 * var(--side));padding-left:var(--side);padding-right:var(--side)}
+.top:has(#btnCriar:not([hidden])) .tabs{flex-basis:calc(100% + 2 * var(--side));margin-left:calc(-1 * var(--side));margin-right:calc(-1 * var(--side));padding-left:var(--side);padding-right:var(--side)}
 .feed{padding-left:var(--side);padding-right:var(--side)}
 .app>.comp{padding-left:var(--side);padding-right:var(--side)}
 .app>.chip{margin-left:var(--side);margin-right:var(--side)}
@@ -512,7 +512,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218130803';
+import * as Docs from './docs.js?v=20261218130905';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -815,7 +815,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218130803';
+const APP_V = '20261218130905';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
