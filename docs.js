@@ -666,7 +666,10 @@ export const FROTA_PADRAO = [
   { nome: 'Tacilene', classe: 'grande' }, { nome: 'José', classe: 'grande' },
 ];
 export async function readLogisticaXlsx(bytes, { JSZip }) {
-  const S = await readSheets(bytes, JSZip, ['Logística', 'Tabelas']);
+  return parseLogistica(await readSheets(bytes, JSZip, ['Logística', 'Tabelas']));
+}
+// S = { 'Logística': linhas, 'Tabelas': linhas } — vem do Excel enviado ou direto do Google Sheets (valores já calculados)
+export function parseLogistica(S) {
   if (!S['Logística']) throw new Error('a planilha não tem a aba "Logística"');
   // Aba "Tabelas": kits (A:B), itens extras com palavras-chave (A:C, a partir de "Itens extras"), bairros (D:E) e parâmetros (J:K)
   const desloc = {}, kits = {}, extras = [], par = {};

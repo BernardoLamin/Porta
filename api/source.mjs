@@ -5,9 +5,9 @@ import { createRealtime, rawSql } from '@neon/realtime/server';
 import { AwsClient } from 'aws4fetch';
 import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual, createSign } from 'node:crypto';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
-import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM } from '../docs.js';
+import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM, parseLogistica } from '../docs.js';
 
 const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
@@ -21,6 +21,52 @@ const aws = new AwsClient({
   region: process.env.S3_REGION || 'us-east-1',
   service: 's3',
 });
+
+// Google Sheets: o "robô" do Porta (conta de serviço) lê só as planilhas compartilhadas com ele. A chave fica em GOOGLE_SA_JSON.
+let gTok = null;
+const robo = () => { try { return JSON.parse(process.env.GOOGLE_SA_JSON || 'null')?.client_email || null } catch { return null } };
+async function googleToken() {
+  if (gTok && gTok.exp > Date.now() + 60e3) return gTok.t;
+  const sa = JSON.parse(process.env.GOOGLE_SA_JSON || 'null');
+  if (!sa?.private_key) throw new Error('o Porta ainda não tem a chave do Google');
+  const now = Math.floor(Date.now() / 1000), b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const pedido = b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly', aud: sa.token_uri, iat: now, exp: now + 3600 });
+  const assinatura = createSign('RSA-SHA256').update(pedido).sign(sa.private_key, 'base64url');
+  const r = await fetch(sa.token_uri, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: pedido + '.' + assinatura }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error('o Google recusou a chave: ' + (j.error_description || j.error || r.status));
+  gTok = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return gTok.t;
+}
+async function lerPlanilha(id, abas) {
+  const t = await googleToken();
+  const pede = async (lista) => {
+    const u = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:batchGet`);
+    for (const a of lista) u.searchParams.append('ranges', `'${a}'!A1:AD500`);
+    u.searchParams.set('valueRenderOption', 'UNFORMATTED_VALUE'); u.searchParams.set('dateTimeRenderOption', 'SERIAL_NUMBER');
+    const r = await fetch(u, { headers: { authorization: 'Bearer ' + t } });
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  let { r, j } = await pede(abas);
+  if (r.status === 400 && abas.length > 1) ({ r, j } = await pede(abas.slice(0, 1)));   // planilha sem a aba Tabelas
+  if (!r.ok) throw new Error(r.status === 403 ? `a planilha não está compartilhada com ${robo()}` : r.status === 404 ? 'não achei essa planilha (confira o link)' : (j.error?.message || 'erro ' + r.status));
+  const S = {}; (j.valueRanges || []).forEach((v, i) => { S[abas[i]] = v.values || [] }); return S;
+}
+async function sincronizaLogistica(room) {
+  const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
+  if (!rows[0]) return null;
+  const cfg = JSON.parse(rows[0].v);
+  try {
+    const L = parseLogistica(await lerPlanilha(cfg.id, ['Logística', 'Tabelas']));
+    const val = JSON.stringify({ em: Date.now(), arquivo: 'Planilha do Google' + (cfg.nome ? ' · ' + cfg.nome : ''), fonte: 'google', festas: L.festas.slice(0, 300), desloc: L.desloc, regras: L.regras });
+    await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
+    await pool.query('UPDATE kv SET v = $2 WHERE k = $1', ['gs:' + room, JSON.stringify({ ...cfg, ok: Date.now(), erro: null })]);
+    return { ok: true, festas: L.festas.length };
+  } catch (e) {
+    await pool.query('UPDATE kv SET v = $2 WHERE k = $1', ['gs:' + room, JSON.stringify({ ...cfg, erro: String(e.message || e).slice(0, 200), tentou: Date.now() })]);
+    return { ok: false, erro: String(e.message || e) };
+  }
+}
 
 // Chaves VAPID: geradas uma vez e guardadas no banco (tabela kv)
 let vapidP = null;
@@ -276,8 +322,29 @@ async function handle(req) {
       await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
       return json(req, { ok: true });
     }
+    // ligada ao Google: atualiza sozinha se a última leitura tem mais de 10 minutos
+    const { rows: g } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
+    if (g[0]) { const c = JSON.parse(g[0].v); if (!c.ok || Date.now() - c.ok > 10 * 60e3) await sincronizaLogistica(room) }
     const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
     return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
+  }
+
+  // Conectar a planilha de logística do Google (link compartilhado com o robô do Porta)
+  if (path === '/gsheet') {
+    if (b.desconectar) { await pool.query('DELETE FROM kv WHERE k = $1', ['gs:' + room]); return json(req, { ok: true, conectado: false, robo: robo() }) }
+    if (typeof b.link === 'string') {
+      const id = (b.link.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || b.link.match(/^([a-zA-Z0-9_-]{30,})$/) || [])[1];
+      if (!id) return json(req, { error: 'link de planilha inválido' }, 400);
+      await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['gs:' + room, JSON.stringify({ id, nome: String(b.nome || '').slice(0, 60), em: Date.now() })]);
+    }
+    if (typeof b.link === 'string' || b.sync) {
+      const r = await sincronizaLogistica(room);
+      if (!r) return json(req, { error: 'nenhuma planilha conectada' }, 400);
+      return json(req, { ...r, error: r.ok ? undefined : r.erro, robo: robo() }, r.ok ? 200 : 502);
+    }
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
+    const c = rows[0] ? JSON.parse(rows[0].v) : null;
+    return json(req, { conectado: !!c, robo: robo(), ok: c?.ok || null, erro: c?.erro || null, link: c ? `https://docs.google.com/spreadsheets/d/${c.id}` : null });
   }
 
   // Rotina do dia (cards do Trello marcados como feitos), por data
@@ -431,6 +498,7 @@ async function bomDia(sala, { enviar, forcar }) {
   // logística guardada: festas e alertas de hoje e amanhã
   const logAlertas = [];
   try {
+    await sincronizaLogistica(sala).catch(() => null);
     const { rows: lr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + sala]);
     if (lr[0]) {
       const LOG = JSON.parse(lr[0].v), amanhaISO = new Date(h0 + 864e5).toISOString().slice(0, 10);
