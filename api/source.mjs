@@ -5,7 +5,7 @@ import { createRealtime, rawSql } from '@neon/realtime/server';
 import { AwsClient } from 'aws4fetch';
 import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
-import { createHash, randomUUID, timingSafeEqual, createSign } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual, createSign, createHmac, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
 import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM, parseLogistica } from '../docs.js';
 
@@ -38,8 +38,29 @@ async function googleToken() {
   gTok = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   return gTok.t;
 }
-async function lerPlanilha(id, abas) {
-  const t = await googleToken();
+// Conta Google da própria Maria (OAuth): o Porta lê as planilhas que ELA já acessa, sem compartilhar com ninguém.
+// O token de atualização fica cifrado no banco (kv 'gu:'+sala). Precisa de GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET.
+const G_REDIRECT = () => (process.env.PUBLIC_URL || 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech') + '/oauth/google';
+const gChave = () => createHash('sha256').update('porta-oauth:' + (process.env.GOOGLE_CLIENT_SECRET || '')).digest();
+const cifra = (t) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', gChave(), iv); const x = Buffer.concat([c.update(t, 'utf8'), c.final()]); return [iv, c.getAuthTag(), x].map((b) => b.toString('base64url')).join('.') };
+const decifra = (s) => { const [iv, tag, x] = s.split('.').map((b) => Buffer.from(b, 'base64url')); const d = createDecipheriv('aes-256-gcm', gChave(), iv); d.setAuthTag(tag); return Buffer.concat([d.update(x), d.final()]).toString('utf8') };
+const assina = (txt) => createHmac('sha256', gChave()).update(txt).digest('base64url').slice(0, 32);
+const uTok = new Map();
+async function tokenDaConta(room) {
+  const c = uTok.get(room); if (c && c.exp > Date.now() + 60e3) return c.t;
+  const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gu:' + room]);
+  if (!rows[0]) return null;
+  const u = JSON.parse(rows[0].v);
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, refresh_token: decifra(u.rt), grant_type: 'refresh_token' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error(j.error === 'invalid_grant' ? 'a conexão com a conta Google expirou ou foi removida: conecte de novo' : 'o Google não renovou o acesso (' + (j.error || r.status) + ')');
+  uTok.set(room, { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+  return j.access_token;
+}
+const pagina = (titulo, texto) => new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#12141c;color:#eceef6;font-family:system-ui,sans-serif;padding:24px;box-sizing:border-box"><div style="max-width:420px;text-align:center"><h1 style="font-size:24px">${titulo}</h1><p style="color:#9aa1b8;line-height:1.5">${texto}</p></div></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+async function lerPlanilha(id, abas, room) {
+  const t = (room && await tokenDaConta(room)) || await googleToken();
   const pede = async (lista) => {
     const u = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:batchGet`);
     for (const a of lista) u.searchParams.append('ranges', `'${a}'!A1:AD500`);
@@ -49,7 +70,7 @@ async function lerPlanilha(id, abas) {
   };
   let { r, j } = await pede(abas);
   if (r.status === 400 && abas.length > 1) ({ r, j } = await pede(abas.slice(0, 1)));   // planilha sem a aba Tabelas
-  if (!r.ok) throw new Error(r.status === 403 ? `a planilha não está compartilhada com ${robo()}` : r.status === 404 ? 'não achei essa planilha (confira o link)' : (j.error?.message || 'erro ' + r.status));
+  if (!r.ok) throw new Error(r.status === 403 ? (room && uTok.has(room) ? 'a conta Google conectada não tem acesso a essa planilha' : `a planilha não está compartilhada com ${robo()}`) : r.status === 404 ? 'não achei essa planilha (confira o link)' : (j.error?.message || 'erro ' + r.status));
   const S = {}; (j.valueRanges || []).forEach((v, i) => { S[abas[i]] = v.values || [] }); return S;
 }
 async function sincronizaLogistica(room) {
@@ -57,7 +78,7 @@ async function sincronizaLogistica(room) {
   if (!rows[0]) return null;
   const cfg = JSON.parse(rows[0].v);
   try {
-    const L = parseLogistica(await lerPlanilha(cfg.id, ['Logística', 'Tabelas']));
+    const L = parseLogistica(await lerPlanilha(cfg.id, ['Logística', 'Tabelas'], room));
     const val = JSON.stringify({ em: Date.now(), arquivo: 'Planilha do Google' + (cfg.nome ? ' · ' + cfg.nome : ''), fonte: 'google', festas: L.festas.slice(0, 300), desloc: L.desloc, regras: L.regras });
     await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
     await pool.query('UPDATE kv SET v = $2 WHERE k = $1', ['gs:' + room, JSON.stringify({ ...cfg, ok: Date.now(), erro: null })]);
@@ -164,6 +185,20 @@ async function handle(req) {
     const out = [];
     for (const sala of salas) out.push(await bomDia(sala, { enviar: trig.ok || body.enviar === true, forcar: body.forcar === true }));
     return json(req, { ok: true, salas: out });
+  }
+
+  // Volta do Google depois que a Maria autoriza (estado assinado: sala.instante.assinatura)
+  if (req.method === 'GET' && path === '/oauth/google') {
+    const [sala, ts, sig] = String(url.searchParams.get('state') || '').split('.');
+    if (!sala || !sig || assina(sala + '.' + ts) !== sig || Date.now() - Number(ts) > 15 * 60e3) return pagina('Link vencido', 'Volte ao Porta e toque em "Conectar minha conta Google" de novo.');
+    if (url.searchParams.get('error')) return pagina('Conexão cancelada', 'Nada foi conectado. Pode fechar esta aba e voltar ao Porta.');
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, redirect_uri: G_REDIRECT(), grant_type: 'authorization_code' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.refresh_token) return pagina('Não deu certo', 'O Google não devolveu o acesso (' + String(j.error_description || j.error || 'sem token') + '). Tente de novo pelo Porta.');
+    let email = ''; try { email = JSON.parse(Buffer.from(String(j.id_token).split('.')[1], 'base64url').toString()).email || '' } catch {}
+    await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['gu:' + sala, JSON.stringify({ rt: cifra(j.refresh_token), email, em: Date.now() })]);
+    uTok.set(sala, { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+    return pagina('Conta conectada ✓', `${email ? email + ' está' : 'Sua conta está'} conectada ao Porta só para <b>ler</b> planilhas. Pode fechar esta aba e voltar ao Porta.`);
   }
 
   if (req.method === 'GET' && path === '/vapid') return json(req, { publicKey: await vapid() });
@@ -327,6 +362,25 @@ async function handle(req) {
     if (g[0]) { const c = JSON.parse(g[0].v); if (!c.ok || Date.now() - c.ok > 10 * 60e3) await sincronizaLogistica(room) }
     const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
     return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
+  }
+
+  // Conectar a conta Google da Maria (OAuth)
+  if (path === '/gauth') {
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) return json(req, { error: 'a conexão com Google ainda não foi configurada no servidor' }, 503);
+    if (b.desconectar) {
+      const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gu:' + room]);
+      if (rows[0]) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(decifra(JSON.parse(rows[0].v).rt)), { method: 'POST' }) } catch {} }
+      await pool.query('DELETE FROM kv WHERE k = $1', ['gu:' + room]); uTok.delete(room);
+      return json(req, { ok: true, conectada: false });
+    }
+    if (b.iniciar) {
+      const ts = String(Date.now()), state = `${room}.${ts}.${assina(room + '.' + ts)}`;
+      const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      for (const [k, v] of Object.entries({ client_id: process.env.GOOGLE_CLIENT_ID, redirect_uri: G_REDIRECT(), response_type: 'code', scope: 'openid email https://www.googleapis.com/auth/spreadsheets.readonly', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state })) u.searchParams.set(k, v);
+      return json(req, { url: u.toString() });
+    }
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gu:' + room]);
+    return json(req, { conectada: !!rows[0], email: rows[0] ? JSON.parse(rows[0].v).email : null });
   }
 
   // Conectar a planilha de logística do Google (link compartilhado com o robô do Porta)
