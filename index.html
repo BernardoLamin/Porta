@@ -571,7 +571,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218210649';
+import * as Docs from './docs.js?v=20261218211717';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -910,7 +910,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218210649';
+const APP_V = '20261218211717';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -2209,7 +2209,7 @@ function enter(){
   saveCt(room, key, { last: Date.now() });
   renderCts();
   ['btnQr', 'btnMenu', 'comp', 'btnFest', 'btnCriar'].forEach(id => $(id).hidden = false); aplicaModo();
-  { const fin = /^fin-/.test(room); $('btnFin').hidden = !fin; $('btnResumo').hidden = !fin; $('btnCriar').hidden = fin; $('btnFest').hidden = fin; document.querySelector('.top').classList.add('acoes'); } fecharFin();
+  { const fin = /^fin-/.test(room); $('btnFin').hidden = !fin; $('btnResumo').hidden = !fin; $('btnCriar').hidden = fin; $('btnFest').hidden = fin; $('btnSnip').hidden = fin; { const ks = document.querySelector('#dlgKiss [data-k="snip"]'); if (ks) ks.hidden = fin; } document.querySelector('.top').classList.add('acoes'); } fecharFin();
   snips = null;
   feed.innerHTML = `<div class="empty"><b>Abrindo a sala…</b></div>`;
   window.splashText?.('abrindo ' + ((getCts().find(c => c.r === room) || {}).label || 'a sala').toLowerCase());
