@@ -517,7 +517,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218162206';
+import * as Docs from './docs.js?v=20261218162247';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -577,14 +577,14 @@ try { Object.assign(enqResp, JSON.parse(localStorage.getItem('porta.enq') || '{}
 const enqSalva = () => { try { localStorage.setItem('porta.enq', JSON.stringify(enqResp)) } catch {} };
 function enqueteHtml(m){
   const id = m.body.match(ENQ_RE)[1], linhas = m.body.replace(ENQ_RE, '').split('\n');
-  const itens = [], intro = [];
-  for (const l of linhas){ const x = l.match(/^\s*(\d+)[.)]\s+(.+)$/); if (x) itens.push([x[1], x[2]]); else if (!itens.length) intro.push(l); }
+  const itens = [], intro = [], fim = [];
+  for (const l of linhas){ const x = l.match(/^\s*(\d+)[.)]\s+(.+)$/); if (x) itens.push([x[1], x[2]]); else (itens.length ? fim : intro).push(l); }
   const respondeu = msgs.some(x => x.dev === devId && x.body && x.body.startsWith(`Respostas da enquete ${id}`));
   const r = enqResp[id] || {}, ops = [['sim', '✓ Faz sentido'], ['talvez', 'Talvez'], ['nao', '✗ Não']];
   return `<div class="tx">${linkify(intro.join('\n').trim())}</div><div class="enq" data-enqid="${esc(id)}">` +
     itens.map(([n, t]) => `<div class="enqi"><div class="enqt"><b>${esc(n)}.</b> ${linkify(t)}</div><div class="enqb" role="group" aria-label="Resposta para o item ${esc(n)}">` +
       ops.map(([v, rot]) => `<button type="button" data-enq="${esc(id)}|${esc(n)}|${v}" aria-pressed="${r[n] === v}" class="${r[n] === v ? 'on ' + v : ''}">${rot}</button>`).join('') + `</div></div>`).join('') +
-    `<div class="enqf">${respondeu ? '<span class="ok">✓ Respostas enviadas. Pode mudar e enviar de novo.</span>' : `<span class="muted">${Object.keys(r).length} de ${itens.length} respondidas</span>`}<button type="button" class="pri" data-enqsend="${esc(id)}">Enviar minhas respostas</button></div></div>`;
+    `<div class="enqf">${respondeu ? '<span class="ok">✓ Respostas enviadas. Pode mudar e enviar de novo.</span>' : `<span class="muted">${Object.keys(r).length} de ${itens.length} respondidas</span>`}<button type="button" class="pri" data-enqsend="${esc(id)}">Enviar minhas respostas</button></div></div>` + (fim.join('\n').trim() ? `<div class="tx" style="margin-top:8px;font-size:13px;opacity:.85">${linkify(fim.join('\n').trim())}</div>` : '');
 }
 const fileUrl = (obj, dl) => `${API}f?r=${encodeURIComponent(room)}&k=${encodeURIComponent(key)}&o=${encodeURIComponent(obj)}${dl ? '&d=1' : ''}`;
 /* ---------- tabelas ---------- */
@@ -854,7 +854,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218162206';
+const APP_V = '20261218162247';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
