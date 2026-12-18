@@ -410,8 +410,11 @@ async function handle(req) {
       await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
       return json(req, { ok: true });
     }
-    // ligada ao Google: atualiza sozinha se a última leitura tem mais de 10 minutos
-    await sincronizaTudo(room, 10);
+    // ligada ao Google: atualiza sozinha se a última leitura tem mais de 10 minutos.
+    // fresh: quem abre a Logística ou gera o PDF quer o que está na planilha AGORA (relê se a última leitura passou de 15 s)
+    const lg = b.fresh ? await gsCfg('logistica', room) : null;
+    if (lg && (!lg.ok || Date.now() - lg.ok > 15e3)) await sincronizaLogistica(room);
+    else await sincronizaTudo(room, 10);
     const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
     return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
   }

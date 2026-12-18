@@ -513,7 +513,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218142636';
+import * as Docs from './docs.js?v=20261218160248';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -816,7 +816,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218142636';
+const APP_V = '20261218160248';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1363,7 +1363,19 @@ function openPos(tipos = ['monitoria', 'atelie', 'inflavel'], titulo = ''){
 }
 let LOG = null;
 // PDF da logística: ela escolhe quaisquer dias da planilha (a enviada ou a do Google)
-const logFonte = () => (LOG?.festas?.length ? LOG : LOGSRV?.festas?.length ? LOGSRV : null);
+const logFonte = () => { const a = LOG?.festas?.length ? LOG : null, b = LOGSRV?.festas?.length ? LOGSRV : null; return a && b ? ((b.em || 0) >= (a.em || 0) ? b : a) : a || b };
+// Lê a planilha do Google AGORA (o servidor relê se a última leitura passou de 15 s). Usado ao abrir a Logística e antes de cada PDF,
+// para ela nunca ver a versão de antes da correção que acabou de fazer.
+async function logFresco(){
+  try {
+    const L = await api('log', { fresh: true });
+    if (L?.festas) { LOGSRV = L; LOGSRV_T = Date.now(); if (L.fonte === 'google' || !LOG) LOG = L }
+    const quando = L?.em ? new Date(L.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    if (L?.fonte === 'google') $('logInfo').innerHTML = `Planilha do Google · ${L.festas.length} festas · <b>lida agora às ${quando}</b>. Corrigiu algo na planilha? Toque em <button type="button" class="sec" id="logReler">🔄 Ler de novo</button>`;
+    $('logReler')?.addEventListener('click', async () => { $('logInfo').textContent = 'Lendo a planilha…'; await logFresco(); logRender() });
+    return L;
+  } catch (e) { toast('Não consegui ler a planilha agora: ' + (e.message || '')); return null }
+}
 async function logPdfRender(){
   if (!logFonte() && !LOGSRV) { try { LOGSRV = await api('log', {}) } catch {} }
   const L = logFonte(); $('logPdfBox').hidden = !L;
@@ -1374,9 +1386,10 @@ async function logPdfRender(){
   $('logDias').innerHTML = dias.map(d => { const [y, m, dd] = d.split('-'); const sem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(+y, m - 1, +dd).getDay()]; return `<label><input type="checkbox" value="${d}" ${d === marcado ? 'checked' : ''}>${sem} ${dd}/${m} · ${cont[d]}</label>` }).join('');
 }
 async function logPdfFile(){
-  const L = logFonte(); if (!L) throw new Error('carregue a logística primeiro');
   const dias = [...document.querySelectorAll('#logDias input:checked')].map(i => i.value).sort();
   if (!dias.length) throw new Error('escolha pelo menos um dia');
+  await logFresco();                                   // sempre a versão atual da planilha, nunca a guardada
+  const L = logFonte(); if (!L) throw new Error('carregue a logística primeiro');
   const sel = L.festas.filter(f => dias.includes(f.data));
   const bytes = await Docs.makeLogisticaPdf(sel, await pdfLibs(), { titulo: 'Logística', desloc: L.desloc || {} });
   return new File([bytes], Docs.logisticaFileName(dias), { type: 'application/pdf' });
@@ -1625,7 +1638,7 @@ $('crRec').onclick = () => { close('dlgCriar'); openGen('recreation', null, { ki
 $('crAce').onclick = () => { close('dlgCriar'); openAce() };
 $('crPre').onclick = () => { close('dlgCriar'); openPre() };
 $('crPos').onclick = () => { close('dlgCriar'); openPos() };
-$('crLog').onclick = () => { close('dlgCriar'); logRender(); open('dlgLog'); logGsInfo() };
+$('crLog').onclick = async () => { close('dlgCriar'); logRender(); open('dlgLog'); logGsInfo(); $('logInfo').textContent = 'Lendo a planilha…'; await logFresco(); logRender() };
 const CON_TIPOS = [['logistica', '🚚 Logística', 'agenda, alertas e bom dia'], ['acervo', '📦 Acervo', 'brinquedos por cliente (PDF do acervo)'], ['contratos', '📄 Dados para contrato', 'respostas novas chegam na conversa'], ['recreacao', '📋 Recreação (respostas)', 'respostas novas chegam na conversa']];
 const quando = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 async function logGsInfo(){
