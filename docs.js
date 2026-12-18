@@ -538,7 +538,7 @@ export async function makeAcervoPdf(lista, { PDFLib, fontkit, fetchBytes }) {
   return pdf.save();
 }
 /* ---------------- relatório da logística: o mesmo "exportar em PDF" da planilha (cores, fontes, larguras, faixas por dia, alerta colorido) ---------------- */
-// Larguras, cores e fontes copiadas da aba "Logística" (colunas A até Y, de Data até Observações). Arial da planilha = Helvetica no PDF (mesmas medidas).
+// Larguras, cores e fontes copiadas da aba "Logística" (colunas A até W, de Data até Busca na festa). Arial da planilha = Helvetica no PDF (mesmas medidas).
 const LOG_HEX = h => [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
 const LOG_SEM = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
 const hv = v => v == null || v === '' || Number.isNaN(v) ? '' : fHM(v);
@@ -555,10 +555,10 @@ const LOG_COLS = [
   ['Brinquedoteca pronta', 11.13, 'c', true, null, 'F2F2F2', f => hv(f.pronta)], ['Hora montagem (início)', 13, 'c', true, null, null, f => hv(f.montIni)],
   ['Hora montagem (fim)', 12, 'c', true, null, null, f => hv(f.montFim)], ['Motorista chega ao depósito', 13, 'c', true, '6B3D8E', null, f => hv(f.deposito)],
   ['Trajeto (Google Maps)', 10.38, 'c', false, null, 'F2F2F2', f => f.trajeto != null ? hv(f.trajeto) : ''], ['Chegada na festa', 10.75, 'c', true, null, 'F2F2F2', f => hv(f.chegada)],
-  ['Busca na festa', 9.88, 'c', false, null, 'F2F2F2', f => hv(f.busca)], ['Alerta', 22.63, 'c', false, null, null, f => f.alerta || ''], ['Observações', 27.63, 'l', false, null, null, f => f.obs || ''],
-];
-const LOG_GRUPOS = [['FESTA', 0, 9, '1E3863', 'D8E0F2', 'arial'], ['EQUIPE', 10, 14, '0A6D6D', 'D6EDED', 'arial'], ['MONTAGEM E FRETE', 15, 22, '6B3D8E', 'E5DDEF', 'mont'], ['CONFERÊNCIA', 23, 24, '595959', 'E8E5E5', 'mont']];
-const LOG_FAIXA = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 24]);   // colunas que ganham o azulzinho nos dias alternados (formatação condicional da planilha)
+  ['Busca na festa', 9.88, 'c', false, null, 'F2F2F2', f => hv(f.busca)],
+];   // o bloco CONFERÊNCIA (Alerta, Observações, ID agenda) fica fora do PDF: os alertas aparecem no Painel do dia
+const LOG_GRUPOS = [['FESTA', 0, 9, '1E3863', 'D8E0F2', 'arial'], ['EQUIPE', 10, 14, '0A6D6D', 'D6EDED', 'arial'], ['MONTAGEM E FRETE', 15, 22, '6B3D8E', 'E5DDEF', 'mont']];
+const LOG_FAIXA = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18]);   // colunas que ganham o azulzinho nos dias alternados (formatação condicional da planilha)
 export async function makeLogisticaPdf(festas, { PDFLib, fontkit, fetchBytes }, { titulo = 'Logística', desloc = {}, papel = 'A4' } = {}) {
   const { PDFDocument, rgb, StandardFonts } = PDFLib;
   const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
@@ -619,16 +619,14 @@ export async function makeLogisticaPdf(festas, { PDFLib, fontkit, fetchBytes }, 
   const hMin = 21 * 0.75 * k;
   for (const f of festas) {
     const faixa = datas.indexOf(f.data) % 2 === 1;                       // 2º, 4º… dia selecionado: azulzinho (ISEVEN da planilha)
-    const al = limpa(f.alerta), alOk = /^ok$/i.test(al), alSem = /^sem montagem$/i.test(al);
     const trajCalc = f.trajeto != null && desloc[fold(f.bairro)] === f.trajeto;
-    const cel = LOG_COLS.map((c, i) => { const font = c[3] || (i === 23 && al && !alOk && !alSem) ? MB : MR; return { font, linhas: quebra(c[6](f), font, fs, larg[i] - 2 * pad) } });
+    const cel = LOG_COLS.map((c, i) => { const font = c[3] ? MB : MR; return { font, linhas: quebra(c[6](f), font, fs, larg[i] - 2 * pad) } });
     const h = Math.max(hMin, Math.max(...cel.map(c => c.linhas.length)) * lh + 2 * pad);
     if (y - h < M) cabecalho();
     let x = M;
     LOG_COLS.forEach((c, i) => {
       let fundo = c[5] ? C(c[5]) : (faixa && LOG_FAIXA.has(i) ? C('EDF2F9') : rgb(1, 1, 1)), cor = c[4] ? C(c[4]) : rgb(0, 0, 0);
       if (i === 20 && trajCalc) cor = C('8C8C8C');
-      if (i === 23 && al) { if (alOk) { fundo = C('D8EAD3'); cor = C('264F11') } else if (alSem) cor = C('7F7F7F'); else { fundo = C('F4CCCC'); cor = C('990000') } }
       page.drawRectangle({ x, y: y - h, width: larg[i], height: h, color: fundo, borderColor: borda, borderWidth: 0.4 * k });
       cel[i].linhas.forEach((t, j) => texto(page, t, cel[i].font, fs, x, larg[i], y, h, cel[i].linhas.length, j, c[2], cor));
       x += larg[i];
