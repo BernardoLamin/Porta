@@ -456,7 +456,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218025625';
+import * as Docs from './docs.js?v=20261218030105';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -734,7 +734,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218025625';
+const APP_V = '20261218030105';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1347,7 +1347,7 @@ async function hojeRender(){
   }).join('') : '<p class="muted">Suba a planilha de logística da semana em <b>Criar › 🚚 Logística</b> para ver a prontidão, a agenda e a equipe.</p>';
   listas.docs = docs.pend;
   const okD = docs.total - docs.pend.length;
-  prog += `<button type="button" class="hp" data-hc="docs"><span class="hpl">📄 Contratos e fichas gerados<b>${okD}/${docs.total}</b></span><span class="hpb"><i style="width:${docs.total ? pc(okD, docs.total) : 100}%" class="${okD === docs.total ? 'ok' : 'mid'}"></i></span></button>`;
+  prog += `<button type="button" class="hp" data-hc="docs"><span class="hpl">📄 Contratos e fichas gerados<b>${docs.total ? okD + '/' + docs.total : 'nenhum pedido'}</b></span><span class="hpb"><i style="width:${docs.total ? pc(okD, docs.total) : 0}%" class="${okD === docs.total ? 'ok' : 'mid'}"></i></span></button>`;
   $('hjProg').innerHTML = prog; $('hjResolver').innerHTML = '';
   $('hjProg').onclick = e => { const b = e.target.closest('[data-hc]'); if (!b) return; const arr = listas[b.dataset.hc] || []; $('hjResolver').innerHTML = arr.length ? `<ul class="hres">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Nada pendente aqui ✓</p>' };
   // prioridades: hoje e amanhã (sempre a partir de hoje)
