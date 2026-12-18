@@ -115,6 +115,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .hspot{border:1px solid var(--acc);padding:12px 14px;display:grid;gap:4px}.hspot b{font-size:11px;letter-spacing:.18em;color:var(--acc)}.hspot p{margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:18px;line-height:1.35}
 .lnk{border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}.conrow{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;margin-top:10px}.conrow[aria-disabled=true]{opacity:.55}.conrow b{font-size:15px}
 .gsbox{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.gsrow{display:flex;gap:8px;flex-wrap:wrap}.gsrow input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.gsrobo{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+.logdias{display:flex;flex-wrap:wrap;gap:8px}.logdias label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer}.logdias input{width:18px;height:18px;margin:0}.logdias label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
@@ -433,6 +434,12 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <div class="gsbox"><p class="muted" id="logGs">Planilha do Google: verificando…</p><div class="row" style="justify-content:flex-start"><button type="button" class="sec" data-opencon>🔗 Contas e planilhas</button></div></div>
   <p class="muted">Ou, sem conexão, escolha o arquivo Excel da semana:</p>
   <div class="acebt"><button type="button" class="sec" id="logPick">📊 Escolher planilha de logística</button><input type="file" id="logFile" accept=".xlsx" hidden></div>
+  <div class="gsbox" id="logPdfBox" hidden>
+    <b>📄 Exportar em PDF</b>
+    <p class="muted">Escolha os dias. O PDF sai igual à planilha, de Data até Observações, com as mesmas cores e fontes.</p>
+    <div class="logdias" id="logDias"></div>
+    <div class="row" style="justify-content:flex-start"><button type="button" class="sec" id="logPdfAll">Todos os dias</button><button type="button" class="sec" id="logPdfPrev">Ver PDF</button><button type="button" class="pri" id="logPdfGo">Gerar e mandar aqui</button></div>
+  </div>
   <div id="logOut"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
 </div></div>
@@ -486,7 +493,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218120505';
+import * as Docs from './docs.js?v=20261218120913';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -764,7 +771,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218120505';
+const APP_V = '20261218120913';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1301,7 +1308,30 @@ function openPos(tipos = ['monitoria', 'atelie', 'inflavel'], titulo = ''){
   open('dlgPos');
 }
 let LOG = null;
+// PDF da logística: ela escolhe quaisquer dias da planilha (a enviada ou a do Google)
+const logFonte = () => (LOG?.festas?.length ? LOG : LOGSRV?.festas?.length ? LOGSRV : null);
+async function logPdfRender(){
+  if (!logFonte() && !LOGSRV) { try { LOGSRV = await api('log', {}) } catch {} }
+  const L = logFonte(); $('logPdfBox').hidden = !L;
+  if (!L) return;
+  const hoje = isoDia(new Date()), cont = {};
+  for (const f of L.festas) cont[f.data] = (cont[f.data] || 0) + 1;
+  const dias = Object.keys(cont).sort(), marcado = dias.find(d => d >= hoje) || dias[0];
+  $('logDias').innerHTML = dias.map(d => { const [y, m, dd] = d.split('-'); const sem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(+y, m - 1, +dd).getDay()]; return `<label><input type="checkbox" value="${d}" ${d === marcado ? 'checked' : ''}>${sem} ${dd}/${m} · ${cont[d]}</label>` }).join('');
+}
+async function logPdfFile(){
+  const L = logFonte(); if (!L) throw new Error('carregue a logística primeiro');
+  const dias = [...document.querySelectorAll('#logDias input:checked')].map(i => i.value).sort();
+  if (!dias.length) throw new Error('escolha pelo menos um dia');
+  const sel = L.festas.filter(f => dias.includes(f.data));
+  const bytes = await Docs.makeLogisticaPdf(sel, await pdfLibs(), { titulo: 'Logística', desloc: L.desloc || {} });
+  return new File([bytes], Docs.logisticaFileName(dias), { type: 'application/pdf' });
+}
+$('logPdfAll').onclick = () => { const xs = [...document.querySelectorAll('#logDias input')], todos = xs.every(i => i.checked); xs.forEach(i => i.checked = !todos) };
+$('logPdfPrev').onclick = async () => { try { const f = await logPdfFile(), u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000) } catch (e) { toast('Não deu para gerar: ' + e.message) } };
+$('logPdfGo').onclick = async () => { try { const f = await logPdfFile(); close('dlgLog'); sendFiles([f]); toast('PDF da logística gerado ✓ enviando') } catch (e) { toast('Não deu para gerar: ' + e.message) } };
 function logRender(){
+  logPdfRender();
   const box = $('logOut'); if (!LOG){ box.innerHTML = ''; return }
   const dias = Docs.conferirLogistica(LOG), F = Docs.fHM;
   box.innerHTML = dias.map((d, di) => {

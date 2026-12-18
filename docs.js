@@ -537,6 +537,113 @@ export async function makeAcervoPdf(lista, { PDFLib, fontkit, fetchBytes }) {
   pdf.setTitle(lista[0] ? `Acervo ${lista[0].data.split('-').reverse().join('/')}` : 'Acervo');
   return pdf.save();
 }
+/* ---------------- relatório da logística: o mesmo "exportar em PDF" da planilha (cores, fontes, larguras, faixas por dia, alerta colorido) ---------------- */
+// Larguras, cores e fontes copiadas da aba "Logística" (colunas A até Y, de Data até Observações). Arial da planilha = Helvetica no PDF (mesmas medidas).
+const LOG_HEX = h => [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+const LOG_SEM = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
+const hv = v => v == null || v === '' || Number.isNaN(v) ? '' : fHM(v);
+const LOG_COLS = [
+  // [cabeçalho, largura (Excel), alinhamento, negrito, cor do texto, fundo fixo, valor]
+  ['Data', 10.13, 'c', true, null, null, f => { if (!f.data) return ''; const [y, m, d] = f.data.split('-'); return `${LOG_SEM[new Date(+y, m - 1, +d).getDay()]} ${d}/${m}` }],
+  ['Começa', 7.88, 'c', false, null, null, f => hv(f.inicio)], ['Termina', 13, 'c', false, null, null, f => hv(f.fim)],
+  ['Festa', 21.38, 'l', false, null, null, f => f.festa], ['Endereço', 22.63, 'l', false, null, null, f => f.endereco], ['Bairro', 13.25, 'c', false, null, null, f => f.bairro],
+  ['Kit', 13, 'c', false, null, null, f => f.kit], ['Serviços adicionais', 21.38, 'l', false, null, null, f => f.servicos], ['Procurar quem na festa', 16.38, 'l', false, null, null, f => f.procurar],
+  ['Liberação mãe', 9.13, 'c', false, null, null, f => f.liberacao != null ? hv(f.liberacao) : (f.liberacaoTxt || '')],
+  ['Monitoras', 23.88, 'l', false, null, null, f => f.monitoras], ['Recreadores', 16.38, 'l', false, null, null, f => f.recreadores], ['Montagem (quem monta)', 18.88, 'c', false, null, null, f => f.montagem],
+  ['Motorista (ida)', 10.75, 'c', false, null, null, f => f.motoIda], ['Motorista (volta)', 13, 'c', false, null, null, f => f.motoVolta],
+  ['Tempo total de montagem', 9.88, 'c', false, null, 'F2F2F2', f => f.tempoMont != null && f.tempoMont !== '' ? hv(f.tempoMont) : ''],
+  ['Brinquedoteca pronta', 11.13, 'c', true, null, 'F2F2F2', f => hv(f.pronta)], ['Hora montagem (início)', 13, 'c', true, null, null, f => hv(f.montIni)],
+  ['Hora montagem (fim)', 12, 'c', true, null, null, f => hv(f.montFim)], ['Motorista chega ao depósito', 13, 'c', true, '6B3D8E', null, f => hv(f.deposito)],
+  ['Trajeto (Google Maps)', 10.38, 'c', false, null, 'F2F2F2', f => f.trajeto != null ? hv(f.trajeto) : ''], ['Chegada na festa', 10.75, 'c', true, null, 'F2F2F2', f => hv(f.chegada)],
+  ['Busca na festa', 9.88, 'c', false, null, 'F2F2F2', f => hv(f.busca)], ['Alerta', 22.63, 'c', false, null, null, f => f.alerta || ''], ['Observações', 27.63, 'l', false, null, null, f => f.obs || ''],
+];
+const LOG_GRUPOS = [['FESTA', 0, 9, '1E3863', 'D8E0F2', 'arial'], ['EQUIPE', 10, 14, '0A6D6D', 'D6EDED', 'arial'], ['MONTAGEM E FRETE', 15, 22, '6B3D8E', 'E5DDEF', 'mont'], ['CONFERÊNCIA', 23, 24, '595959', 'E8E5E5', 'mont']];
+const LOG_FAIXA = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 24]);   // colunas que ganham o azulzinho nos dias alternados (formatação condicional da planilha)
+export async function makeLogisticaPdf(festas, { PDFLib, fontkit, fetchBytes }, { titulo = 'Logística', desloc = {}, papel = 'A4' } = {}) {
+  const { PDFDocument, rgb, StandardFonts } = PDFLib;
+  const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
+  const [fr, fb] = await Promise.all(['fonts/Montserrat_400Regular.ttf', 'fonts/Montserrat_600SemiBold.ttf'].map(fetchBytes));
+  const MR = await pdf.embedFont(fr, { subset: true }), MB = await pdf.embedFont(fb, { subset: true });
+  const AB = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const C = h => rgb(...LOG_HEX(h));
+  const [W, H] = papel === 'A3' ? [1190.55, 841.89] : [841.89, 595.28], M = 18;
+  // escala "ajustar à largura", como a exportação da planilha: largura Excel -> pixels (7 px por caractere + 5) -> pontos
+  const px = LOG_COLS.map(c => Math.round(c[1] * 7 + 5)), tot = px.reduce((n, v) => n + v, 0), k = (W - 2 * M) / (tot * 0.75);
+  const larg = px.map(v => v * 0.75 * k), fs = 9 * k, fsG = 10 * k, pad = 3 * k, lh = fs * 1.28;
+  const limpa = s => String(s ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/[ \t]+/g, ' ').trim();
+  const seguro = (font, t) => font === AB ? t.replace(/[^\x20-\x7E\u00A0-\u00FF—–…’‘“”•]/g, '') : t;
+  const quebra = (txt, font, size, w) => {
+    const out = [];
+    for (const par of limpa(txt).split(/\n/)) {
+      let cur = '';
+      for (const p of par.split(' ')) {
+        if (!p) continue;
+        const t = cur ? cur + ' ' + p : p;
+        if (font.widthOfTextAtSize(seguro(font, t), size) <= w) { cur = t; continue }
+        if (cur) out.push(cur);
+        cur = p; while (cur.length > 1 && font.widthOfTextAtSize(seguro(font, cur), size) > w) { let i = cur.length - 1; while (i > 1 && font.widthOfTextAtSize(seguro(font, cur.slice(0, i)), size) > w) i--; out.push(cur.slice(0, i)); cur = cur.slice(i) }
+      }
+      if (cur) out.push(cur);
+    }
+    return out;
+  };
+  const texto = (page, t, font, size, x, w, yTopo, h, nLinhas, idx, alin, cor) => {
+    const s = seguro(font, t), tw = font.widthOfTextAtSize(s, size), bloco = nLinhas * lh;
+    const xx = alin === 'c' ? x + (w - tw) / 2 : x + pad;
+    const yy = yTopo - (h - bloco) / 2 - lh * (idx + 1) + (lh - size) / 2 + size * 0.2;
+    page.drawText(s, { x: xx, y: yy, size, font, color: cor });
+  };
+  const borda = C('D8D8D8');
+  const hG = 19.5 * k * 1.0, cabTxt = LOG_COLS.map((c, i) => { const g = LOG_GRUPOS.find(g => i >= g[1] && i <= g[2]); return quebra(c[0], g[5] === 'arial' ? AB : MB, fs, larg[i] - 2 * pad) });
+  const hC = Math.max(33 * k, Math.max(...cabTxt.map(l => l.length)) * lh + 2 * pad);
+  let page, y;
+  const cabecalho = () => {
+    page = pdf.addPage([W, H]); y = H - M;
+    let x = M;
+    for (const [nome, a, b, forte, , fonte] of LOG_GRUPOS) {
+      const w = larg.slice(a, b + 1).reduce((n, v) => n + v, 0), f = fonte === 'arial' ? AB : MB, sz = fsG;
+      page.drawRectangle({ x, y: y - hG, width: w, height: hG, color: C(forte), borderColor: borda, borderWidth: 0.4 * k });
+      texto(page, nome, f, sz, x, w, y, hG, 1, 0, 'c', rgb(1, 1, 1)); x += w;
+    }
+    y -= hG; x = M;
+    LOG_COLS.forEach((c, i) => {
+      const g = LOG_GRUPOS.find(g => i >= g[1] && i <= g[2]), f = g[5] === 'arial' ? AB : MB;
+      page.drawRectangle({ x, y: y - hC, width: larg[i], height: hC, color: C(g[4]), borderColor: borda, borderWidth: 0.4 * k });
+      cabTxt[i].forEach((t, j) => texto(page, t, f, fs, x, larg[i], y, hC, cabTxt[i].length, j, 'c', C(g[3])));
+      x += larg[i];
+    });
+    y -= hC;
+  };
+  cabecalho();
+  const datas = [...new Set(festas.map(f => f.data))];
+  const hMin = 21 * 0.75 * k;
+  for (const f of festas) {
+    const faixa = datas.indexOf(f.data) % 2 === 1;                       // 2º, 4º… dia selecionado: azulzinho (ISEVEN da planilha)
+    const al = limpa(f.alerta), alOk = /^ok$/i.test(al), alSem = /^sem montagem$/i.test(al);
+    const trajCalc = f.trajeto != null && desloc[fold(f.bairro)] === f.trajeto;
+    const cel = LOG_COLS.map((c, i) => { const font = c[3] || (i === 23 && al && !alOk && !alSem) ? MB : MR; return { font, linhas: quebra(c[6](f), font, fs, larg[i] - 2 * pad) } });
+    const h = Math.max(hMin, Math.max(...cel.map(c => c.linhas.length)) * lh + 2 * pad);
+    if (y - h < M) cabecalho();
+    let x = M;
+    LOG_COLS.forEach((c, i) => {
+      let fundo = c[5] ? C(c[5]) : (faixa && LOG_FAIXA.has(i) ? C('EDF2F9') : rgb(1, 1, 1)), cor = c[4] ? C(c[4]) : rgb(0, 0, 0);
+      if (i === 20 && trajCalc) cor = C('8C8C8C');
+      if (i === 23 && al) { if (alOk) { fundo = C('D8EAD3'); cor = C('264F11') } else if (alSem) cor = C('7F7F7F'); else { fundo = C('F4CCCC'); cor = C('990000') } }
+      page.drawRectangle({ x, y: y - h, width: larg[i], height: h, color: fundo, borderColor: borda, borderWidth: 0.4 * k });
+      cel[i].linhas.forEach((t, j) => texto(page, t, cel[i].font, fs, x, larg[i], y, h, cel[i].linhas.length, j, c[2], cor));
+      x += larg[i];
+    });
+    y -= h;
+  }
+  pdf.setTitle(limpa(titulo));
+  return pdf.save();
+}
+export const logisticaFileName = (dias) => {
+  const D = ['Domingo', 'Segunda', 'Terca', 'Quarta', 'Quinta', 'Sexta', 'Sabado'];
+  const f = d => { const [y, m, dd] = d.split('-'); return `${D[new Date(+y, m - 1, +dd).getDay()]} ${dd}-${m}` };
+  return `Logistica - ${dias.length === 1 ? f(dias[0]) : f(dias[0]) + ' a ' + f(dias[dias.length - 1])}.pdf`;
+};
+
 export const acervoFileName = data => { const [y, m, d] = data.split('-'); const dow = ['Domingo', 'Segunda', 'Terca', 'Quarta', 'Quinta', 'Sexta', 'Sabado'][new Date(+y, m - 1, +d).getDay()]; return `Acervo ${d}-${m} ${dow}.pdf` };
 
 /* ---------------- acervo a partir do que ela cola (ou do print) ---------------- */
