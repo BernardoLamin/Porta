@@ -629,7 +629,7 @@ Não invente nada que não esteja na imagem. Responda só JSON: {"cliente":"","d
 
 /* ---------------- pré-festa: 3 mensagens por festa (texto do modelo da Maria) ---------------- */
 export function artigoDe(nome) {
-  const ns = String(nome || '').split(/\s+e\s+|,\s*/).map(s => s.trim()).filter(Boolean);
+  const ns = String(nome || '').split(/\s+e\s+|,\s*/).map(s => s.trim().split(/\s+/)[0]).filter(w => w && !/^\d/.test(w));   // só o primeiro nome de cada criança
   const um = n => { const p = n.split(/\s+/)[0] || n; return (/a$/i.test(p) && !/^(luca|joshua|noah|nikita|elia)$/i.test(p) ? 'da ' : 'do ') + n };
   return ns.length ? ns.map(um).join(' e ') : 'do(a) aniversariante';
 }
