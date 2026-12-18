@@ -290,6 +290,19 @@ async function handle(req) {
     return json(req, { ok: true, salas: out });
   }
 
+  // Resumo diário de vencimentos da sala Finanças (8h). Gatilho só envia para as salas em FIN_DIARIO_ROOMS; vazio = não envia nada.
+  if (req.method === 'POST' && path === '/financas-diario') {
+    const trig = await parseTriggerDelivery(req.clone());
+    let body = {}; try { body = await req.json(); } catch {}
+    let salas;
+    if (trig.ok) salas = (process.env.FIN_DIARIO_ROOMS || '').split(',').map((x) => x.trim()).filter((x) => /^fin-/.test(x));
+    else if (body.room && /^fin-/.test(body.room) && (await auth(body.room, body.key))) salas = [body.room];
+    else return json(req, { error: 'não autorizado' }, 403);
+    const out = [];
+    for (const sala of salas) out.push(await financasDiario(sala, { enviar: trig.ok || body.enviar === true, forcar: body.forcar === true }));
+    return json(req, { ok: true, salas: out });
+  }
+
   // Volta do Trello (token no '#', mandado pela própria página com o estado assinado)
   if (path === '/oauth/trello') return trelloVolta(req, url);
 
@@ -747,6 +760,115 @@ try{const r=await fetch(location.pathname+location.search,{method:'POST',headers
   await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['tr:' + sala, JSON.stringify({ t: cifra(tok), nome: String(me.fullName || me.username || '').slice(0, 80), quadro: String(bd.name || '').slice(0, 80), em: Date.now() })]);
   return resp(true, `Conta ${me.fullName || me.username} ligada ao quadro ${bd.name}. Pode fechar esta aba e voltar à Porta.`);
 }
+// ===== Finanças: resumo de vencimentos (✅ pago, 🟡 vence em breve, 🔴 vencido), sempre contando os dias =====
+const FD_DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const fdFold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(vencida\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const fdBRL = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fdHoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const fdDias = (data, hoje) => Math.round((Date.parse(String(data).slice(0, 10)) - Date.parse(hoje)) / 864e5);
+const fdDM = (data) => String(data).slice(8, 10) + '/' + String(data).slice(5, 7);
+const fdPrazo = (d) => d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d > 1 ? `vence em ${d} dias` : d === -1 ? 'venceu ontem' : `vencido há ${-d} dias`;
+const fdDesc = (it) => String(it.descricao || '').replace(/\s*\(vencida\)/i, '').trim();
+const fdId = (it) => fdFold(fdDesc(it)) + '|' + String(it.data).slice(0, 10);
+
+async function fdKv(k) { const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]); return rows[0] ? JSON.parse(rows[0].v) : null; }
+async function fdKvSet(k, v) { await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [k, JSON.stringify(v)]); }
+
+// Lê o resumo: ao vivo com FINANCAS_DB_URL (só leitura); senão, o último resumo guardado. Guarda também o que venceu nos últimos 10 dias.
+async function fdResumo(sala) {
+  let r = null;
+  if (process.env.FINANCAS_DB_URL) {
+    try {
+      globalThis.__finPool ||= new pg.Pool({ connectionString: process.env.FINANCAS_DB_URL, max: 2 });
+      const hoje = fdHoje(), desde = new Date(Date.parse(hoje) - 10 * 864e5).toISOString().slice(0, 10);
+      const [a, b] = await Promise.all([globalThis.__finPool.query('SELECT financas.resumo_porta() AS r'), globalThis.__finPool.query('SELECT financas.resumo_porta($1::date) AS r', [desde])]);
+      r = a.rows[0].r; r.lido_em = Date.now();
+      const vistos = new Set((r.pagar || []).map(fdId));
+      r.pagar_recente = (b.rows[0].r.pagar || []).filter((it) => String(it.data).slice(0, 10) <= hoje && !vistos.has(fdId(it)));
+      await fdKvSet('financas-resumo:' + sala, r);
+    } catch (e) { console.error('financas-diario', e.message); r = null; }
+  }
+  return r || (await fdKv('financas-resumo:' + sala));
+}
+
+function fdItens(r) {
+  const visto = new Set(), out = [];
+  for (const it of [...(r.pagar_recente || []), ...(r.pagar || [])]) { const id = fdId(it); if (!visto.has(id)) { visto.add(id); out.push({ ...it, id }); } }
+  return out;
+}
+
+async function fdTexto(sala) {
+  const r = await fdResumo(sala);
+  if (!r) return null;
+  const hoje = fdHoje(), pagos = (await fdKv('financas-pagos:' + sala)) || [], pagoIds = new Set(pagos.map((p) => p.id));
+  const venc = [], breve = [], ok = [];
+  for (const it of fdItens(r)) {
+    const d = fdDias(it.data, hoje), aprox = /aproximad|a confirmar|provis/i.test(it.obs || '') ? ' (aprox.)' : '';
+    if (pagoIds.has(it.id)) { if (d >= -15 && d <= 7) ok.push({ d, t: `✅ ${fdDesc(it)} · ${fdBRL(it.valor)} · pago` }); continue; }
+    if (d < 0 && d >= -30) venc.push({ d, t: `🔴 ${fdDesc(it)} · ${fdBRL(it.valor)} · ${fdPrazo(d)}` });
+    else if (d >= 0 && d <= 7) breve.push({ d, t: `🟡 ${fdDesc(it)} · ${fdBRL(it.valor)}${aprox} · ${fdPrazo(d)}` });
+  }
+  venc.sort((a, b) => a.d - b.d); breve.sort((a, b) => a.d - b.d); ok.sort((a, b) => a.d - b.d);
+  const dt = new Date(Date.parse(hoje));
+  const conta = [venc.length ? `🔴 ${venc.length} vencido${venc.length > 1 ? 's' : ''}` : '', breve.length ? `🟡 ${breve.length} vence${breve.length > 1 ? 'm' : ''} em 7 dias` : '', ok.length ? `✅ ${ok.length} pago${ok.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || '🟢 Nada vencendo nos próximos 7 dias';
+  const L = [`💰 Vencimentos · ${FD_DIAS[dt.getUTCDay()]} ${fdDM(hoje)}`, conta, ''];
+  if (venc.length) L.push(...venc.slice(0, 8).map((x) => x.t), '');
+  if (breve.length) L.push(...breve.slice(0, 8).map((x) => x.t), '');
+  if (ok.length) L.push(...ok.slice(0, 6).map((x) => x.t), '');
+  let rod = `Disponível ${fdBRL(r.disponivel)}`;
+  if (Number(r.cheque_usado) > 0) rod += ` · cheque especial à parte (${fdBRL(r.cheque_usado)} de ${fdBRL(r.cheque_limite)})`;
+  L.push(rod);
+  const prox = (r.receber || []).filter((x) => fdDias(x.data, hoje) >= 0);
+  if (prox.length) { const dia = String(prox[0].data).slice(0, 10), soma = prox.filter((x) => String(x.data).slice(0, 10) === dia).reduce((s, x) => s + Number(x.valor || 0), 0); L.push(`Próxima entrada: ${fdDM(dia)} (${fdPrazo(fdDias(dia, hoje)).replace('vence', 'entra')}) · ${fdBRL(soma)}`); }
+  if (r.lido_em && Date.now() - Number(r.lido_em) > 12 * 3600e3) { const ld = new Date(Number(r.lido_em) - 3 * 3600e3).toISOString(); L.push(`Dados do banco de ${fdDM(ld)} às ${ld.slice(11, 16)}.`); }
+  L.push('', 'Pagou alguma? Escreva @agente paguei e o nome da conta.');
+  return { texto: L.join('\n').trim(), resumo: conta };
+}
+
+// Resumo diário das 8h. Só envia quando chamado pelo gatilho (salas em FIN_DIARIO_ROOMS) ou com enviar:true por quem tem a chave da sala.
+async function financasDiario(sala, { enviar, forcar }) {
+  const marca = `findiario:${sala}:${fdHoje()}`;
+  if (enviar && !forcar && (await fdKv(marca))) return { sala, ja_enviado: true };
+  const out = await fdTexto(sala);
+  if (!out) return { sala, erro: 'sem resumo guardado' };
+  if (!enviar) return { sala, previa: out.texto };
+  const id = randomUUID();
+  await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [id, sala, 'agente', 'Agente', out.texto.slice(0, 8000), Date.now()]);
+  await fdKvSet(marca, 1);
+  pushToRoom(sala, 'agente', { title: 'Vencimentos', body: out.resumo.slice(0, 140), room: sala, tag: 'porta-' + sala + '-venc' }).catch((e) => console.error(e));
+  return { sala, enviado: true, id };
+}
+
+// Comandos da sala Finanças: "@agente vencimentos", "@agente paguei <conta>", "@agente não paguei <conta>". Outros pedidos seguem para a IA.
+async function fdAgente(sala, texto) {
+  const t = fdFold(texto).replace(/\bagente\b/, ' ').trim();
+  const responde = async (msg) => {
+    await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [randomUUID(), sala, 'agente', 'Agente', msg.slice(0, 8000), Date.now()]);
+    pushToRoom(sala, 'agente', { title: 'Agente', body: msg.split('\n')[0].slice(0, 140), room: sala, tag: 'porta-' + sala }).catch((e) => console.error(e));
+    return msg;
+  };
+  if (/^(resumo de )?vencimentos?\b/.test(t) || /^o que vence\b/.test(t)) { const out = await fdTexto(sala); return responde(out ? out.texto : 'Ainda não tenho o resumo guardado.'); }
+  const m = t.match(/^(nao )?paguei\b(.*)$/);
+  if (!m) return null;
+  const desfaz = !!m[1], palavras = m[2].split(' ').filter((w) => w.length > 1 && !/^(a|o|as|os|de|do|da|dos|das|conta|fatura|hoje|ja|r|reais)$/.test(w) && !/^\d+$/.test(w));
+  const r = await fdResumo(sala);
+  if (!r) return responde('Ainda não tenho o resumo guardado para marcar.');
+  const hoje = fdHoje(), pagos = (await fdKv('financas-pagos:' + sala)) || [];
+  const janela = fdItens(r).filter((it) => { const d = fdDias(it.data, hoje); return d >= -30 && d <= 31; });
+  if (!palavras.length) return responde('Qual conta? Exemplo: @agente paguei aluguel');
+  const achou = (desfaz ? pagos : janela).filter((it) => palavras.every((w) => fdFold(fdDesc(it)).includes(w)));
+  if (!achou.length) return responde(`Não achei "${m[2].trim()}" nas contas deste mês. Escreva o nome como aparece em @agente vencimentos.`);
+  achou.sort((a, b) => Math.abs(fdDias(a.data, hoje)) - Math.abs(fdDias(b.data, hoje)));
+  const it = achou.find((x) => desfaz || !pagos.some((p) => p.id === x.id)) || achou[0];
+  if (desfaz) { await fdKvSet('financas-pagos:' + sala, pagos.filter((p) => p.id !== it.id)); return responde(`↩️ Desmarquei: ${fdDesc(it)} · ${fdBRL(it.valor)} · ${fdPrazo(fdDias(it.data, hoje))}`); }
+  if (pagos.some((p) => p.id === it.id)) return responde(`✅ ${fdDesc(it)} já estava marcada como paga.`);
+  pagos.push({ id: it.id, descricao: fdDesc(it), data: String(it.data).slice(0, 10), valor: Number(it.valor || 0), em: Date.now() });
+  await fdKvSet('financas-pagos:' + sala, pagos.filter((p) => fdDias(p.data, hoje) >= -60));
+  return responde(`✅ Marquei como pago: ${fdDesc(it)} · ${fdBRL(it.valor)} · vencimento ${fdDM(it.data)}`);
+}
+// ===== fim Finanças =====
+
+
 async function bomDia(sala, { enviar, forcar }) {
   const agora = new Date(Date.now() - 3 * 3600e3);                       // horário de Brasília (UTC-3)
   const hojeISO = agora.toISOString().slice(0, 10);
@@ -827,6 +949,7 @@ async function bomDia(sala, { enviar, forcar }) {
 // Roda depois de gravar a mensagem, sem segurar o envio. A chave fica só na variável GEMINI_API_KEY da Function.
 async function agenteResponde(room, texto, dev, sender) {
   if (dev === 'agente' || !/(^|\s)[@＠]agente\b/i.test(texto)) return null;
+  if (/^fin-/.test(room)) { const fin = await fdAgente(room, texto); if (fin) return fin; }
   const responde = async (msg) => {
     await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [randomUUID(), room, 'agente', 'Agente', msg.slice(0, 8000), Date.now()]);
     pushToRoom(room, 'agente', { title: 'Agente', body: msg.split('\n')[0].slice(0, 140), room, tag: 'porta-' + room }).catch((e) => console.error(e));
