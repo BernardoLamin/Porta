@@ -756,6 +756,7 @@ export function mensagemLogistica(dia) {
   const L = [`🚚 *LOGÍSTICA · ${dow} ${d}/${m}*`, ''];
   for (const f of dia.linhas) {
     L.push(`*${f.festa}*`, `📍 ${f.endereco || f.bairro}${f.bairro && f.endereco && !f.endereco.includes(f.bairro) ? ' · ' + f.bairro : ''}`, `🎈 ${f.kit}${f.servicos ? ' + ' + f.servicos : ''} · festa ${fHM(f.inicio)}–${fHM(f.fim)}`);
+    if (f.classe) L.push(`🔑 Liberação da mãe: ${f.liberacao != null ? fHM(f.liberacao) : 'A CONFIRMAR'}`);
     if (f.classe) L.push(`🚐 Ida: ${f.ida || 'A DEFINIR'} · depósito ${fHM(f.saida)} · chega ${fHM(f.chegada)}`, ...(f.montIni != null ? [`🧩 Montagem ${fHM(f.montIni)}–${fHM(f.montFim)} · pronta ${fHM(f.pronta)}`] : []), `🔙 Busca: ${f.volta || 'A DEFINIR'} · ${fHM(f.busca)}`);
     else L.push('🚐 Sem frete');
     if (f.montagem || f.monitoras) L.push(`👩 Montagem: ${f.montagem || '—'} · Monitoras: ${f.monitoras || '—'}${f.recreadores ? ' · Recreação: ' + f.recreadores : ''}`);
