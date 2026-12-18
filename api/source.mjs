@@ -7,7 +7,7 @@ import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
-import { parseFormPaste, contractFromForm, parseDateBR } from '../docs.js';
+import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM } from '../docs.js';
 
 const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
@@ -268,6 +268,32 @@ async function handle(req) {
     return json(req, { error: 'a IA não respondeu: ' + last.slice(0, 160) }, 502);
   }
 
+  // Logística da semana guardada na sala (o painel "Hoje" e o bom dia leem daqui)
+  if (path === '/log') {
+    if (Array.isArray(b.festas)) {
+      const val = JSON.stringify({ em: Date.now(), arquivo: String(b.arquivo || '').slice(0, 120), festas: b.festas.slice(0, 300), desloc: b.desloc || {} });
+      if (val.length > 400000) return json(req, { error: 'logística grande demais' }, 400);
+      await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
+      return json(req, { ok: true });
+    }
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
+    return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
+  }
+
+  // Rotina do dia (cards do Trello marcados como feitos), por data
+  if (path === '/rotina') {
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(b.dia || '') ? b.dia : new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), k = `rotina:${room}:${dia}`;
+    if (typeof b.id === 'string') {
+      const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]);
+      const feitos = new Set(rows[0] ? JSON.parse(rows[0].v) : []);
+      if (b.feito) feitos.add(b.id.slice(0, 40)); else feitos.delete(b.id);
+      await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [k, JSON.stringify([...feitos])]);
+      return json(req, { ok: true, feitos: [...feitos] });
+    }
+    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]);
+    return json(req, { feitos: rows[0] ? JSON.parse(rows[0].v) : [] });
+  }
+
   // Feedback da Maria sobre o que a Porta gerou (👍/👎 + o que estava errado)
   if (path === '/fb') {
     const item = { t: Date.now(), tipo: String(b.tipo || '').slice(0, 40), nome: String(b.nome || '').slice(0, 120), ok: b.ok === true, nota: String(b.nota || '').slice(0, 1000) };
@@ -402,6 +428,22 @@ async function bomDia(sala, { enviar, forcar }) {
       if (!feito && Number(m.ts) > Date.now() - 30 * 864e5) pend.push(`ficha de recreação de ${nome || 'sem nome'}`);
     }
   }
+  // logística guardada: festas e alertas de hoje e amanhã
+  const logAlertas = [];
+  try {
+    const { rows: lr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + sala]);
+    if (lr[0]) {
+      const LOG = JSON.parse(lr[0].v), amanhaISO = new Date(h0 + 864e5).toISOString().slice(0, 10);
+      for (const dia of conferirLogistica(LOG)) {
+        const dd = Date.UTC(+dia.data.slice(0, 4), +dia.data.slice(5, 7) - 1, +dia.data.slice(8, 10)), dias = Math.round((dd - h0) / 864e5);
+        if (dias < 0 || dias > 3) continue;
+        for (const l of dia.linhas) {
+          if (!festas.some((x) => foldN(x.txt).includes(primeiro(l.festa)))) festas.push({ dias, txt: `${DIAS_CURTO[new Date(dd).getUTCDay()]} ${dia.data.slice(8, 10)}/${dia.data.slice(5, 7)} · ${l.festa.split(/\s+[—–-]\s+/)[0]} (${fHM(l.inicio)}–${fHM(l.fim)})` });
+          if ((dia.data === hojeISO || dia.data === amanhaISO) && l.alertas.length) logAlertas.push(`${dia.data === hojeISO ? 'Hoje' : 'Amanhã'} · ${l.festa.split(/\s+[—–-]\s+/)[0]}: ${l.alertas.join(', ')}`);
+        }
+      }
+    }
+  } catch (e) { console.error('log', e); }
   festas.sort((a, b) => a.dias - b.dias);
   let tr = null; try { tr = await trelloHoje(agora); } catch (e) { tr = { erro: e.message }; }
   const L = [BOM_DIA[agora.getUTCDate() % BOM_DIA.length], ''];
@@ -411,8 +453,9 @@ async function bomDia(sala, { enviar, forcar }) {
     if (tr.vencendo.length) L.push('⏰ Vencendo hoje ou atrasado:', ...tr.vencendo.map((t) => '• ' + t), '');
   } else if (tr?.erro) L.push(`📋 Não consegui ler o Trello (${tr.erro}).`, '');
   if (festas.length) L.push('🎈 Próximas festas:', ...festas.map((x) => '• ' + x.txt + (x.dias === 0 ? ' — hoje!' : '')), '');
+  if (logAlertas.length) L.push('⚠️ Logística para conferir:', ...logAlertas.slice(0, 10).map((t) => '• ' + t), '');
   if (pend.length) L.push('📝 Ainda falta gerar (toque em Criar):', ...[...new Set(pend)].slice(0, 10).map((t) => '• ' + t), '');
-  if (!festas.length && !pend.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕', '');
+  if (!festas.length && !pend.length && !logAlertas.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕', '');
   // segunda-feira: resumo da semana anterior (o que a Porta gerou e o feedback)
   if (agora.getUTCDay() === 1) {
     const semana = Date.now() - 7 * 864e5, gerados = arquivos.filter((a) => a.ts > semana && /^(contrato_le_brinquet_|recreacao|acervo )/.test(a.n));

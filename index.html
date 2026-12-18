@@ -108,6 +108,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
 .logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
+.hoje .hdate{color:var(--mute);font-size:13px;margin:0;text-transform:capitalize}.hsec{font-size:15px;margin:16px 0 6px}.hchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hchip{display:grid;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:2px}.hchip b{font-size:13px}.hchip span{font-size:13px}.hchip.ok span{color:#2e9e5b}.hchip.bad span{color:light-dark(#a25a00,#f0b45a);font-weight:600}.hres{margin:0 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .t{background:#c9825b}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
+.hscroll{overflow-x:auto}.hmon{border-collapse:collapse;font-size:12px;min-width:100%}.hmon th,.hmon td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.hmon td:first-child,.hmon th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}.hon{background:#e48fae33;color:light-dark(#9c3c63,#f2a9c4);border-radius:6px;padding:1px 5px}.hck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}.hck input{width:20px;height:20px;flex:none;margin-top:1px}.hck input:checked+span{text-decoration:line-through;color:var(--mute)}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
@@ -261,7 +264,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     <div class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="#fff"/><circle cx="15" cy="12.5" r="1.4" fill="#ff6b4a"/></svg></div>
     <div class="tt"><b id="title">Porta</b><small><span class="dot" id="dot"></span><span id="status">pronto</span><span class="on-av" id="onAv"></span></small></div>
     <button class="ib" id="btnCriar" hidden title="Criar ficha de recreação ou contrato">Criar</button>
-    <button class="ib" id="btnFest" hidden title="Festas: tudo de cada festa junto">Festas</button>
+    <button class="ib" id="btnFest" hidden title="Hoje: agenda, equipe e rotina do dia">Hoje</button>
     <button class="ib" id="btnQr" hidden>QR</button>
     <button class="ib" id="btnMenu" hidden>Sala</button>
     <button class="ib" id="btnMe">Eu</button>
@@ -415,8 +418,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div id="logOut"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
 </div></div>
-<div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card">
-  <h2 id="hFest">🎈 Festas</h2><p>Tudo de cada festa junto, organizado pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
+<div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card hoje">
+  <p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2>
+  <div class="hchips" id="hjChips"></div>
+  <div id="hjResolver"></div>
+  <h3 class="hsec">Agenda da semana</h3>
+  <div class="hweek"><button type="button" id="hjPrev" aria-label="Semana anterior">‹</button><span id="hjSem"></span><button type="button" id="hjNext" aria-label="Próxima semana">›</button></div>
+  <p class="muted">Cada linha é uma festa: a parte terracota é o motorista levando o kit e a montagem; a rosa é a festa. Toque na festa para ver tudo.</p>
+  <div id="hjAgenda"></div>
+  <h3 class="hsec">Monitoras na semana</h3><div class="hscroll" id="hjMon"></div>
+  <h3 class="hsec" id="hjRotT">Rotina de hoje</h3><div id="hjRot"></div>
+  <h3 class="hsec">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
   <div class="row"><button type="button" class="pri" data-close="dlgFest">Fechar</button></div>
 </div></div>
@@ -433,7 +445,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218023718';
+import * as Docs from './docs.js?v=20261218024344';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -711,7 +723,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218023718';
+const APP_V = '20261218024344';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1271,9 +1283,85 @@ function logRender(){
 $('logPick').onclick = () => $('logFile').click();
 $('logFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() }
+  try { LOG = await Docs.readLogisticaXlsx(await f.arrayBuffer(), { JSZip: await loadJSZip() }); api('log', { festas: LOG.festas, desloc: LOG.desloc, arquivo: f.name }).then(() => { LOGSRV = { ...LOG, em: Date.now(), arquivo: f.name } }).catch(() => toast('Não consegui guardar a logística no servidor')); $('logInfo').textContent = `${f.name} · ${LOG.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() }
   catch (err){ toast('Não consegui ler a planilha: ' + err.message) }
 };
+
+/* ---------- painel Hoje ---------- */
+let LOGSRV = null, hjSem = 0;
+const NOMES_SALA = { 'p-knajxi': 'Maria' };
+const ROTINA = {
+  1: ['Enviar script pré festa para as mães da semana', 'Confirmar monitoras da semana', 'Confirmar com o Lekolé/Juan a musicalização do fds', 'Verificar postagem da Bodytech (se tiver festa parceria)', 'Verificar hora extra pendente das festas do fds', 'Fazer ping nas mensagens da semana passada'],
+  2: ['Enviar arquivo de brinquedos para o grupo do Administrativo', 'Cobrar respostas do script pré festa', 'Enviar script para as monitoras confirmadas', 'Enviar forms para as mães que têm recreação', 'Fechar planilha de logística e avisar a Nathalia', 'Enviar pós festa para monitores e recreadores', 'Mandar pré festa respondido para NARA (SP) ou MARIA (Serra)'],
+  3: ['Ver no calendário clientes em roxo (brinquedos) e vermelho (PIX da reserva)', 'Mandar msg para os motoristas perguntando se podem', 'Enviar script de frete e FIXAR a msg no grupo', 'Enviar o forms que a mãe preencheu para os recreadores', 'Enviar perguntas sobre musicalização para as mães', 'Enviar para Lekolé as respostas da musicalização', 'Enviar no grupo Administrativo as festas com grama (separar a lona)'],
+  4: ['Enviar logística no grupo Administrativo', 'Lembrete de pagamento para mães que não pagaram 100%', 'Checar se todas as monitoras estão com script', 'Enviar dados da equipe para a portaria (quem pediu)', 'Msg padrão para as monitoras NOVATAS', 'Avisar as veteranas que terá monitora novata', 'Verificar postagem Bodytech'],
+  5: ['Preencher o Trello "Festas da Semana" da próxima semana', 'Enviar para a Nati as mães que faltam pagar', 'Ver previsão de chuva e checar se todas têm plano B', 'Msg de não autorização de imagem para monitoras', 'Enviar fotos do local para as monitoras que montam', 'Enviar para as mães o horário que o motorista chegará'],
+};
+const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const curto = f => f.split(/\s+[—–-]\s+/)[0];
+const pessoas = txt => String(txt || '').split(/,|\/|;|\+|\s+e\s+/).map(x => x.replace(/\(.*?\)/g, '').replace(/\s*-\s*$/, '').trim()).filter(x => x && !/a definir|^—$|^-$|vaga|treinamento/i.test(x));
+async function hojeRender(){
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const h = new Date().getHours(), nome = NOMES_SALA[room] || '';
+  $('hFest').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}!`;
+  $('hjData').textContent = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  if (!LOGSRV) { try { LOGSRV = await api('log', {}) } catch { LOGSRV = { festas: [] } } }
+  const dias = LOGSRV.festas?.length ? Docs.conferirLogistica(LOGSRV) : [];
+  // situação: próximos 7 dias
+  const lim = isoDia(new Date(hoje.getTime() + 7 * 864e5)), hojeISO = isoDia(hoje), cats = { motoristas: [], monitoras: [], maes: [] };
+  for (const d of dias) if (d.data >= hojeISO && d.data <= lim) for (const l of d.linhas) for (const a of l.alertas) {
+    const item = `${d.data.slice(8, 10)}/${d.data.slice(5, 7)} · ${curto(l.festa)}: ${a}`;
+    if (/liberação/.test(a)) cats.maes.push(item); else if (/monitora|monta|recreador/.test(a)) cats.monitoras.push(item); else cats.motoristas.push(item);
+  }
+  const docs = pendDocs();
+  const chip = (k, rot, arr) => `<button type="button" class="hchip ${arr.length ? 'bad' : 'ok'}" data-hc="${k}"><b>${rot}</b><span>${arr.length ? arr.length + ' a resolver' : 'em dia'}</span></button>`;
+  const temLog = dias.length > 0;
+  $('hjChips').innerHTML = (temLog ? chip('motoristas', 'Motoristas', cats.motoristas) + chip('monitoras', 'Equipe', cats.monitoras) + chip('maes', 'Mães (liberação)', cats.maes) : '') + chip('docs', 'Documentos', docs);
+  const listas = { ...cats, docs };
+  $('hjResolver').innerHTML = '';
+  $('hjChips').onclick = e => { const b = e.target.closest('[data-hc]'); if (!b) return; const arr = listas[b.dataset.hc]; $('hjResolver').innerHTML = arr.length ? `<ul class="hres">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Nada pendente aqui ✓</p>' };
+  // semana
+  const seg = new Date(hoje); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7) + hjSem * 7);
+  const semana = [...Array(7)].map((_, i) => { const d = new Date(seg); d.setDate(seg.getDate() + i); return d });
+  $('hjSem').textContent = `${DSEM[1]} ${semana[0].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${DSEM[0]} ${semana[6].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+  const doDia = Object.fromEntries(dias.map(d => [d.data, d.linhas]));
+  const H0 = 6 * 60, H1 = 23 * 60, pct = m => Math.max(0, Math.min(100, (m - H0) / (H1 - H0) * 100)), F = Docs.fHM;
+  if (!temLog) $('hjAgenda').innerHTML = `<p class="muted">Suba a planilha de logística da semana em <b>Criar › 🚚 Logística</b> para ver a agenda e a equipe aqui.</p>`;
+  else {
+    const html = semana.map(d => {
+      const ls = doDia[isoDia(d)] || [], hojeCls = isoDia(d) === hojeISO ? ' hoje' : '';
+      if (!ls.length) return '';
+      return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${hojeCls ? ' · hoje' : ''}</h4>` + ls.map(l => {
+        const ini = l.saida ?? l.chegada, mont = l.chegada != null ? Math.min((l.chegada + (l.tempoMont || 60)), l.inicio ?? 9999) : null;
+        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ''}</small></span><span class="hbar">${ini != null && mont != null ? `<i class="t" style="left:${pct(ini)}%;width:${Math.max(1, pct(mont) - pct(ini))}%"></i>` : ''}${l.inicio != null && l.fim != null ? `<i class="r" style="left:${pct(l.inicio)}%;width:${Math.max(1, pct(l.fim) - pct(l.inicio))}%"></i>` : ''}</span></summary>
+          <div class="hdet"><div>📍 ${esc(l.endereco || l.bairro)}</div><div>🎈 ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''}</div>${l.classe ? `<div>🚐 Ida ${esc(l.ida || '—')} · sai ${F(l.saida)} · chega ${F(l.chegada)} · busca ${esc(l.volta || '—')} ${F(l.busca)}</div>` : '<div>Sem frete</div>'}<div>👩 Montagem ${esc(l.montagem || '—')} · Monitoras ${esc(l.monitoras || '—')}${l.recreadores ? ' · Recreação ' + esc(l.recreadores) : ''}</div>${l.procurar ? `<div>☎️ ${esc(l.procurar)}</div>` : ''}${l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '<div class="ok">✓ tudo certo nesta festa</div>'}</div></details>`;
+      }).join('') + '</div>';
+    }).join('');
+    $('hjAgenda').innerHTML = (html || '<p class="muted">Nenhuma festa nesta semana.</p>') + `<div class="hscale"><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div><p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')} · atualizada ${LOGSRV.em ? new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
+  }
+  // monitoras na semana
+  const mon = new Map();
+  for (const d of semana) for (const l of (doDia[isoDia(d)] || [])) for (const p of new Set([...pessoas(l.monitoras), ...pessoas(l.montagem), ...pessoas(l.recreadores)])) { if (!mon.has(p)) mon.set(p, {}); (mon.get(p)[isoDia(d)] ??= []).push(curto(l.festa).split(' ')[0]) }
+  $('hjMon').innerHTML = mon.size ? `<table class="hmon"><thead><tr><th>Equipe</th>${semana.map(d => `<th>${DSEM[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${[...mon].sort((a, b) => a[0].localeCompare(b[0])).map(([p, ds]) => `<tr><td>${esc(p)}</td>${semana.map(d => { const v = ds[isoDia(d)]; return `<td>${v ? `<span class="hon">${esc(v.join(', '))}</span>` : '—'}</td>` }).join('')}</tr>`).join('')}</tbody></table><p class="muted">Rosa: está numa festa (nome da mãe) · “—”: livre ou ainda sem escala.</p>` : '<p class="muted">A equipe aparece aqui quando a logística da semana tem monitoras.</p>';
+  // rotina do dia
+  const wd = hoje.getDay(), itens = ROTINA[wd] || [];
+  $('hjRotT').textContent = `Rotina de hoje (${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][wd]})`;
+  if (!itens.length){ $('hjRot').innerHTML = '<p class="muted">Fim de semana: dia de festa 🎈</p>'; return }
+  let feitos = []; try { feitos = (await api('rotina', { dia: hojeISO })).feitos || [] } catch {}
+  $('hjRot').innerHTML = itens.map((t, i) => `<label class="hck"><input type="checkbox" data-rot="d${wd}-${i}" ${feitos.includes(`d${wd}-${i}`) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') + `<p class="muted">${feitos.length}/${itens.length} feitos · marcado aqui vale para todos os aparelhos da sala.</p>`;
+  $('hjRot').onchange = async e => { const c = e.target.closest('[data-rot]'); if (!c) return; try { const r = await api('rotina', { dia: hojeISO, id: c.dataset.rot, feito: c.checked }); $('hjRot').querySelector('p.muted').textContent = `${r.feitos.length}/${itens.length} feitos · marcado aqui vale para todos os aparelhos da sala.` } catch { c.checked = !c.checked; toast('Não consegui salvar') } };
+}
+function pendDocs(){
+  const files = msgs.filter(x => x.media?.name).map(x => ({ n: nrm(x.media.name).replace(/%20/g, ' ').replace(/20(?=[a-z])/g, ' '), ts: x.ts }));
+  const out = [];
+  for (const x of msgs){ const f = formOf(x); if (!f || x.ts < Date.now() - 30 * 864e5) continue;
+    const rec = f.kind !== 'contract', nome = rec ? ((f.pairs.find(([h]) => /seu nome/i.test(h)) || [])[1] || '') : Docs.contractFromForm(f).responsavel, key = nrm(nome);
+    if (!files.some(fl => fl.ts > x.ts && fl.n.startsWith(rec ? 'recreacao - ' : 'contrato_le_brinquet_') && fl.n.includes(key))) out.push(`${rec ? 'Ficha de recreação' : 'Contrato'} · ${nome || 'sem nome'}`) }
+  return out;
+}
+$('hjPrev').onclick = () => { hjSem--; hojeRender() };
+$('hjNext').onclick = () => { hjSem++; hojeRender() };
 
 /* ---------- aba Criar ---------- */
 const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1308,8 +1396,8 @@ $('btnFest').onclick = () => {
     const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
     return `<div><h3>${wd} ${d.getDate()} ${MES[d.getMonth()]} <small class="${dias >= 0 && dias <= 3 ? 'soon' : ''}">${when}</small></h3>` +
       groups.get(k).sort((a, b) => a.ts - b.ts).map(m => `<button class="itm" data-go="${esc(m.id)}">${festIcon(m)}<span>${esc(festLabel(m))}</span></button>`).join('') + '</div>';
-  }).join('') || '<p>Ainda não achei festas. Elas aparecem quando os arquivos ou mensagens têm a data (ex.: contrato, ficha de recreação, "Acervo 1313").</p>';
-  open('dlgFest');
+  }).join('') || '<p class="muted">Ainda não achei arquivos com data.</p>';
+  open('dlgFest'); hojeRender();
 };
 $('feList').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; close('dlgFest'); const el = feed.querySelector(`[data-id="${CSS.escape(b.dataset.go)}"]`); if (el){ el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash') } };
 
