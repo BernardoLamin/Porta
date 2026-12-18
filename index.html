@@ -482,7 +482,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218040450';
+import * as Docs from './docs.js?v=20261218040510';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -760,7 +760,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218040450';
+const APP_V = '20261218040510';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1465,12 +1465,15 @@ async function gsStatus(r){
   let ga = { conectada: false };
   try { [r, ga] = await Promise.all([r ? Promise.resolve(r) : api('gsheet', {}), api('gauth', {}).catch(e => ({ conectada: false, erro: e.message }))]) } catch { $('gsInfo').textContent = 'Não consegui ver a conexão agora.'; return }
   $('gaGo').hidden = !!ga.conectada || !!ga.erro; $('gaOff').hidden = !ga.conectada;
-  $('gaInfo').innerHTML = ga.conectada ? `✓ Conta Google: <b>${esc(ga.email || 'conectada')}</b> (só leitura)` : ga.erro ? esc(ga.erro) : 'Entre com a sua conta Google para o Porta ler a planilha que você já usa. Ninguém mais ganha acesso.';
-  const pode = ga.conectada;
+  const semOauth = !!ga.erro;                      // enquanto o login Google não está configurado, vale o robô leitor
+  $('gaRow').hidden = semOauth;
+  $('gaInfo').innerHTML = ga.conectada ? `✓ Conta Google: <b>${esc(ga.email || 'conectada')}</b> (só leitura)` : 'Entre com a sua conta Google para o Porta ler a planilha que você já usa. Ninguém mais ganha acesso.';
+  const pode = ga.conectada || semOauth;
   $('gsForm').hidden = !pode || !!r.conectado; $('gsAcoes').hidden = !r.conectado;
   $('gsInfo').innerHTML = r.conectado
     ? (r.erro ? `⚠️ ${esc(r.erro)}. ` : `✓ Planilha conectada${r.ok ? ' · lida ' + new Date(r.ok).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}. O painel Hoje e o bom dia usam ela sozinhos (relê a cada 10 min). `) + (r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">abrir planilha</a>` : '')
-    : pode ? 'Agora cole o link da planilha de logística:' : '';
+    : semOauth ? `Compartilhe a planilha como <b>Leitor</b> com o robô do Porta: <span class="gsrobo">${esc(r.robo || '')}</span> <button type="button" class="sec" id="gsCopy">copiar</button><br>Depois cole o link aqui.` : pode ? 'Agora cole o link da planilha de logística:' : '';
+  $('gsCopy')?.addEventListener('click', () => copyTxt(r.robo));
 }
 $('gaGo').onclick = async () => { try { const r = await api('gauth', { iniciar: true }); const w = window.open(r.url, '_blank'); if (!w) location.href = r.url; $('gaInfo').textContent = 'Autorize na aba do Google e volte aqui.'; const t = setInterval(async () => { const g = await api('gauth', {}).catch(() => null); if (g?.conectada) { clearInterval(t); toast('Conta Google conectada'); gsStatus() } }, 3000); setTimeout(() => clearInterval(t), 5 * 60e3) } catch (e) { toast(e.message || 'Não consegui abrir o Google') } };
 $('gaOff').onclick = async () => { await api('gauth', { desconectar: true }).catch(() => {}); toast('Conta Google desconectada'); gsStatus() };
