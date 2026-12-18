@@ -132,6 +132,19 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
 @media(max-width:520px){.gf{grid-template-columns:1fr}}
+/* tela larga: a Porta ocupa a tela toda; o conteúdo fica numa coluna de leitura confortável */
+@media(min-width:1000px){
+.app{max-width:none;--side:max(16px,calc((100vw - 1240px)/2))}
+.top{padding-left:var(--side);padding-right:var(--side)}
+.top:has(#btnCriar:not([hidden])) .tabs{margin-left:calc(-1 * var(--side));margin-right:calc(-1 * var(--side));padding-left:var(--side);padding-right:var(--side)}
+.feed{padding-left:var(--side);padding-right:var(--side)}
+.app>.comp{padding-left:var(--side);padding-right:var(--side)}
+.app>.chip{margin-left:var(--side);margin-right:var(--side)}
+.m{max-width:min(72%,700px)}
+.dlg.full .card,#dlgFest.full .card{padding-left:max(24px,calc((100% - 1320px)/2));padding-right:max(24px,calc((100% - 1320px)/2))}
+}
+@media(min-width:1400px){.hgrid{gap:4px 40px}.hoje .hkpi{gap:12px}}
+
 .sn{display:grid;gap:6px;max-height:56dvh;overflow:auto}
 .sn .it{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
 .sn .it b{display:block;font-size:14px}.sn .it p{margin:2px 0 6px;font-size:14px;color:var(--ink);white-space:pre-wrap;max-height:4.4em;overflow:hidden}
@@ -499,7 +512,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218130508';
+import * as Docs from './docs.js?v=20261218130803';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -802,7 +815,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218130508';
+const APP_V = '20261218130803';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
