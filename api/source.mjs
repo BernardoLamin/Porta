@@ -393,7 +393,13 @@ async function handle(req) {
       const lista = rows[0] ? JSON.parse(rows[0].v) : [];
       if (Array.isArray(lista)) salas = lista.filter((x) => x && ROOM_RE.test(x.r || '') && KEY_RE.test(x.k || '')).map((x) => ({ r: x.r, k: x.k, label: String(x.label || '').slice(0, 40) })).slice(0, 10);
     } catch {}
-    return json(req, { sealed, presence, realtimeUrl: process.env.NEON_REALTIME_URL, salas });
+    // Nome da sala guardado no servidor (vale para quem ainda está com o nome padrão "Sala …")
+    let nome = '';
+    try {
+      const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['nome-sala:' + room]);
+      nome = rows[0] ? String(rows[0].v).slice(0, 40) : '';
+    } catch {}
+    return json(req, { sealed, presence, realtimeUrl: process.env.NEON_REALTIME_URL, salas, nome });
   }
 
   if (!(await auth(room, key))) return json(req, { error: 'não autorizado' }, 403);
