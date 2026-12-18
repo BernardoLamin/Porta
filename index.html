@@ -108,7 +108,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
 .logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
-.dlg.full{padding:0;place-items:stretch}.dlg.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
+.dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
 .hgrid{display:grid;gap:4px 24px}@media(min-width:760px){.hkpi{grid-template-columns:repeat(4,minmax(0,1fr))}.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -456,7 +456,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218030105';
+import * as Docs from './docs.js?v=20261218030126';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -734,7 +734,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218030105';
+const APP_V = '20261218030126';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
