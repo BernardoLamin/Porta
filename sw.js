@@ -8,11 +8,14 @@ self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     // Se a conversa já está aberta e visível, não precisa avisar
-    if (wins.some((w) => w.visibilityState === 'visible' && w.focused && d.room && w.url.includes('#' + d.room + '.'))) return;
+    // Menção (@nome) avisa mesmo com a conversa aberta; mensagem comum não precisa avisar
+    if (!d.mencao && wins.some((w) => w.visibilityState === 'visible' && w.focused && d.room && w.url.includes('#' + d.room + '.'))) return;
     await self.registration.showNotification(d.title || 'Porta', {
       body: d.body || 'Nova mensagem',
       tag: d.tag || 'porta',
       renotify: true,
+      requireInteraction: !!d.mencao,
+      vibrate: d.mencao ? [120, 60, 120] : undefined,
       icon: 'icon-192.png',
       badge: 'icon-192.png',
       data: { room: d.room },

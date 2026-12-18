@@ -119,6 +119,9 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .lnk{border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}.conrow{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;margin-top:10px}.conrow[aria-disabled=true]{opacity:.55}.conrow b{font-size:15px}
 .gsbox{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.gsrow{display:flex;gap:8px;flex-wrap:wrap}.gsrow input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.gsrobo{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
 .logdias{display:flex;flex-wrap:wrap;gap:8px}.logdias label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer}.logdias input{width:18px;height:18px;margin:0}.logdias label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mencao{color:var(--acc);font-weight:700;background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:0 3px}.m.mt{box-shadow:0 0 0 2px var(--acc)}.m.mt::before{content:'📣 você foi mencionada';display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:2px}
+.enq{display:grid;gap:10px;margin-top:8px}.enqi{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}.enqt{font-size:14px;line-height:1.4}.enqb{display:flex;gap:6px;flex-wrap:wrap}.enqb button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font-size:13px}.enqb button.on.sim{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.enqb button.on.talvez{background:#c98a1e;border-color:#c98a1e;color:#fff}.enqb button.on.nao{background:#c0434b;border-color:#c0434b;color:#fff}.enqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.mcbar{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 0}.mcbar button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--ink);font-size:13px;font-weight:600}
 .dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
@@ -322,6 +325,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <div class="chip" id="nChip" hidden><b>🔔 Receber aviso de mensagem nova neste aparelho?</b><button type="button" id="nYes">ativar</button><button type="button" id="nNo" style="color:var(--mute)">agora não</button></div>
   <div class="chip" id="chip" hidden><b id="chipTx"></b><button type="button" id="chipBtn"></button></div>
   <footer class="comp" id="comp" hidden>
+    <div class="mcbar" id="mcbar" hidden role="listbox" aria-label="Marcar alguém"></div>
     <button class="rnd att" id="btnAtt" title="Anexar foto, vídeo ou arquivo" aria-label="Anexar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3"/></svg>
     </button>
@@ -513,7 +517,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218160436';
+import * as Docs from './docs.js?v=20261218162206';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -558,7 +562,30 @@ async function api(path, body){
 const fmtT = ts => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const fmtD = ts => { const d = new Date(ts), n = new Date(); const k = x => x.toDateString(); if (k(d) === k(n)) return 'Hoje'; const y = new Date(n); y.setDate(n.getDate() - 1); if (k(d) === k(y)) return 'Ontem'; return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }) };
 const fmtS = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
-const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const linkify = t => marcaMencoes(esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`));
+/* ---------- @menções: @Maria, @todos, @agente ---------- */
+const MENC_RE = /(^|[\s(>])@([\p{L}][\p{L}\p{N}_-]{1,29})/gu;
+const foldN = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const mencoes = t => [...String(t || '').matchAll(MENC_RE)].map(x => foldN(x[2]));
+// o token "maria" bate com "Maria", "Maria · iPad", "Maria Eduarda"; "todos"/"todas" bate com todo mundo (menos o Agente)
+const mencionaMe = t => { const n = foldN(me); return !!n && mencoes(t).some(k => k === 'todos' || k === 'todas' || n === k || n.startsWith(k + ' ') || n.startsWith(k + ' ·') || n.split(/[\s·]+/)[0] === k) };
+const marcaMencoes = html => html.replace(MENC_RE, (x, a, nome) => `${a}<span class="mencao">@${nome}</span>`);
+/* ---------- enquete: o Agente pergunta e a pessoa marca o que faz sentido ---------- */
+const ENQ_RE = /⟦enquete:([a-z0-9-]{3,30})⟧/i;
+const enqResp = {};
+try { Object.assign(enqResp, JSON.parse(localStorage.getItem('porta.enq') || '{}')) } catch {}
+const enqSalva = () => { try { localStorage.setItem('porta.enq', JSON.stringify(enqResp)) } catch {} };
+function enqueteHtml(m){
+  const id = m.body.match(ENQ_RE)[1], linhas = m.body.replace(ENQ_RE, '').split('\n');
+  const itens = [], intro = [];
+  for (const l of linhas){ const x = l.match(/^\s*(\d+)[.)]\s+(.+)$/); if (x) itens.push([x[1], x[2]]); else if (!itens.length) intro.push(l); }
+  const respondeu = msgs.some(x => x.dev === devId && x.body && x.body.startsWith(`Respostas da enquete ${id}`));
+  const r = enqResp[id] || {}, ops = [['sim', '✓ Faz sentido'], ['talvez', 'Talvez'], ['nao', '✗ Não']];
+  return `<div class="tx">${linkify(intro.join('\n').trim())}</div><div class="enq" data-enqid="${esc(id)}">` +
+    itens.map(([n, t]) => `<div class="enqi"><div class="enqt"><b>${esc(n)}.</b> ${linkify(t)}</div><div class="enqb" role="group" aria-label="Resposta para o item ${esc(n)}">` +
+      ops.map(([v, rot]) => `<button type="button" data-enq="${esc(id)}|${esc(n)}|${v}" aria-pressed="${r[n] === v}" class="${r[n] === v ? 'on ' + v : ''}">${rot}</button>`).join('') + `</div></div>`).join('') +
+    `<div class="enqf">${respondeu ? '<span class="ok">✓ Respostas enviadas. Pode mudar e enviar de novo.</span>' : `<span class="muted">${Object.keys(r).length} de ${itens.length} respondidas</span>`}<button type="button" class="pri" data-enqsend="${esc(id)}">Enviar minhas respostas</button></div></div>`;
+}
 const fileUrl = (obj, dl) => `${API}f?r=${encodeURIComponent(room)}&k=${encodeURIComponent(key)}&o=${encodeURIComponent(obj)}${dl ? '&d=1' : ''}`;
 /* ---------- tabelas ---------- */
 const isTable = t => typeof t === 'string' && t.includes('\t') && t.trim().split('\n').length >= 1 && /\t/.test(t.trim().split('\n')[0]);
@@ -654,12 +681,12 @@ function render(force){
   let last = '', prevDev = '';
   feed.innerHTML = all.map(m => {
     let h = ''; const d = fmtD(m.ts); if (d !== last){ h += `<div class="day">${d}</div>`; last = d; prevDev = '' }
-    const mine = m.dev === devId, ga = !mine && m.dev === 'agente' && m.body && !isTable(m.body) ? agCard(m) : null, showWho = !mine && (m.dev !== prevDev || !!ga); prevDev = m.dev;
-    const tb = isTable(m.body);
-    h += `<div class="m${mine ? ' me' : ''}${ga ? ' ag' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
+    const mine = m.dev === devId, ga = !mine && m.dev === 'agente' && m.body && !isTable(m.body) && !ENQ_RE.test(m.body) ? agCard(m) : null, showWho = !mine && (m.dev !== prevDev || !!ga); prevDev = m.dev;
+    const tb = isTable(m.body), mt = !mine && m.body && mencionaMe(m.body);
+    h += `<div class="m${mine ? ' me' : ''}${mt ? ' mt' : ''}${ga && !ENQ_RE.test(m.body) ? ' ag' : ''}${tb ? ' tb' : ''}${m._p ? ' sending' : ''}${m._f ? ' fail' : ''}" data-id="${esc(m.id)}">` +
       (showWho ? `<div class="who">${esc(ga ? ga.tag : m.sender || 'Anônimo')}</div>` : '') +
       (m._up ? `<div class="tx">📎 ${esc(m._up.name)}</div><div class="bar"><i style="width:${m._up.pct}%"></i></div>` : mediaHtml(m.media)) +
-      (m.body ? (tb ? tableHtml(m.body) : `<div class="tx">${ga ? ga.html : linkify(m.body)}</div>`) : '') +
+      (m.body ? (tb ? tableHtml(m.body) : ENQ_RE.test(m.body) ? enqueteHtml(m) : `<div class="tx">${ga ? ga.html : linkify(m.body)}</div>`) : '') +
       (m.body && !m._p ? formActs(m) : '') +
       (m.body && !m._p ? `<button class="cp" data-cp="${esc(m.id)}" aria-label="Copiar mensagem">copiar</button>` : '') +
       `<div class="ft">${mine && m.sender ? esc(m.sender) + ' · ' : ''}${m._f ? 'falhou — toque para tentar de novo' : m._p ? (m._up ? m._up.pct + '%' : 'enviando') : fmtT(m.ts)}</div>` +
@@ -669,6 +696,17 @@ function render(force){
 }
 feed.addEventListener('load', e => { if (e.target.tagName === 'IMG' && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 500) feed.scrollTop = feed.scrollHeight }, true);
 feed.addEventListener('click', async e => {
+  const eq = e.target.closest('[data-enq]');
+  if (eq){ const [id, n, v] = eq.dataset.enq.split('|'); (enqResp[id] ||= {})[n] = v; enqSalva(); render(); return }
+  const es = e.target.closest('[data-enqsend]');
+  if (es){
+    const id = es.dataset.enqsend, m = msgs.find(x => x.body && x.body.includes(`⟦enquete:${id}⟧`)); if (!m) return;
+    const itens = m.body.split('\n').map(l => l.match(/^\s*(\d+)[.)]\s+(.+)$/)).filter(Boolean), r = enqResp[id] || {};
+    if (!Object.keys(r).length){ toast('Marque pelo menos um item'); return }
+    const sim = { sim: '✅ Faz sentido', talvez: '🤔 Talvez', nao: '❌ Não' };
+    sendMsg({ body: `Respostas da enquete ${id}${me ? ' (' + me + ')' : ''}:\n` + itens.map(([, n, t]) => `${r[n] ? sim[r[n]] : '— sem resposta'} · ${n}. ${t.replace(/\s*\(.*$/, '').slice(0, 80)}`).join('\n') });
+    toast('Respostas enviadas ✓'); return
+  }
   const g = e.target.closest('[data-gen]');
   if (g){ openGen(g.dataset.gen, g.dataset.mid); return }
   const pf = e.target.closest('[data-crpre]');
@@ -761,7 +799,7 @@ function notify(m){
   unread++; document.title = `(${unread}) Porta`;
   try { navigator.vibrate && navigator.vibrate(80) } catch {}
   if ('Notification' in window && Notification.permission === 'granted'){
-    try { new Notification(m.sender || 'Porta', { body: m.body || (m.media ? '📎 ' + m.media.name : ''), tag: 'porta' }) } catch {}
+    try { const mt = m.body && mencionaMe(m.body); new Notification(mt ? `📣 ${m.sender || 'Alguém'} mencionou você` : (m.sender || 'Porta'), { body: (m.body || (m.media ? '📎 ' + m.media.name : '')).replace(ENQ_RE, '').slice(0, 200), tag: mt ? 'porta-menc-' + m.id : 'porta', requireInteraction: !!mt }) } catch {}
   }
 }
 /* ---------- notificações push ---------- */
@@ -778,7 +816,7 @@ async function subscribeRoom(){
   const reg = swReg || await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(await getVapid()) });
-  await api('subscribe', { dev: devId, sub: sub.toJSON() });
+  await api('subscribe', { dev: devId, sub: sub.toJSON(), name: me });
   LS.set('porta.push.' + room, '1');
 }
 async function autoSub(){
@@ -816,7 +854,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218160436';
+const APP_V = '20261218162206';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1811,7 +1849,24 @@ async function sendMsg(data, existingId){
   try { await api('send', { id, dev: devId, sender: me || guessDev(), body: data.body || '', media: data.media || null }) }
   catch (e) { p._f = true; render(); toast(e.message === 'não autorizado' ? 'Link inválido' : 'Falha ao enviar — toque na mensagem para tentar de novo') }
 }
+/* sugestão de @ enquanto digita: pessoas da sala, @todos e @agente */
+function pessoasDaSala(){
+  const nomes = new Map();
+  for (const m of [...msgs].reverse()) if (m.dev !== devId && m.dev !== 'agente' && m.sender) { const n = m.sender.split(' · ')[0].trim(); if (n && !/^(ipad|iphone|desktop|android|anônimo)$/i.test(n) && !nomes.has(foldN(n))) nomes.set(foldN(n), n) }
+  for (const p of (typeof peers !== 'undefined' ? peers : [])) if (p.dev !== devId && p.name) { const n = p.name.split(' · ')[0].trim(); if (!nomes.has(foldN(n))) nomes.set(foldN(n), n) }
+  return [...nomes.values(), 'todos', 'agente'];
+}
+txt.addEventListener('input', () => {
+  const v = txt.value || '', mt = v.match(/(^|\s)@([\p{L}\p{N}_-]*)$/u), bar = $('mcbar');
+  if (!mt){ bar.hidden = true; return }
+  const q = foldN(mt[2]), op = pessoasDaSala().filter(n => foldN(n).startsWith(q)).slice(0, 6);
+  if (!op.length){ bar.hidden = true; return }
+  bar.innerHTML = op.map(n => `<button type="button" role="option" data-mc="${esc(n.split(' ')[0])}">@${esc(n)}</button>`).join(''); bar.hidden = false;
+});
+$('mcbar').addEventListener('mousedown', e => e.preventDefault());
+$('mcbar').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (!b) return; txt.value = (txt.value || '').replace(/@([\p{L}\p{N}_-]*)$/u, '@' + b.dataset.mc + ' '); $('mcbar').hidden = true; try { txt.focus(); const r = document.createRange(); r.selectNodeContents(txt); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r) } catch {} });
 function sendText(){
+  $('mcbar').hidden = true;
   const t = txt.value.trim(); if (!t || !room) return;
   txt.value = ''; grow(); sendMsg({ body: t.slice(0, 8000) });
 }

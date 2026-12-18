@@ -157,9 +157,28 @@ function vapid() {
 }
 
 // Notificação push para os outros aparelhos da sala
-async function pushToRoom(room, fromDev, payload) {
+// @menções: descobre quais aparelhos da sala são da pessoa marcada (pelo nome que o aparelho usa ao mandar mensagem ou ao ativar avisos)
+const foldS = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+async function devsMarcados(room, body, fromDev) {
+  const toks = [...String(body || '').matchAll(/(^|[\s(])@([\p{L}][\p{L}\p{N}_-]{1,29})/gu)].map((x) => foldS(x[2])).filter((k) => k !== 'agente');
+  if (!toks.length) return new Set();
+  const { rows } = await pool.query(`SELECT DISTINCT ON (dev) dev, sender FROM messages WHERE room = $1 AND dev NOT IN ('agente', $2) AND sender <> '' ORDER BY dev, ts DESC`, [room, fromDev]);
+  const { rows: kn } = await pool.query("SELECT k, v FROM kv WHERE k LIKE $1", [`devname:${room}:%`]);
+  const nomes = new Map(rows.map((r) => [r.dev, r.sender]));
+  for (const r of kn) nomes.set(r.k.split(':').pop(), r.v);
+  const out = new Set();
+  for (const [dev, nome] of nomes) {
+    if (dev === fromDev) continue;
+    const n = foldS(nome), primeiro = n.split(/[\s·]+/)[0];
+    if (toks.some((k) => k === 'todos' || k === 'todas' || n === k || primeiro === k || n.startsWith(k + ' '))) out.add(dev);
+  }
+  return out;
+}
+async function pushToRoom(room, fromDev, payload, soDevs = null, excetoDevs = null) {
   await vapid();
-  const { rows } = await pool.query('SELECT endpoint, sub FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
+  let { rows } = await pool.query('SELECT endpoint, sub, dev FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
+  if (soDevs) rows = rows.filter((r) => soDevs.has(r.dev));
+  if (excetoDevs) rows = rows.filter((r) => !excetoDevs.has(r.dev));
   await Promise.all(rows.map(async (r) => {
     try { await webpush.sendNotification(r.sub, JSON.stringify(payload), { TTL: 3600, urgency: 'high' }); }
     catch (e) {
@@ -508,6 +527,7 @@ async function handle(req) {
 
   if (path === '/subscribe') {
     const sub = b.sub, dev = String(b.dev || '').slice(0, 40);
+    if (dev && typeof b.name === 'string' && b.name.trim()) await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [`devname:${room}:${dev}`, b.name.trim().slice(0, 40)]);
     if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth || !dev) return json(req, { error: 'assinatura inválida' }, 400);
     await pool.query(
       `INSERT INTO push_subs (endpoint, room, dev, sub, created_at) VALUES ($1,$2,$3,$4,$5)
@@ -537,7 +557,14 @@ async function handle(req) {
       [id, room, String(b.dev || '').slice(0, 40), String(b.sender || '').slice(0, 40), body, media, Date.now()]
     );
     const preview = media ? (body ? '📎 ' + body.slice(0, 120) : '📎 ' + media.name) : (body.includes('\t') ? '📊 Tabela' : body.slice(0, 140));
-    pushToRoom(room, String(b.dev || ''), { title: String(b.sender || 'Porta').slice(0, 40), body: preview, room, tag: 'porta-' + room }).catch((e) => console.error(e));
+    const fromDev = String(b.dev || ''), quem = String(b.sender || 'Porta').slice(0, 40);
+    if (b.sender && fromDev) pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [`devname:${room}:${fromDev}`, quem]).catch(() => {});
+    (async () => {
+      const marcados = body ? await devsMarcados(room, body, fromDev) : new Set();
+      const limpo = preview.replace(/⟦enquete:[^⟧]*⟧/g, '').trim();
+      if (marcados.size) await pushToRoom(room, fromDev, { title: `📣 ${quem.split(' · ')[0]} mencionou você`, body: limpo, room, tag: 'porta-menc-' + id, mencao: true }, marcados);
+      await pushToRoom(room, fromDev, { title: quem, body: limpo, room, tag: 'porta-' + room }, null, marcados);
+    })().catch((e) => console.error(e));
     if (body) agenteResponde(room, body, String(b.dev || ''), String(b.sender || '')).catch((e) => console.error('agente', e));
     return json(req, { ok: true, id });
   }
