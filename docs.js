@@ -449,7 +449,11 @@ const anorm = s => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 const xlDate = n => { if (typeof n !== 'number' || n < 30000 || n > 80000) return null; const d = new Date(Math.round((n - 25569) * 864e5)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}` };
 // Dados compactos (só o que o acervo precisa) — cabem no aparelho.
 export async function readAcervoXlsx(bytes, { JSZip }, desde = '') {
-  const S = await readSheets(bytes, JSZip, ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits']);
+  return parseAcervo(await readSheets(bytes, JSZip, ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits']), desde);
+}
+export const ABAS_ACERVO = ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits'];
+// S = { aba: linhas } — do Excel enviado ou direto do Google Sheets
+export function parseAcervo(S, desde = '') {
   for (const n of ['Cadastro Brinquedos', 'Cadastro Itens', 'Reservas', 'Cadastro Kits']) if (!S[n]) throw new Error(`a planilha não tem a aba "${n}". É a planilha Acervo LB?`);
   const kits = {}, comp = {};
   for (const r of S['Cadastro Kits'].slice(1)) {

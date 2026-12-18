@@ -113,6 +113,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .kiss{display:grid;place-items:center;color:var(--acc)}.kissm>button{display:flex;align-items:center;gap:12px;min-height:52px;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:6px 4px}.kissm>button span{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:2px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);font-size:12px;font-weight:700}.kissm>button b{display:grid;font-size:15px;font-weight:600}.kissm>button small{font-size:12px;font-weight:400;color:var(--mute)}
 .hmode{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}.hmode button{min-height:38px;border:0;border-radius:999px;background:none;color:var(--mute);font-weight:600}.hmode button.on{background:var(--acc);color:light-dark(#fff,#11121c)}body.gossip .hmode button.on{color:#160a10}.hmode button[data-m=gossip]{font-family:'Playfair Display',Georgia,serif;font-style:italic}
 .hspot{border:1px solid var(--acc);padding:12px 14px;display:grid;gap:4px}.hspot b{font-size:11px;letter-spacing:.18em;color:var(--acc)}.hspot p{margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:18px;line-height:1.35}
+.lnk{border:0;background:none;color:var(--acc);padding:4px 0;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}.conrow{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;margin-top:10px}.conrow[aria-disabled=true]{opacity:.55}.conrow b{font-size:15px}
 .gsbox{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.gsrow{display:flex;gap:8px;flex-wrap:wrap}.gsrow input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.gsrobo{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
 .dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
@@ -361,6 +362,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
       <button type="button" class="pri" id="btnNotif">Ativar avisos de nova mensagem</button>
       <button type="button" class="sec" id="btnRename">Renomear este contato</button>
       <button type="button" class="sec" id="btnCopyAll">Copiar conversa inteira (como tabela)</button>
+      <button type="button" class="sec" data-opencon>🔗 Contas e planilhas (Google)</button>
       <button type="button" class="sec" id="btnNew2">Nova sala (link novo)</button>
       <button type="button" class="danger" id="btnClear">Apagar todas as mensagens e arquivos</button>
       <button type="button" class="sec" data-close="dlgMenu">Fechar</button>
@@ -393,7 +395,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <div class="row"><button type="button" class="sec" id="snNew">+ Nova resposta</button><button type="button" class="pri" id="snSave" hidden>Salvar</button><button type="button" class="pri" data-close="dlgSnip" id="snClose">Fechar</button></div>
 </div></div>
 <div class="dlg" id="dlgCriar" role="dialog" aria-modal="true" aria-labelledby="hCriar"><div class="card">
-  <h2 id="hCriar">✨ Criar</h2><p>Ficha de recreação ou contrato, do zero ou a partir das respostas coladas aqui. Na hora de gerar, a ficha pode sair em Excel ou PDF.</p>
+  <h2 id="hCriar">✨ Criar</h2><p class="muted" style="margin:0"><button type="button" class="lnk" data-opencon>🔗 Contas e planilhas do Google</button></p><p>Ficha de recreação ou contrato, do zero ou a partir das respostas coladas aqui. Na hora de gerar, a ficha pode sair em Excel ou PDF.</p>
   <div class="row crnew"><button type="button" class="pri" id="crRec">📋 Nova ficha de recreação</button><button type="button" class="sec" id="crCon">📄 Novo contrato</button><button type="button" class="sec" id="crAce">📦 Acervo</button><button type="button" class="sec" id="crPre">💬 Pré-festa</button><button type="button" class="sec" id="crPos">✅ Pós-festa</button><button type="button" class="sec" id="crLog">🚚 Logística</button></div>
   <h3 class="crh">Respostas coladas na conversa</h3>
   <div class="sn" id="crList"></div>
@@ -407,7 +409,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
     <label>Data da festa<input id="aceData" type="date"></label>
     <label>Kit<select id="aceKit"><option value="Oui">Oui (pequeno)</option><option value="Merci">Merci (médio)</option><option value="Jolie">Jolie (grande)</option><option value="">Sem kit (só adicionais)</option></select></label>
     <label class="w">Brinquedos<textarea id="aceTxt" rows="4" placeholder="Ex.: GRANDES 1- Cozinha + geladeira 2- Mesa de carrinhos  MÉDIO 1- Ovelha de balanço…"></textarea></label>
-    <div class="w acebt"><button type="button" class="sec" id="acePrint">📷 Ler de um print</button><input type="file" id="aceImg" accept="image/*" hidden><button type="button" class="sec" id="aceXls">📊 Planilha inteira</button><input type="file" id="aceXlsF" accept=".xlsx" hidden></div>
+    <div class="w acebt"><button type="button" class="sec" id="acePrint">📷 Ler de um print</button><input type="file" id="aceImg" accept="image/*" hidden><button type="button" class="sec" id="aceXls">📊 Planilha inteira</button><button type="button" class="sec" id="aceGs">☁️ Do Google</button><input type="file" id="aceXlsF" accept=".xlsx" hidden></div>
     <div class="w" id="aceList"></div>
     <div class="w acealert" id="aceAlert" hidden></div>
     <details class="w acekey"><summary>Leitura de print: chave da IA (opcional)</summary><p>Normalmente não precisa: a leitura usa a chave guardada no servidor da Porta. Só cole uma chave aqui se o servidor estiver sem. Fica salva só neste aparelho.</p><label class="w">Chave<input id="aceKey" type="password" autocomplete="off" placeholder="AIza…"></label></details>
@@ -428,13 +430,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 </div></div>
 <div class="dlg" id="dlgLog" role="dialog" aria-modal="true" aria-labelledby="hLog"><div class="card">
   <h2 id="hLog">🚚 Logística</h2><p id="logInfo">Escolha a planilha de logística da semana (Excel). A Porta confere o que está preenchido, aponta o que falta ou não bate e monta a mensagem do grupo. Ela não preenche nada.</p>
-  <div class="gsbox">
-    <b>Planilha do Google (atualiza sozinha)</b>
-    <div class="gsrow" id="gaRow"><span id="gaInfo" class="muted">Carregando…</span><button type="button" class="pri" id="gaGo" hidden>Conectar minha conta Google</button><button type="button" class="sec" id="gaOff" hidden>Desconectar conta</button></div>
-    <p class="muted" id="gsInfo"></p>
-    <div class="gsrow" id="gsForm"><label class="sr" for="gsLink">Link da planilha de logística</label><input id="gsLink" type="url" placeholder="Cole o link da planilha de logística"><button type="button" class="pri" id="gsGo">Conectar</button></div>
-    <div class="gsrow" id="gsAcoes" hidden><button type="button" class="sec" id="gsSync">Atualizar agora</button><button type="button" class="sec" id="gsOff">Desconectar</button></div>
-  </div>
+  <div class="gsbox"><p class="muted" id="logGs">Planilha do Google: verificando…</p><div class="row" style="justify-content:flex-start"><button type="button" class="sec" data-opencon>🔗 Contas e planilhas</button></div></div>
   <p class="muted">Ou, sem conexão, escolha o arquivo Excel da semana:</p>
   <div class="acebt"><button type="button" class="sec" id="logPick">📊 Escolher planilha de logística</button><input type="file" id="logFile" accept=".xlsx" hidden></div>
   <div id="logOut"></div>
@@ -460,11 +456,19 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
   <h3 class="hsec" data-g="Os arquivos de cada festa">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
 </div></div>
+<div class="dlg" id="dlgCon" role="dialog" aria-modal="true" aria-labelledby="hCon"><div class="card">
+  <h2 id="hCon">🔗 Contas e planilhas</h2>
+  <p class="muted">O Porta só <b>lê</b> as planilhas que você ligar aqui. Nada é alterado nelas.</p>
+  <div class="gsbox"><b>Conta Google</b><div class="gsrow"><span id="conGa" class="muted">Carregando…</span></div><div class="gsrow"><button type="button" class="pri" id="conGaGo" hidden>Conectar minha conta Google</button><button type="button" class="sec" id="conGaOff" hidden>Desconectar conta</button></div><p class="muted" id="conRobo" hidden></p></div>
+  <div id="conList"></div>
+  <div class="row"><button type="button" class="sec" data-close="dlgCon">Fechar</button></div>
+</div></div>
 <div class="dlg" id="dlgKiss" role="dialog" aria-modal="true" aria-labelledby="hKiss"><div class="card kissm">
   <h2 id="hKiss">Bastidores da sala</h2>
   <button type="button" data-k="snip"><span>Aa</span><b>Editar informações<small>respostas prontas e textos da sala</small></b></button>
   <button type="button" data-k="qr"><span>QR</span><b>QR Code<small>abrir a sala em outro aparelho</small></b></button>
   <button type="button" data-k="menu"><span>S</span><b>Sala<small>quem está aqui, notificações, limpar</small></b></button>
+  <button type="button" data-k="con"><span>🔗</span><b>Contas e planilhas<small>conta Google, logística, acervo, contratos</small></b></button>
   <button type="button" data-k="me"><span>Eu</span><b>Eu<small>seu nome e o modo Normal ou Gossip</small></b></button>
   <div class="hmode" role="group" aria-label="Modo"><button type="button" data-m="normal">Normal</button><button type="button" data-m="gossip">Gossip</button></div>
   <div class="row"><button type="button" class="pri" data-close="dlgKiss">Fechar</button></div>
@@ -482,7 +486,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218041334';
+import * as Docs from './docs.js?v=20261218120505';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -760,7 +764,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218041334';
+const APP_V = '20261218120505';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1240,6 +1244,7 @@ $('aceImg').onchange = async e => {
   b.textContent = '📷 Ler de um print'; b.disabled = false;
 };
 $('aceXls').onclick = () => $('aceXlsF').click();
+$('aceGs').onclick = async () => { const t = new Date(); t.setDate(t.getDate() - 1); try { $('aceGs').disabled = true; aceMulti = await api('gdados', { desde: t.toISOString().slice(0, 10) }); aceRender(); toast(`Acervo do Google: ${aceMulti.reservas?.length ?? 0} reservas`) } catch (e) { toast(/conecte/.test(e.message || '') ? 'Conecte o Acervo em Contas e planilhas' : 'Não consegui ler o Acervo: ' + (e.message || '')) } $('aceGs').disabled = false };
 $('aceXlsF').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const t = new Date(); t.setDate(t.getDate() - 1);
@@ -1437,7 +1442,7 @@ function aplicaModo(){
 }
 document.addEventListener('click', e => { const b = e.target.closest('.hmode button'); if (!b) return; MODO = b.dataset.m; try { localStorage.setItem('porta.modo', MODO) } catch {} aplicaModo(); if ($('dlgFest').classList.contains('on')) hojeRender() });
 $('btnKiss').onclick = () => { aplicaModo(); open('dlgKiss') };
-document.querySelectorAll('#dlgKiss [data-k]').forEach(b => b.onclick = () => { close('dlgKiss'); ({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k] && $(({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k]).click() });
+document.querySelectorAll('#dlgKiss [data-k]').forEach(b => b.onclick = () => { close('dlgKiss'); if (b.dataset.k === 'con') { conRender(); open('dlgCon'); return } ({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k] && $(({ snip: 'btnSnip', qr: 'btnQr', menu: 'btnMenu', me: 'btnMe' })[b.dataset.k]).click() });
 aplicaModo();
 
 /* ---------- aba Criar ---------- */
@@ -1460,32 +1465,46 @@ $('crRec').onclick = () => { close('dlgCriar'); openGen('recreation', null, { ki
 $('crAce').onclick = () => { close('dlgCriar'); openAce() };
 $('crPre').onclick = () => { close('dlgCriar'); openPre() };
 $('crPos').onclick = () => { close('dlgCriar'); openPos() };
-$('crLog').onclick = () => { close('dlgCriar'); logRender(); open('dlgLog'); gsStatus() };
-async function gsStatus(r){
-  let ga = { conectada: false };
-  try { [r, ga] = await Promise.all([r ? Promise.resolve(r) : api('gsheet', {}), api('gauth', {}).catch(e => ({ conectada: false, erro: e.message }))]) } catch { $('gsInfo').textContent = 'Não consegui ver a conexão agora.'; return }
-  $('gaGo').hidden = !!ga.conectada || !!ga.erro; $('gaOff').hidden = !ga.conectada;
-  const semOauth = !!ga.erro;                      // enquanto o login Google não está configurado, vale o robô leitor
-  $('gaRow').hidden = semOauth;
-  $('gaInfo').innerHTML = ga.conectada ? `✓ Conta Google: <b>${esc(ga.email || 'conectada')}</b> (só leitura)` : 'Entre com a sua conta Google para o Porta ler a planilha que você já usa. Ninguém mais ganha acesso.';
-  const pode = ga.conectada || semOauth;
-  $('gsForm').hidden = !pode || !!r.conectado; $('gsAcoes').hidden = !r.conectado;
-  $('gsInfo').innerHTML = r.conectado
-    ? (r.erro ? `⚠️ ${esc(r.erro)}. ` : `✓ Planilha conectada${r.ok ? ' · lida ' + new Date(r.ok).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}. O painel Hoje e o bom dia usam ela sozinhos (relê a cada 10 min). `) + (r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">abrir planilha</a>` : '')
-    : semOauth ? `Compartilhe a planilha como <b>Leitor</b> com o robô do Porta: <span class="gsrobo">${esc(r.robo || '')}</span> <button type="button" class="sec" id="gsCopy">copiar</button><br>Depois cole o link aqui.` : pode ? 'Agora cole o link da planilha de logística:' : '';
-  $('gsCopy')?.addEventListener('click', () => copyTxt(r.robo));
+$('crLog').onclick = () => { close('dlgCriar'); logRender(); open('dlgLog'); logGsInfo() };
+const CON_TIPOS = [['logistica', '🚚 Logística', 'agenda, alertas e bom dia'], ['acervo', '📦 Acervo', 'brinquedos por cliente (PDF do acervo)'], ['contratos', '📄 Dados para contrato', 'respostas novas chegam na conversa'], ['recreacao', '📋 Recreação (respostas)', 'respostas novas chegam na conversa']];
+const quando = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+async function logGsInfo(){
+  try { const r = await api('gsheet', {}); const l = r.planilhas?.logistica || r;
+    $('logGs').innerHTML = l.conectado ? (l.erro ? `⚠️ Planilha do Google: ${esc(l.erro)}` : `✓ Ligada à planilha do Google${l.nome ? ' “' + esc(l.nome) + '”' : ''}${l.ok ? ' · lida ' + quando(l.ok) : ''}. Atualiza sozinha.`) : 'Planilha do Google: não ligada. Ligue em Contas e planilhas para atualizar sozinha.';
+  } catch { $('logGs').textContent = 'Planilha do Google: não consegui verificar agora.' }
 }
-$('gaGo').onclick = async () => { try { const r = await api('gauth', { iniciar: true }); const w = window.open(r.url, '_blank'); if (!w) location.href = r.url; $('gaInfo').textContent = 'Autorize na aba do Google e volte aqui.'; const t = setInterval(async () => { const g = await api('gauth', {}).catch(() => null); if (g?.conectada) { clearInterval(t); toast('Conta Google conectada'); gsStatus() } }, 3000); setTimeout(() => clearInterval(t), 5 * 60e3) } catch (e) { toast(e.message || 'Não consegui abrir o Google') } };
-$('gaOff').onclick = async () => { await api('gauth', { desconectar: true }).catch(() => {}); toast('Conta Google desconectada'); gsStatus() };
-$('gsGo').onclick = async () => {
-  const link = $('gsLink').value.trim(); if (!link) return toast('Cole o link da planilha');
-  $('gsGo').disabled = true; $('gsInfo').textContent = 'Lendo a planilha…';
-  try { const r = await api('gsheet', { link }); LOGSRV = null; toast(`Conectada: ${r.festas} festas`); gsStatus(); await gsLoad() }
-  catch (e) { $('gsInfo').textContent = '⚠️ ' + (e.message || 'não consegui ler a planilha'); gsStatus() }
-  $('gsGo').disabled = false;
+async function conRender(){
+  let r = { planilhas: {} }, ga = { conectada: false };
+  try { [r, ga] = await Promise.all([api('gsheet', {}), api('gauth', {}).catch(e => ({ conectada: false, erro: e.message }))]) }
+  catch { $('conGa').textContent = 'Não consegui ver as conexões agora.'; return }
+  const semOauth = !!ga.erro, pode = ga.conectada || semOauth;
+  $('conGaGo').hidden = ga.conectada || semOauth; $('conGaOff').hidden = !ga.conectada;
+  $('conGa').innerHTML = ga.conectada ? `✓ <b>${esc(ga.email || 'conectada')}</b> (só leitura de planilhas)` : semOauth ? 'Login com Google indisponível agora.' : 'Entre com a sua conta Google para o Porta ler as planilhas que você já usa. Ninguém mais ganha acesso.';
+  $('conRobo').hidden = !semOauth;
+  if (semOauth) $('conRobo').innerHTML = `Enquanto isso, compartilhe a planilha como <b>Leitor</b> com <span class="gsrobo">${esc(r.robo || '')}</span> <button type="button" class="sec" id="conRoboCp">copiar</button>`;
+  $('conRoboCp')?.addEventListener('click', () => copyTxt(r.robo));
+  $('conList').innerHTML = CON_TIPOS.map(([t, nome, uso]) => {
+    const p = r.planilhas?.[t] || { conectado: false };
+    const st = p.conectado ? (p.erro ? `⚠️ ${esc(p.erro)}` : `✓ ${p.nome ? '“' + esc(p.nome) + '”' : 'ligada'}${p.ok ? ' · lida ' + quando(p.ok) : ''}${p.total != null ? ' · ' + p.total + (t === 'acervo' ? ' reservas' : t === 'logistica' ? '' : ' respostas') : ''}`) : 'não ligada';
+    return `<div class="conrow" data-t="${t}" aria-disabled="${!pode}"><b>${nome}</b><span class="muted">${esc(uso)}</span><span class="muted">${st}${p.conectado && p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">abrir</a>` : ''}</span>`
+      + (p.conectado ? `<div class="gsrow"><button type="button" class="sec" data-a="sync">Atualizar agora</button><button type="button" class="sec" data-a="off">Remover</button></div>`
+        : `<div class="gsrow"><label class="sr" for="conL-${t}">Link da planilha ${esc(nome)}</label><input id="conL-${t}" type="url" placeholder="Cole o link da planilha" ${pode ? '' : 'disabled'}><button type="button" class="pri" data-a="go" ${pode ? '' : 'disabled'}>Conectar</button></div>`) + '</div>';
+  }).join('');
+}
+$('conList').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const row = b.closest('[data-t]'), tipo = row.dataset.t;
+  b.disabled = true;
+  try {
+    if (b.dataset.a === 'go') { const link = $('conL-' + tipo).value.trim(); if (!link) { toast('Cole o link da planilha'); b.disabled = false; return } const r = await api('gsheet', { tipo, link }); toast(tipo === 'logistica' ? `Ligada: ${r.festas ?? 0} festas` : 'Planilha ligada'); }
+    else if (b.dataset.a === 'sync') { const r = await api('gsheet', { tipo, sync: true }); toast(tipo === 'logistica' ? `Atualizada: ${r.festas ?? 0} festas` : r.novas ? `${r.novas} resposta(s) nova(s)` : 'Atualizada'); }
+    else if (b.dataset.a === 'off') { await api('gsheet', { tipo, desconectar: true }); toast('Planilha removida') }
+    if (tipo === 'logistica') { LOGSRV = null; gsLoad() }
+  } catch (err) { toast(err.message || 'Não consegui ler a planilha') }
+  conRender();
 };
-$('gsSync').onclick = async () => { $('gsInfo').textContent = 'Lendo a planilha…'; try { const r = await api('gsheet', { sync: true }); LOGSRV = null; toast(`Atualizada: ${r.festas} festas`); await gsLoad() } catch (e) { toast(e.message || 'Não consegui atualizar') } gsStatus() };
-$('gsOff').onclick = async () => { await api('gsheet', { desconectar: true }).catch(() => {}); gsStatus() };
+$('conGaGo').onclick = async () => { try { const r = await api('gauth', { iniciar: true }); const w = window.open(r.url, '_blank'); if (!w) location.href = r.url; $('conGa').textContent = 'Autorize na aba do Google e volte aqui.'; const t = setInterval(async () => { const g = await api('gauth', {}).catch(() => null); if (g?.conectada) { clearInterval(t); toast('Conta Google conectada'); conRender() } }, 3000); setTimeout(() => clearInterval(t), 5 * 60e3) } catch (e) { toast(e.message || 'Não consegui abrir o Google') } };
+$('conGaOff').onclick = async () => { await api('gauth', { desconectar: true }).catch(() => {}); toast('Conta Google desconectada'); conRender() };
+document.addEventListener('click', e => { if (!e.target.closest('[data-opencon]')) return; document.querySelectorAll('.dlg.on').forEach(d => d.id !== 'dlgCon' && close(d.id)); conRender(); open('dlgCon') });
 async function gsLoad(){ try { const L = await api('log', {}); if (L.festas?.length) { LOG = L; LOGSRV = L; $('logInfo').textContent = `Planilha do Google · ${L.festas.length} festas conferidas. Nada foi preenchido: só o que está na planilha.`; logRender() } } catch {} }
 $('crCon').onclick = () => { close('dlgCriar'); openGen('contract', null, { kind: 'contract', pairs: Docs.CONTRACT_HEADER.map(h => [h, '']) }) };
 $('btnFest').onclick = () => {

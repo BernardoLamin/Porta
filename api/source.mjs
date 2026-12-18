@@ -7,7 +7,7 @@ import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual, createSign, createHmac, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
-import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM, parseLogistica } from '../docs.js';
+import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM, parseLogistica, parseAcervo, ABAS_ACERVO } from '../docs.js';
 
 const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
@@ -73,6 +73,56 @@ async function lerPlanilha(id, abas, room) {
   if (!r.ok) throw new Error(r.status === 403 ? (room && uTok.has(room) ? 'a conta Google conectada não tem acesso a essa planilha' : `a planilha não está compartilhada com ${robo()}`) : r.status === 404 ? 'não achei essa planilha (confira o link)' : (j.error?.message || 'erro ' + r.status));
   const S = {}; (j.valueRanges || []).forEach((v, i) => { S[abas[i]] = v.values || [] }); return S;
 }
+// Planilhas que a sala pode ligar: logística (agenda/alertas), acervo (brinquedos por cliente), contratos e recreação (respostas dos formulários)
+const TIPOS_GS = { logistica: 'Logística', acervo: 'Acervo', contratos: 'Dados para contrato', recreacao: 'Recreação (respostas)' };
+const gsKey = (tipo, room) => tipo === 'logistica' ? 'gs:' + room : `gs${tipo}:` + room;
+async function gsCfg(tipo, room) { const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [gsKey(tipo, room)]); return rows[0] ? JSON.parse(rows[0].v) : null }
+async function gsSalva(tipo, room, cfg) { await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [gsKey(tipo, room), JSON.stringify(cfg)]) }
+async function tokenPara(room) { return (room && await tokenDaConta(room)) || await googleToken() }
+async function abasDaPlanilha(id, room) {
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}?fields=properties.title,sheets.properties.title`, { headers: { authorization: 'Bearer ' + await tokenPara(room) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 403 ? 'a conta Google conectada não tem acesso a essa planilha' : r.status === 404 ? 'não achei essa planilha (confira o link)' : (j.error?.message || 'erro ' + r.status));
+  return { titulo: j.properties?.title || '', abas: (j.sheets || []).map((x) => x.properties.title) };
+}
+async function lerFaixas(id, faixas, room, formatado = false) {
+  const u = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:batchGet`);
+  for (const f of faixas) u.searchParams.append('ranges', f);
+  u.searchParams.set('valueRenderOption', formatado ? 'FORMATTED_VALUE' : 'UNFORMATTED_VALUE'); if (!formatado) u.searchParams.set('dateTimeRenderOption', 'SERIAL_NUMBER');
+  const r = await fetch(u, { headers: { authorization: 'Bearer ' + await tokenPara(room) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || 'erro ' + r.status);
+  return (j.valueRanges || []).map((v) => v.values || []);
+}
+// Formulários (contratos e recreação): cada resposta nova vira uma mensagem colada na sala, com os botões de sempre
+async function sincronizaForm(room, tipo, { primeira = false } = {}) {
+  const cfg = await gsCfg(tipo, room); if (!cfg) return null;
+  try {
+    const { abas } = await abasDaPlanilha(cfg.id, room);
+    const aba = cfg.aba && abas.includes(cfg.aba) ? cfg.aba : abas[0];
+    const [linhas] = await lerFaixas(cfg.id, [`'${aba}'!A1:BZ2000`], room, true);
+    const cab = linhas[0] || [], resp = linhas.slice(1).filter((l) => l.some((c) => String(c).trim()));
+    let novas = 0;
+    if (primeira || cfg.vistos == null) cfg.vistos = resp.length;          // ao conectar: não despeja o histórico, só o que chegar depois
+    else for (const l of resp.slice(cfg.vistos)) {
+      const linha = cab.map((_, i) => String(l[i] ?? '').replace(/[\t\n\r]+/g, ' ').trim());
+      const texto = cab.map((c) => String(c).replace(/[\t\n\r]+/g, ' ').trim()).join('\t') + '\n' + linha.join('\t');
+      await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [randomUUID(), room, 'agente', 'Agente', texto.slice(0, 8000), Date.now()]);
+      novas++;
+    }
+    if (novas) { cfg.vistos = resp.length; pushToRoom(room, 'agente', { title: 'Agente', body: `${novas} resposta${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} de ${TIPOS_GS[tipo]}`, room, tag: 'porta-' + room }).catch(() => {}) }
+    await gsSalva(tipo, room, { ...cfg, aba, ok: Date.now(), erro: null, total: resp.length });
+    return { ok: true, novas, total: resp.length };
+  } catch (e) {
+    await gsSalva(tipo, room, { ...cfg, erro: String(e.message || e).slice(0, 200), tentou: Date.now() });
+    return { ok: false, erro: String(e.message || e) };
+  }
+}
+async function sincronizaTudo(room, minutos = 10) {
+  for (const tipo of ['contratos', 'recreacao']) { const c = await gsCfg(tipo, room); if (c && (!c.ok || Date.now() - c.ok > minutos * 60e3)) await sincronizaForm(room, tipo).catch(() => null) }
+  const l = await gsCfg('logistica', room); if (l && (!l.ok || Date.now() - l.ok > minutos * 60e3)) await sincronizaLogistica(room).catch(() => null);
+}
+
 async function sincronizaLogistica(room) {
   const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
   if (!rows[0]) return null;
@@ -358,8 +408,7 @@ async function handle(req) {
       return json(req, { ok: true });
     }
     // ligada ao Google: atualiza sozinha se a última leitura tem mais de 10 minutos
-    const { rows: g } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
-    if (g[0]) { const c = JSON.parse(g[0].v); if (!c.ok || Date.now() - c.ok > 10 * 60e3) await sincronizaLogistica(room) }
+    await sincronizaTudo(room, 10);
     const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
     return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
   }
@@ -383,22 +432,39 @@ async function handle(req) {
     return json(req, { conectada: !!rows[0], email: rows[0] ? JSON.parse(rows[0].v).email : null });
   }
 
-  // Conectar a planilha de logística do Google (link compartilhado com o robô do Porta)
+  // Planilhas do Google ligadas à sala (logística, acervo, contratos, recreação)
   if (path === '/gsheet') {
-    if (b.desconectar) { await pool.query('DELETE FROM kv WHERE k = $1', ['gs:' + room]); return json(req, { ok: true, conectado: false, robo: robo() }) }
+    const tipo = TIPOS_GS[b.tipo] ? b.tipo : 'logistica';
+    if (b.desconectar) { await pool.query('DELETE FROM kv WHERE k = $1', [gsKey(tipo, room)]); return json(req, { ok: true }) }
     if (typeof b.link === 'string') {
       const id = (b.link.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || b.link.match(/^([a-zA-Z0-9_-]{30,})$/) || [])[1];
       if (!id) return json(req, { error: 'link de planilha inválido' }, 400);
-      await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['gs:' + room, JSON.stringify({ id, nome: String(b.nome || '').slice(0, 60), em: Date.now() })]);
+      let titulo = ''; try { titulo = (await abasDaPlanilha(id, room)).titulo } catch (e) { return json(req, { error: String(e.message || e) }, 400) }
+      await gsSalva(tipo, room, { id, nome: titulo.slice(0, 80), em: Date.now() });
+      const r = tipo === 'logistica' ? await sincronizaLogistica(room) : tipo === 'acervo' ? { ok: true } : await sincronizaForm(room, tipo, { primeira: true });
+      return json(req, { ...r, nome: titulo, error: r.ok ? undefined : r.erro }, r.ok ? 200 : 502);
     }
-    if (typeof b.link === 'string' || b.sync) {
-      const r = await sincronizaLogistica(room);
+    if (b.sync) {
+      const r = tipo === 'logistica' ? await sincronizaLogistica(room) : tipo === 'acervo' ? { ok: true } : await sincronizaForm(room, tipo);
       if (!r) return json(req, { error: 'nenhuma planilha conectada' }, 400);
-      return json(req, { ...r, error: r.ok ? undefined : r.erro, robo: robo() }, r.ok ? 200 : 502);
+      return json(req, { ...r, error: r.ok ? undefined : r.erro }, r.ok ? 200 : 502);
     }
-    const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
-    const c = rows[0] ? JSON.parse(rows[0].v) : null;
-    return json(req, { conectado: !!c, robo: robo(), ok: c?.ok || null, erro: c?.erro || null, link: c ? `https://docs.google.com/spreadsheets/d/${c.id}` : null });
+    const out = {};
+    for (const t of Object.keys(TIPOS_GS)) { const c = await gsCfg(t, room); out[t] = c ? { conectado: true, nome: c.nome || '', ok: c.ok || null, erro: c.erro || null, total: c.total ?? null, link: `https://docs.google.com/spreadsheets/d/${c.id}` } : { conectado: false } }
+    return json(req, { ...out.logistica, planilhas: out, tipos: TIPOS_GS, robo: robo() });
+  }
+
+  // Acervo direto da planilha do Google (mesmo formato do Excel "Acervo LB")
+  if (path === '/gdados') {
+    const c = await gsCfg('acervo', room); if (!c) return json(req, { error: 'conecte a planilha do Acervo em Contas e planilhas' }, 400);
+    try {
+      const desde = /^\d{4}-\d{2}-\d{2}$/.test(b.desde || '') ? b.desde : '';
+      const res = await lerFaixas(c.id, ABAS_ACERVO.map((a) => `'${a}'!A1:Z3000`), room);
+      const S = {}; ABAS_ACERVO.forEach((a, i) => { S[a] = res[i] });
+      const D = parseAcervo(S, desde);
+      await gsSalva('acervo', room, { ...c, ok: Date.now(), erro: null, total: D.reservas.length });
+      return json(req, D);
+    } catch (e) { await gsSalva('acervo', room, { ...c, erro: String(e.message || e).slice(0, 200) }); return json(req, { error: String(e.message || e) }, 502) }
   }
 
   // Rotina do dia (cards do Trello marcados como feitos), por data
@@ -552,7 +618,7 @@ async function bomDia(sala, { enviar, forcar }) {
   // logística guardada: festas e alertas de hoje e amanhã
   const logAlertas = [];
   try {
-    await sincronizaLogistica(sala).catch(() => null);
+    await sincronizaTudo(sala, 0).catch(() => null);
     const { rows: lr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + sala]);
     if (lr[0]) {
       const LOG = JSON.parse(lr[0].v), amanhaISO = new Date(h0 + 864e5).toISOString().slice(0, 10);
