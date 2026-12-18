@@ -206,6 +206,13 @@ async function pushToRoom(room, fromDev, payload, soDevs = null, excetoDevs = nu
   let { rows } = await pool.query('SELECT endpoint, sub, dev FROM push_subs WHERE room = $1 AND dev <> $2', [room, fromDev]);
   if (soDevs) rows = rows.filter((r) => soDevs.has(r.dev));
   if (excetoDevs) rows = rows.filter((r) => !excetoDevs.has(r.dev));
+  // Notificação diz de qual sala vem (ex.: "Finanças · Agente", "Le Brinquet · Bernardo")
+  try {
+    let nomeSala = /^fin-/.test(room) ? 'Finanças' : '';
+    const { rows: rn } = await pool.query('SELECT v FROM kv WHERE k = $1', ['nome-sala:' + room]);
+    if (rn[0]) nomeSala = String(rn[0].v).slice(0, 40);
+    if (nomeSala && payload && payload.title && !String(payload.title).startsWith(nomeSala)) payload = { ...payload, title: nomeSala + ' · ' + payload.title };
+  } catch {}
   await Promise.all(rows.map(async (r) => {
     try { await webpush.sendNotification(r.sub, JSON.stringify(payload), { TTL: 3600, urgency: 'high' }); }
     catch (e) {
