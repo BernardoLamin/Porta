@@ -108,8 +108,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .msgs3{display:grid;gap:10px;margin:10px 0}.m3{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.m3h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m3h span{display:flex;gap:8px;align-items:center}.m3h a,.m3h button{color:var(--acc);font-weight:600;font-size:13px}.m3 pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:6px 0 0}
 .logd{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}.logd summary{cursor:pointer}.logl{border-top:1px solid var(--line);padding:8px 0;font-size:14px;display:grid;gap:2px}.logl small{color:var(--mute)}.logl em{color:var(--mute);font-size:12px}.warn{color:light-dark(#a25a00,#f0b45a)}.crb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .fbbar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgb(0 0 0/.18);font-size:14px;max-width:94vw}.fbbar button{font-size:18px;padding:2px 6px}.fbbar input{border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:16px;min-width:0;flex:1}.fbbar #fbEnv{font-size:14px;color:var(--acc);font-weight:600}
+.dlg.full{padding:0;place-items:stretch}.dlg.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
+.htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
+.hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
+.hgrid{display:grid;gap:4px 24px}@media(min-width:760px){.hkpi{grid-template-columns:repeat(4,minmax(0,1fr))}.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hp{display:grid;gap:5px;width:100%;text-align:left;padding:7px 0;border:0;background:none}.hpl{display:flex;justify-content:space-between;gap:8px;font-size:14px}.hpb{display:block;height:8px;border-radius:999px;background:var(--line);overflow:hidden}.hpb i{display:block;height:100%;border-radius:999px}.hpb .ok{background:#2e9e5b}.hpb .mid{background:#e0a040}.hpb .bad{background:#d9534f}
+.hpri{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14px}.hpri small{color:var(--mute)}.hok{color:#2e9e5b;font-size:14px;margin:0}
+.hvol{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;align-items:end}.hvol div{display:grid;grid-template-rows:16px 1fr 16px;height:100%;text-align:center;font-size:12px}.hvol i{align-self:end;background:#e48fae;border-radius:6px 6px 2px 2px;min-height:2px}.hvol em{font-style:normal;font-weight:600}.hvol span{color:var(--mute)}.hvol .hoje span{color:var(--acc);font-weight:600}.hhoje{font-size:12px;color:var(--acc);margin-left:auto}
 .hoje .hdate{color:var(--mute);font-size:13px;margin:0;text-transform:capitalize}.hsec{font-size:15px;margin:16px 0 6px}.hchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.hchip{display:grid;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:2px}.hchip b{font-size:13px}.hchip span{font-size:13px}.hchip.ok span{color:#2e9e5b}.hchip.bad span{color:light-dark(#a25a00,#f0b45a);font-weight:600}.hres{margin:0 0 8px;padding-left:18px;font-size:14px;display:grid;gap:4px}
-.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .t{background:#c9825b}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
+.hweek{display:flex;align-items:center;gap:10px;font-weight:600}.hweek button{font-size:20px;padding:0 8px}.hday{margin:8px 0}.hday h4{margin:6px 0 4px;font-size:13px;text-transform:capitalize}.hday.hoje h4{color:var(--acc)}.hrow summary{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}.hrow summary::-webkit-details-marker{display:none}.hlab{font-size:13px;font-weight:600;display:grid}.hlab small{font-weight:400;color:var(--mute)}.hbar{position:relative;height:16px;border-radius:999px;background:var(--line)}.hbar i{position:absolute;top:0;bottom:0;border-radius:999px}.hbar .t{background:#c9825b}.hbar .r{background:#e48fae}.hdet{font-size:13px;display:grid;gap:3px;padding:4px 0 8px 4px}.hscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-left:calc(38% + 8px)}
 .hscroll{overflow-x:auto}.hmon{border-collapse:collapse;font-size:12px;min-width:100%}.hmon th,.hmon td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}.hmon td:first-child,.hmon th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}.hon{background:#e48fae33;color:light-dark(#9c3c63,#f2a9c4);border-radius:6px;padding:1px 5px}.hck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px}.hck input{width:20px;height:20px;flex:none;margin-top:1px}.hck input:checked+span{text-decoration:line-through;color:var(--mute)}
 .gf .sum{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
 #dlgGen .card,#dlgSnip .card,#dlgFest .card,#dlgChat .card{width:min(640px,100%)}
@@ -418,19 +425,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   <div id="logOut"></div>
   <div class="row"><button type="button" class="sec" data-close="dlgLog">Fechar</button></div>
 </div></div>
-<div class="dlg" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card hoje">
-  <p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2>
-  <div class="hchips" id="hjChips"></div>
-  <div id="hjResolver"></div>
+<div class="dlg full" id="dlgFest" role="dialog" aria-modal="true" aria-labelledby="hFest"><div class="card hoje">
+  <div class="htop"><div><p class="hdate" id="hjData"></p><h2 id="hFest">Bom dia!</h2></div><button type="button" class="hx" data-close="dlgFest" aria-label="Fechar">✕</button></div>
+  <div class="hweek"><button type="button" id="hjPrev" aria-label="Semana anterior">‹</button><span id="hjSem"></span><button type="button" id="hjNext" aria-label="Próxima semana">›</button><button type="button" class="hhoje" id="hjNow" hidden>voltar para esta semana</button></div>
+  <div class="hkpi" id="hjKpi"></div>
+  <div class="hgrid">
+    <section><h3 class="hsec">Prontidão da semana</h3><p class="muted">Quantas festas já estão resolvidas em cada frente. Toque numa linha para ver o que falta.</p><div id="hjProg"></div><div id="hjResolver"></div></section>
+    <section><h3 class="hsec">Prioridades · hoje e amanhã</h3><div id="hjPri"></div><h3 class="hsec">Festas por dia</h3><div id="hjVol"></div></section>
+  </div>
   <h3 class="hsec">Agenda da semana</h3>
-  <div class="hweek"><button type="button" id="hjPrev" aria-label="Semana anterior">‹</button><span id="hjSem"></span><button type="button" id="hjNext" aria-label="Próxima semana">›</button></div>
-  <p class="muted">Cada linha é uma festa: a parte terracota é o motorista levando o kit e a montagem; a rosa é a festa. Toque na festa para ver tudo.</p>
+  <p class="muted">Terracota: motorista levando o kit e a montagem. Rosa: a festa. Toque na festa para ver tudo.</p>
   <div id="hjAgenda"></div>
-  <h3 class="hsec">Monitoras na semana</h3><div class="hscroll" id="hjMon"></div>
-  <h3 class="hsec" id="hjRotT">Rotina de hoje</h3><div id="hjRot"></div>
+  <div class="hgrid">
+    <section><h3 class="hsec">Equipe na semana</h3><div class="hscroll" id="hjMon"></div></section>
+    <section><h3 class="hsec" id="hjRotT">Rotina de hoje</h3><div id="hjRot"></div></section>
+  </div>
   <h3 class="hsec">Arquivos por festa</h3><p class="muted">Tudo de cada festa junto, pela data que aparece nos arquivos e mensagens. Toque para ir até a mensagem.</p>
   <div class="fe" id="feList"></div>
-  <div class="row"><button type="button" class="pri" data-close="dlgFest">Fechar</button></div>
 </div></div>
 <div class="dlg" id="dlgChat" role="dialog" aria-modal="true" aria-labelledby="hChat"><div class="card">
   <h2 id="hChat">Conversa</h2>
@@ -445,7 +456,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218024652';
+import * as Docs from './docs.js?v=20261218025625';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -723,7 +734,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218024652';
+const APP_V = '20261218025625';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1301,67 +1312,88 @@ const isoDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '
 const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const curto = f => f.split(/\s+[—–-]\s+/)[0];
 const pessoas = txt => String(txt || '').replace(/\bN\/A\b/gi, '').split(/,|\/|;|\+|\s+e\s+/).map(x => x.replace(/\(.*?\)/g, '').replace(/\s*-\s*$/, '').trim()).filter(x => x && !/a definir|^—$|^-$|vaga|treinamento|^apoio$|^n\/?a$|^a$/i.test(x));
+const catDe = a => /liberação/.test(a) ? 'maes' : /falta monitora|falta quem monta|falta recreador/.test(a) ? 'equipe' : 'motoristas';
+const dd = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 async function hojeRender(){
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  const h = new Date().getHours(), nome = NOMES_SALA[room] || '';
+  const h = new Date().getHours(), nome = NOMES_SALA[room] || '', hojeISO = isoDia(hoje), amanhaISO = isoDia(new Date(hoje.getTime() + 864e5));
   $('hFest').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${nome ? ', ' + nome : ''}!`;
   $('hjData').textContent = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
   if (!LOGSRV) { try { LOGSRV = await api('log', {}) } catch { LOGSRV = { festas: [] } } }
-  const dias = LOGSRV.festas?.length ? Docs.conferirLogistica(LOGSRV) : [];
-  // situação: próximos 7 dias
-  const lim = isoDia(new Date(hoje.getTime() + 7 * 864e5)), hojeISO = isoDia(hoje), cats = { motoristas: [], monitoras: [], maes: [] };
-  for (const d of dias) if (d.data >= hojeISO && d.data <= lim) for (const l of d.linhas) for (const a of l.alertas) {
-    const item = `${d.data.slice(8, 10)}/${d.data.slice(5, 7)} · ${curto(l.festa)}: ${a}`;
-    if (/liberação/.test(a)) cats.maes.push(item); else if (/monitora|monta|recreador/.test(a)) cats.monitoras.push(item); else cats.motoristas.push(item);
-  }
-  const docs = pendDocs();
-  const chip = (k, rot, arr) => `<button type="button" class="hchip ${arr.length ? 'bad' : 'ok'}" data-hc="${k}"><b>${rot}</b><span>${arr.length ? arr.length + ' a resolver' : 'em dia'}</span></button>`;
-  const temLog = dias.length > 0;
-  $('hjChips').innerHTML = (temLog ? chip('motoristas', 'Motoristas', cats.motoristas) + chip('monitoras', 'Equipe', cats.monitoras) + chip('maes', 'Mães (liberação)', cats.maes) : '') + chip('docs', 'Documentos', docs);
-  const listas = { ...cats, docs };
-  $('hjResolver').innerHTML = '';
-  $('hjChips').onclick = e => { const b = e.target.closest('[data-hc]'); if (!b) return; const arr = listas[b.dataset.hc]; $('hjResolver').innerHTML = arr.length ? `<ul class="hres">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Nada pendente aqui ✓</p>' };
-  // semana
+  const dias = LOGSRV.festas?.length ? Docs.conferirLogistica(LOGSRV) : [], temLog = dias.length > 0;
+  const doDia = Object.fromEntries(dias.map(d => [d.data, d.linhas]));
   const seg = new Date(hoje); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7) + hjSem * 7);
   const semana = [...Array(7)].map((_, i) => { const d = new Date(seg); d.setDate(seg.getDate() + i); return d });
-  $('hjSem').textContent = `${DSEM[1]} ${semana[0].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${DSEM[0]} ${semana[6].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
-  const doDia = Object.fromEntries(dias.map(d => [d.data, d.linhas]));
+  $('hjSem').textContent = `${DSEM[1]} ${dd(isoDia(semana[0]))} a ${DSEM[0]} ${dd(isoDia(semana[6]))}`;
+  $('hjNow').hidden = hjSem === 0;
+  // rotina (para o indicador)
+  const wd = hoje.getDay(), itens = ROTINA[wd] || [];
+  let feitos = []; if (itens.length) { try { feitos = (await api('rotina', { dia: hojeISO })).feitos || [] } catch {} }
+  // números da semana mostrada
+  const fs = semana.flatMap(d => (doDia[isoDia(d)] || []).map(l => ({ ...l, data: isoDia(d), dow: d.getDay() })));
+  const prontas = fs.filter(l => !l.alertas.length).length, nAl = fs.reduce((n, l) => n + l.alertas.length, 0), comAl = fs.length - prontas, fds = fs.filter(l => l.dow === 0 || l.dow === 6).length;
+  const pc = (x, y) => y ? Math.round(x / y * 100) : 0;
+  const docs = pendDocs();
+  const kpi = (n, rot, sub, cls = '') => `<div class="hk ${cls}"><b>${n}</b><span>${rot}</span><small>${sub}</small></div>`;
+  $('hjKpi').innerHTML = (temLog ? kpi(fs.length, 'festas na semana', `${fds} no fim de semana`) + kpi(`${pc(prontas, fs.length)}%`, 'prontas', `${prontas} de ${fs.length} sem pendência`, fs.length && prontas === fs.length ? 'ok' : '') + kpi(nAl, 'pendências', comAl ? `em ${comAl} festa${comAl > 1 ? 's' : ''}` : 'tudo certo', nAl ? 'bad' : 'ok') : kpi('—', 'festas na semana', 'suba a logística')) + kpi(itens.length ? `${feitos.length}/${itens.length}` : '🎈', 'rotina de hoje', itens.length ? `${pc(feitos.length, itens.length)}% feita` : 'fim de semana', itens.length && feitos.length === itens.length ? 'ok' : '');
+  // prontidão por frente
+  const frentes = [['motoristas', '🚐 Motoristas e horários', l => !!l.classe], ['equipe', '👩 Equipe (monitoras, montagem, recreação)', () => true], ['maes', '🔑 Liberação das mães', l => !!l.classe]];
+  const listas = {};
+  let prog = temLog ? frentes.map(([k, rot, aplica]) => {
+    const alvo = fs.filter(aplica), falt = alvo.filter(l => l.alertas.some(a => catDe(a) === k));
+    listas[k] = falt.flatMap(l => l.alertas.filter(a => catDe(a) === k).map(a => `${DSEM[l.dow]} ${dd(l.data)} · ${curto(l.festa)}: ${a}`));
+    const ok = alvo.length - falt.length;
+    return `<button type="button" class="hp" data-hc="${k}"><span class="hpl">${rot}<b>${ok}/${alvo.length}</b></span><span class="hpb"><i style="width:${alvo.length ? pc(ok, alvo.length) : 100}%" class="${ok === alvo.length ? 'ok' : pc(ok, alvo.length) >= 60 ? 'mid' : 'bad'}"></i></span></button>`;
+  }).join('') : '<p class="muted">Suba a planilha de logística da semana em <b>Criar › 🚚 Logística</b> para ver a prontidão, a agenda e a equipe.</p>';
+  listas.docs = docs.pend;
+  const okD = docs.total - docs.pend.length;
+  prog += `<button type="button" class="hp" data-hc="docs"><span class="hpl">📄 Contratos e fichas gerados<b>${okD}/${docs.total}</b></span><span class="hpb"><i style="width:${docs.total ? pc(okD, docs.total) : 100}%" class="${okD === docs.total ? 'ok' : 'mid'}"></i></span></button>`;
+  $('hjProg').innerHTML = prog; $('hjResolver').innerHTML = '';
+  $('hjProg').onclick = e => { const b = e.target.closest('[data-hc]'); if (!b) return; const arr = listas[b.dataset.hc] || []; $('hjResolver').innerHTML = arr.length ? `<ul class="hres">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">Nada pendente aqui ✓</p>' };
+  // prioridades: hoje e amanhã (sempre a partir de hoje)
+  const pri = [[hojeISO, 'Hoje'], [amanhaISO, 'Amanhã']].flatMap(([iso, rot]) => (doDia[iso] || []).filter(l => l.alertas.length).map(l => `<li><b>${rot} · ${esc(curto(l.festa))}</b> <small>${Docs.fHM(l.inicio)}</small><br>${l.alertas.map(esc).join(' · ')}</li>`));
+  const qtd = iso => (doDia[iso] || []).length;
+  $('hjPri').innerHTML = !temLog ? '<p class="muted">Sem logística carregada.</p>' : pri.length ? `<ul class="hpri">${pri.join('')}</ul>` : `<p class="hok">✓ Nada urgente: ${qtd(hojeISO)} festa(s) hoje e ${qtd(amanhaISO)} amanhã, todas conferidas.</p>`;
+  // festas por dia
+  const cont = semana.map(d => (doDia[isoDia(d)] || []).length), mx = Math.max(1, ...cont);
+  $('hjVol').innerHTML = temLog ? `<div class="hvol">${semana.map((d, i) => `<div class="${isoDia(d) === hojeISO ? 'hoje' : ''}"><em>${cont[i] || ''}</em><i style="height:${cont[i] / mx * 100}%"></i><span>${DSEM[d.getDay()]}</span></div>`).join('')}</div>` : '';
+  // agenda
   const H0 = 6 * 60, H1 = 23 * 60, pct = m => Math.max(0, Math.min(100, (m - H0) / (H1 - H0) * 100)), F = Docs.fHM;
-  if (!temLog) $('hjAgenda').innerHTML = `<p class="muted">Suba a planilha de logística da semana em <b>Criar › 🚚 Logística</b> para ver a agenda e a equipe aqui.</p>`;
+  if (!temLog) $('hjAgenda').innerHTML = '<p class="muted">A agenda aparece quando a logística da semana for carregada.</p>';
   else {
     const html = semana.map(d => {
       const ls = doDia[isoDia(d)] || [], hojeCls = isoDia(d) === hojeISO ? ' hoje' : '';
       if (!ls.length) return '';
-      return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${hojeCls ? ' · hoje' : ''}</h4>` + ls.map(l => {
+      return `<div class="hday${hojeCls}"><h4>${DSEM[d.getDay()]} ${dd(isoDia(d))}${hojeCls ? ' · hoje' : ''}</h4>` + ls.map(l => {
         const ini = l.saida ?? l.chegada, mont = l.chegada != null ? Math.min((l.chegada + (l.tempoMont || 60)), l.inicio ?? 9999) : null;
-        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ''}</small></span><span class="hbar">${ini != null && mont != null ? `<i class="t" style="left:${pct(ini)}%;width:${Math.max(1, pct(mont) - pct(ini))}%"></i>` : ''}${l.inicio != null && l.fim != null ? `<i class="r" style="left:${pct(l.inicio)}%;width:${Math.max(1, pct(l.fim) - pct(l.inicio))}%"></i>` : ''}</span></summary>
+        return `<details class="hrow"><summary><span class="hlab">${esc(curto(l.festa))}<small>${F(l.inicio)}–${F(l.fim)}${l.alertas.length ? ' · ⚠️' + l.alertas.length : ' · ✓'}</small></span><span class="hbar">${ini != null && mont != null ? `<i class="t" style="left:${pct(ini)}%;width:${Math.max(1, pct(mont) - pct(ini))}%"></i>` : ''}${l.inicio != null && l.fim != null ? `<i class="r" style="left:${pct(l.inicio)}%;width:${Math.max(1, pct(l.fim) - pct(l.inicio))}%"></i>` : ''}</span></summary>
           <div class="hdet"><div>📍 ${esc(l.endereco || l.bairro)}</div><div>🎈 ${esc(l.kit)}${l.servicos ? ' + ' + esc(l.servicos) : ''}</div>${l.classe ? `<div>🚐 Ida ${esc(l.ida || '—')} · sai ${F(l.saida)} · chega ${F(l.chegada)} · busca ${esc(l.volta || '—')} ${F(l.busca)}</div>` : '<div>Sem frete</div>'}<div>👩 Montagem ${esc(l.montagem || '—')} · Monitoras ${esc(l.monitoras || '—')}${l.recreadores ? ' · Recreação ' + esc(l.recreadores) : ''}</div>${l.procurar ? `<div>☎️ ${esc(l.procurar)}</div>` : ''}${l.alertas.length ? `<div class="warn">⚠️ ${l.alertas.map(esc).join(' · ')}</div>` : '<div class="ok">✓ tudo certo nesta festa</div>'}</div></details>`;
       }).join('') + '</div>';
     }).join('');
-    $('hjAgenda').innerHTML = (html || '<p class="muted">Nenhuma festa nesta semana.</p>') + `<div class="hscale"><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div><p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')} · atualizada ${LOGSRV.em ? new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
+    $('hjAgenda').innerHTML = (html ? html + '<div class="hscale"><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>' : '<p class="muted">Nenhuma festa nesta semana.</p>') + `<p class="muted">Logística: ${esc(LOGSRV.arquivo || 'planilha')}${LOGSRV.em ? ' · atualizada ' + new Date(LOGSRV.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
   }
-  // monitoras na semana
+  // equipe na semana
   const mon = new Map();
   for (const d of semana) for (const l of (doDia[isoDia(d)] || [])) for (const p of new Set([...pessoas(l.monitoras), ...pessoas(l.montagem), ...pessoas(l.recreadores)])) { if (!mon.has(p)) mon.set(p, {}); (mon.get(p)[isoDia(d)] ??= []).push(curto(l.festa).split(' ')[0]) }
-  $('hjMon').innerHTML = mon.size ? `<table class="hmon"><thead><tr><th>Equipe</th>${semana.map(d => `<th>${DSEM[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${[...mon].sort((a, b) => a[0].localeCompare(b[0])).map(([p, ds]) => `<tr><td>${esc(p)}</td>${semana.map(d => { const v = ds[isoDia(d)]; return `<td>${v ? `<span class="hon">${esc(v.join(', '))}</span>` : '—'}</td>` }).join('')}</tr>`).join('')}</tbody></table><p class="muted">Rosa: está numa festa (nome da mãe) · “—”: livre ou ainda sem escala.</p>` : '<p class="muted">A equipe aparece aqui quando a logística da semana tem monitoras.</p>';
+  $('hjMon').innerHTML = mon.size ? `<table class="hmon"><thead><tr><th>Equipe</th>${semana.map(d => `<th>${DSEM[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>${[...mon].sort((a, b) => a[0].localeCompare(b[0])).map(([p, ds]) => `<tr><td>${esc(p)}</td>${semana.map(d => { const v = ds[isoDia(d)]; return `<td>${v ? `<span class="hon">${esc(v.join(', '))}</span>` : '—'}</td>` }).join('')}</tr>`).join('')}</tbody></table><p class="muted">${mon.size} pessoas escaladas · rosa: está numa festa (nome da mãe).</p>` : '<p class="muted">A equipe aparece quando a logística da semana tem monitoras.</p>';
   // rotina do dia
-  const wd = hoje.getDay(), itens = ROTINA[wd] || [];
   $('hjRotT').textContent = `Rotina de hoje (${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][wd]})`;
   if (!itens.length){ $('hjRot').innerHTML = '<p class="muted">Fim de semana: dia de festa 🎈</p>'; return }
-  let feitos = []; try { feitos = (await api('rotina', { dia: hojeISO })).feitos || [] } catch {}
-  $('hjRot').innerHTML = itens.map((t, i) => `<label class="hck"><input type="checkbox" data-rot="d${wd}-${i}" ${feitos.includes(`d${wd}-${i}`) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') + `<p class="muted">${feitos.length}/${itens.length} feitos · marcado aqui vale para todos os aparelhos da sala.</p>`;
-  $('hjRot').onchange = async e => { const c = e.target.closest('[data-rot]'); if (!c) return; try { const r = await api('rotina', { dia: hojeISO, id: c.dataset.rot, feito: c.checked }); $('hjRot').querySelector('p.muted').textContent = `${r.feitos.length}/${itens.length} feitos · marcado aqui vale para todos os aparelhos da sala.` } catch { c.checked = !c.checked; toast('Não consegui salvar') } };
+  const prRot = () => `<div class="hpb"><i class="${feitos.length === itens.length ? 'ok' : 'mid'}" style="width:${pc(feitos.length, itens.length)}%"></i></div><p class="muted">${feitos.length}/${itens.length} feitos · vale para todos os aparelhos da sala.</p>`;
+  $('hjRot').innerHTML = itens.map((t, i) => `<label class="hck"><input type="checkbox" data-rot="d${wd}-${i}" ${feitos.includes(`d${wd}-${i}`) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') + `<div id="hjRotP">${prRot()}</div>`;
+  $('hjRot').onchange = async e => { const c = e.target.closest('[data-rot]'); if (!c) return; try { const r = await api('rotina', { dia: hojeISO, id: c.dataset.rot, feito: c.checked }); feitos = r.feitos; $('hjRotP').innerHTML = prRot(); const k = $('hjKpi').lastElementChild; k.querySelector('b').textContent = `${feitos.length}/${itens.length}`; k.querySelector('small').textContent = `${pc(feitos.length, itens.length)}% feita`; k.classList.toggle('ok', feitos.length === itens.length) } catch { c.checked = !c.checked; toast('Não consegui salvar') } };
 }
 function pendDocs(){
   const files = msgs.filter(x => x.media?.name).map(x => ({ n: nrm(x.media.name).replace(/%20/g, ' ').replace(/20(?=[a-z])/g, ' '), ts: x.ts }));
-  const out = [];
-  for (const x of msgs){ const f = formOf(x); if (!f || x.ts < Date.now() - 30 * 864e5) continue;
+  const out = []; let total = 0;
+  for (const x of msgs){ const f = formOf(x); if (!f || x.ts < Date.now() - 30 * 864e5) continue; total++;
     const rec = f.kind !== 'contract', nome = rec ? ((f.pairs.find(([h]) => /seu nome/i.test(h)) || [])[1] || '') : Docs.contractFromForm(f).responsavel, key = nrm(nome);
     if (!files.some(fl => fl.ts > x.ts && fl.n.startsWith(rec ? 'recreacao - ' : 'contrato_le_brinquet_') && fl.n.includes(key))) out.push(`${rec ? 'Ficha de recreação' : 'Contrato'} · ${nome || 'sem nome'}`) }
-  return out;
+  return { pend: out, total };
 }
 $('hjPrev').onclick = () => { hjSem--; hojeRender() };
 $('hjNext').onclick = () => { hjSem++; hojeRender() };
+$('hjNow').onclick = () => { hjSem = 0; hojeRender() };
 
 /* ---------- aba Criar ---------- */
 const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
