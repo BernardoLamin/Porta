@@ -124,6 +124,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 .mencao{color:var(--acc);font-weight:700;background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:0 3px}.m.mt{box-shadow:0 0 0 2px var(--acc)}.m.mt::before{content:'📣 mencionou você';display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:2px}
 .enq{display:grid;gap:10px;margin-top:8px}.enqi{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}.enqt{font-size:14px;line-height:1.4}.enqb{display:flex;gap:6px;flex-wrap:wrap}.enqb button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font-size:13px}.enqb button.on.sim{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.enqb button.on.talvez{background:#c98a1e;border-color:#c98a1e;color:#fff}.enqb button.on.nao{background:#c0434b;border-color:#c0434b;color:#fff}.enqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
 .mcbar{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 0}.mcbar button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--ink);font-size:13px;font-weight:600}
+.crpick{display:grid;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line);grid-column:1/-1}.achados{display:grid;gap:6px}.achado{display:grid;text-align:left;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);min-height:44px}.achado small{opacity:.75}#genColar summary{cursor:pointer;padding:6px 0}#genColar textarea{width:100%;margin:6px 0}
 .dlg.full{padding:0;place-items:stretch}.dlg.full .card,#dlgFest.full .card{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 max(16px,calc((100% - 960px)/2)) calc(24px + env(safe-area-inset-bottom));align-content:start;overflow-x:hidden}.hoje>*,.hoje section,.hgrid>*{min-width:0}
 .htop{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}.htop h2{margin:0}.hx{font-size:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);flex:none}
 .hkpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hk{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:1px}.hk b{font-size:24px;line-height:1.1}.hk span{font-size:13px;font-weight:600}.hk small{font-size:12px;color:var(--mute)}.hk.ok b{color:#2e9e5b}.hk.bad b{color:light-dark(#a25a00,#f0b45a)}
@@ -571,7 +572,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 <script src="qrcode.js"></script>
 <script type="module">
 import { createRealtimeClient } from './realtime-client.js';
-import * as Docs from './docs.js?v=20261218211717';
+import * as Docs from './docs.js?v=20261221224352';
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
 const RT_URL = 'https://ep-weathered-darkness-bcnn6lfm.rt.c-16.us-east-1.aws.neon.tech/';
@@ -910,7 +911,7 @@ function alertBox(text, title = 'Ativar notificações'){
 }
 
 /* ---------- atualização automática ---------- */
-const APP_V = '20261218211717';
+const APP_V = '20261221224352';
 let newV = null;
 const fmtV = v => { const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))); return isNaN(d) ? v : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') };
 function showVer(state){
@@ -1143,16 +1144,49 @@ function fld(id, label, value, opt = {}){
 }
 const gv = id => ($('g_' + id)?.value ?? '').trim();
 const num = s => Number(String(s).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) || 0;
-function openGen(kind, mid, blank){
+/* Contrato: escolher a mãe nas respostas da planilha "Dados para contrato", ou colar a linha completa */
+let CONTRATOS = null, CONTRATOS_T = 0;
+const pickContratoHtml = () => `<div class="crpick w"><label class="w">🔎 Escolher a mãe<input id="g_busca" autocomplete="off" placeholder="Nome da mãe ou da criança" enterkeyhint="search"></label>
+  <div id="genAchados" class="achados" role="listbox" aria-label="Respostas da planilha"></div>
+  <details id="genColar"><summary>📋 Ou colar a linha completa da planilha</summary><textarea id="g_linha" rows="3" placeholder="Cole aqui a linha (com ou sem o cabeçalho)"></textarea><button type="button" class="sec" id="genLinha">Preencher com a linha</button></details></div>`;
+function linhaContrato(texto){
+  const t = String(texto || '').trim(); if (!t) return null;
+  const p = Docs.parseFormPaste(t);
+  if (p && p.kind === 'contract') return p;
+  const row = (p && p.row) || (t.includes('\t') ? t.split('\n').pop().split('\t').map(c => c.trim()) : null);
+  if (!row || row.length < 5) return null;
+  const H = Docs.CONTRACT_HEADER; return { kind: 'contract', header: H, row, pairs: H.map((h, i) => [h, row[i] ?? '']) };
+}
+async function contratosDaPlanilha(){
+  if (CONTRATOS && Date.now() - CONTRATOS_T < 60e3) return CONTRATOS;
+  const j = await api('contratos', {}); CONTRATOS = j; CONTRATOS_T = Date.now(); return j;
+}
+function ligaPickContrato(){
+  const box = $('genAchados'), busca = $('g_busca'); if (!box) return;
+  const col = (cab, re) => cab.findIndex(h => re.test(h));
+  const mostra = () => {
+    const j = CONTRATOS; if (!j) return;
+    const iR = col(j.cab, /respons[aá]vel/i), iA = col(j.cab, /aniversariante/i), iD = col(j.cab, /data (do|da) (evento|festa)|^.*data.*festa/i), q = foldN(busca.value);
+    const ach = j.rows.map((r, i) => ({ r, i })).filter(({ r }) => !q || foldN(r[iR] + ' ' + r[iA]).includes(q)).slice(0, q ? 8 : 5);
+    box.innerHTML = ach.length ? ach.map(({ r, i }) => `<button type="button" class="achado" role="option" data-pick="${i}"><b>${esc(r[iR] || 'Sem nome')}</b><small>${esc([r[iA] && '🎈 ' + r[iA], iD >= 0 && r[iD] && '📅 ' + r[iD], r[0] && 'respondeu ' + r[0].split(' ')[0]].filter(Boolean).join(' · '))}</small></button>`).join('') + (q ? '' : `<small class="muted">As 5 mais novas de ${j.total}. Digite para buscar.</small>`) : `<small class="muted">Nenhuma resposta com "${esc(busca.value)}".</small>`;
+  };
+  box.innerHTML = '<small class="muted">Lendo a planilha de contratos…</small>';
+  contratosDaPlanilha().then(mostra).catch(e => { box.innerHTML = `<small class="muted">${/conecte/.test(e.message) ? 'Conecte a planilha "Dados para contrato" em Contas e planilhas para escolher a mãe por aqui.' : 'Não consegui ler a planilha agora. Cole a linha abaixo.'}</small>` });
+  busca.addEventListener('input', mostra);
+  box.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; const j = CONTRATOS, r = j.rows[+b.dataset.pick];
+    openGen('contract', null, { kind: 'contract', header: j.cab, row: r, pairs: j.cab.map((h, i) => [h, r[i] ?? '']) }, 'planilha') });
+  $('genLinha').onclick = () => { const f = linhaContrato($('g_linha').value); if (!f) { toast('Não reconheci a linha. Copie a linha inteira da planilha.'); return } openGen('contract', null, f, 'linha') };
+}
+function openGen(kind, mid, blank, origem){
   const m = mid ? msgs.find(x => x.id === mid) : null; const f = blank || (m && formOf(m)); if (!f) return;
-  gen = { kind, f, blank: !!blank };
+  gen = { kind, f, blank: !!blank && !origem };
   if (kind === 'contract'){
     const d = Docs.contractFromForm(f), dt = Docs.parseDateBR(d.data);
     const due = dt ? Docs.fmtDateBR(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 3)) : '';
     const frete = LS.get('porta.frete') || '';
     $('hGen').textContent = '📄 Contrato · ' + (d.responsavel || 'cliente');
-    $('genInfo').textContent = gen.blank ? 'Contrato novo: preencha os dados da cliente e da festa.' : 'Já preenchi com o formulário. Confira e complete o que não vem nele (valores, frete, brinquedos).';
-    $('genFields').innerHTML =
+    $('genInfo').textContent = origem ? `Preenchi com a resposta de ${d.responsavel || 'cliente'}${origem === 'planilha' ? ' na planilha' : ''}. Edite o que precisar, toque em Ver antes e depois gere.` : gen.blank ? 'Escolha a mãe na planilha ou cole a linha dela: eu preencho tudo. Ou preencha à mão.' : 'Já preenchi com o formulário. Confira e complete o que não vem nele (valores, frete, brinquedos).';
+    $('genFields').innerHTML = (gen.blank || origem ? pickContratoHtml() : '') +
       fld('responsavel', 'Responsável', d.responsavel) + fld('qualificacao', 'Qualificação civil', d.qualificacao) +
       fld('cpf', 'CPF', d.cpf) + fld('telefone', 'Telefone', d.telefone) +
       fld('enderecoRes', 'Endereço residencial', d.enderecoRes, { w: 1 }) +
@@ -1165,6 +1199,7 @@ function openGen(kind, mid, blank){
       fld('entrada', 'Entrada na assinatura (R$)', '') + fld('venc', '2ª parcela até', due) +
       fld('brinquedos', 'Brinquedos (um por linha)', lastToys(), { area: 1, w: 1, rows: 5 }) +
       `<div class="sum" id="genSum"></div><datalist id="kitList"><option>Oui (pequeno)</option><option>Merci (médio)</option></datalist>`;
+    if (gen.blank || origem) ligaPickContrato();
     const upd = () => {
       const tot = num(gv('valorKit')) + num(gv('frete'));
       if (!gv('entrada') || $('g_entrada').dataset.auto) { $('g_entrada').value = tot ? Docs.brl(Math.round(tot / 2)).replace('R$', '') : ''; $('g_entrada').dataset.auto = 1 }

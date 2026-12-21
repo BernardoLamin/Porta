@@ -568,6 +568,20 @@ async function handle(req) {
     } catch (e) { await gsSalva('acervo', room, { ...c, erro: String(e.message || e).slice(0, 200) }); return json(req, { error: String(e.message || e) }, 502) }
   }
 
+  // Contratos: as respostas do formulário "Dados para contrato", da mais nova para a mais antiga, para escolher a mãe e gerar o contrato
+  if (path === '/contratos') {
+    const c = await gsCfg('contratos', room); if (!c) return json(req, { error: 'conecte a planilha Dados para contrato em Contas e planilhas' }, 400);
+    try {
+      const { abas } = await abasDaPlanilha(c.id, room);
+      const aba = c.aba && abas.includes(c.aba) ? c.aba : abas[0];
+      const [linhas] = await lerFaixas(c.id, [`'${aba}'!A1:BZ3000`], room, true);
+      const limpa = (v) => String(v ?? '').replace(/[\t\n\r]+/g, ' ').trim();
+      const cab = (linhas[0] || []).map(limpa);
+      const rows = linhas.slice(1).filter((l) => l.some((x) => String(x).trim())).map((l) => cab.map((_, i) => limpa(l[i]))).reverse().slice(0, 400);
+      return json(req, { cab, rows, total: linhas.length - 1 });
+    } catch (e) { return json(req, { error: String(e.message || e) }, 502) }
+  }
+
   // Rotina do dia (cards do Trello marcados como feitos), por data
   if (path === '/rotina') {
     const dia = /^\d{4}-\d{2}-\d{2}$/.test(b.dia || '') ? b.dia : new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), k = `rotina:${room}:${dia}`;
