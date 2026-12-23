@@ -10,7 +10,11 @@ Cada sala é `#sala.chave` no fim do link. Quem tem o link (ou o QR) entra. Para
 
 Nenhum segredo fica neste repositório: as credenciais estão só nas variáveis da Function no Neon.
 
-> Atualizar a API: editar `api/source.mjs`, gerar `api/porta-api.mjs` com esbuild e dar push. A Function pega a versão nova quando reinicia.
+> Atualizar a API: editar `api/source.mjs` (e `docs.js` / `rotinas.js`, usados pela página e pelo servidor), depois `cd api && npm i && npm run build` e publicar. Os testes (`npm run teste`) usam planilhas, relógio e banco de mentira; precisam de um Postgres local na porta 55432.
+
+> **Como a rotina se move sozinha:** o gatilho `leitura-planilhas` chama `/sincroniza` a cada meia hora, das 7h às 20h30. Resposta nova de formulário vira mensagem na sala (controle por resposta, não por número de linhas), a ficha de recreação sai pronta e a previsão de chuva é atualizada. O gatilho `bom-dia-6h` chama `/bomdia`. `rotinas.js` junta contratos e logística e escreve a mensagem de cada tarefa do Trello; a Porta nunca envia nada para mães ou equipe, só deixa pronto.
+
+> **Logística da semana:** colar na conversa o link da planilha nova (com a aba "Logística") troca a planilha ligada.
 
 > Publicar mudanças: `./publicar.sh "mensagem"` — troca a versão em `index.html` e `version.json`; quem estiver com a Porta aberta recebe a atualização sozinho.
 

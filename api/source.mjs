@@ -7,7 +7,11 @@ import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { createHash, randomUUID, timingSafeEqual, createSign, createHmac, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { parseTriggerDelivery } from '@neon/functions/triggers';
+import JSZip from 'jszip';
+import * as Docs from '../docs.js';
+import * as Rot from '../rotinas.js';
 import { parseFormPaste, contractFromForm, parseDateBR, conferirLogistica, fHM, parseLogistica, parseAcervo, ABAS_ACERVO } from '../docs.js';
+Rot.usa(Docs);
 
 const pool = new pg.Pool({ connectionString: (process.env.PORTA_DB_URL || process.env.DATABASE_URL || '').replace('sslmode=require', 'sslmode=verify-full'), max: 5 });
 attachDatabasePool(pool);
@@ -94,49 +98,148 @@ async function lerFaixas(id, faixas, room, formatado = false) {
   if (!r.ok) throw new Error(j.error?.message || 'erro ' + r.status);
   return (j.valueRanges || []).map((v) => v.values || []);
 }
-// Formulários (contratos e recreação): cada resposta nova vira uma mensagem colada na sala, com os botões de sempre
+// Utilidades: data de Brasília, kv e mensagem do Agente
+const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+async function kvLe(k) { const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]); if (!rows[0]) return null; try { return JSON.parse(rows[0].v) } catch { return null } }
+async function kvGrava(k, v) { await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [k, JSON.stringify(v)]) }
+// id fixo a partir do conteúdo: duas leituras ao mesmo tempo nunca postam a mesma coisa duas vezes
+const idDe = (...p) => { const h = createHash('sha256').update(p.join('|')).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}` };
+async function postaAgente(room, body, { id = randomUUID(), media = null, ts = Date.now() } = {}) {
+  const r = await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING', [id, room, 'agente', 'Agente', String(body || '').slice(0, 8000), media, ts]);
+  return r.rowCount > 0;
+}
+const avisaSala = (room, texto) => pushToRoom(room, 'agente', { title: 'Agente', body: texto.split('\n')[0].slice(0, 140), room, tag: 'porta-' + room }).catch((e) => console.error('aviso', e?.message || e));
+async function arquivosDaSala(room) {
+  const { rows } = await pool.query("SELECT media->>'name' AS n, ts FROM messages WHERE room = $1 AND media IS NOT NULL ORDER BY ts DESC LIMIT 600", [room]);
+  return rows.filter((r) => r.n).map((r) => ({ n: r.n, ts: Number(r.ts) }));
+}
+async function lerRespostas(cfg, room) {
+  const { abas } = await abasDaPlanilha(cfg.id, room), aba = cfg.aba && abas.includes(cfg.aba) ? cfg.aba : abas[0];
+  const [linhas] = await lerFaixas(cfg.id, [`'${aba}'!A1:BZ3000`], room, true);
+  return { aba, cab: (linhas[0] || []).map((c) => String(c ?? '').replace(/[\t\n\r]+/g, ' ').trim()), linhas: linhas.slice(1).filter((l) => l.some((c) => String(c).trim())) };
+}
+// Só na estreia do controle por marcas: a sala já recebeu essa resposta (mensagem) ou já tem o documento dela?
+async function salaJaTem(room, tipo) {
+  const { rows } = await pool.query("SELECT body FROM messages WHERE room = $1 AND body LIKE '%' || chr(9) || '%' ORDER BY ts DESC LIMIT 400", [room]);
+  const vistas = new Set(), arquivos = await arquivosDaSala(room);
+  for (const r of rows) { const f = parseFormPaste(r.body); if (!f || (f.kind === 'contract') !== (tipo === 'contratos')) continue; const m = Rot.marcas(f.pairs.map((x) => x[0]), f.pairs.map((x) => x[1]), tipo); vistas.add(m.a); if (m.b) vistas.add(m.b) }
+  return (m) => vistas.has(m.a) || (m.b && vistas.has(m.b)) || Rot.jaGerado(arquivos, { tipo: tipo === 'contratos' ? 'contrato' : 'recreacao', nome: m.nome, data: m.data, ts: Date.now() });
+}
+// Formulários (contratos e recreação): cada resposta nova vira uma mensagem na sala, com os botões de sempre.
+// O controle é por resposta (não por quantidade de linhas): apagar, repetir ou reordenar linhas na planilha não faz perder nem duplicar.
 async function sincronizaForm(room, tipo, { primeira = false } = {}) {
   const cfg = await gsCfg(tipo, room); if (!cfg) return null;
   try {
-    const { abas } = await abasDaPlanilha(cfg.id, room);
-    const aba = cfg.aba && abas.includes(cfg.aba) ? cfg.aba : abas[0];
-    const [linhas] = await lerFaixas(cfg.id, [`'${aba}'!A1:BZ2000`], room, true);
-    const cab = linhas[0] || [], resp = linhas.slice(1).filter((l) => l.some((c) => String(c).trim()));
-    let novas = 0;
-    if (primeira || cfg.vistos == null) cfg.vistos = resp.length;          // ao conectar: não despeja o histórico, só o que chegar depois
-    else for (const l of resp.slice(cfg.vistos)) {
-      const linha = cab.map((_, i) => String(l[i] ?? '').replace(/[\t\n\r]+/g, ' ').trim());
-      const texto = cab.map((c) => String(c).replace(/[\t\n\r]+/g, ' ').trim()).join('\t') + '\n' + linha.join('\t');
-      await pool.query('INSERT INTO messages (id, room, dev, sender, body, media, ts) VALUES ($1,$2,$3,$4,$5,NULL,$6)', [randomUUID(), room, 'agente', 'Agente', texto.slice(0, 8000), Date.now()]);
+    const { aba, cab, linhas } = await lerRespostas(cfg, room), hoje = hojeBR();
+    if (!linhas.length && Number(cfg.total) > 5) throw new Error('a planilha veio vazia agora; mantive a última leitura');
+    const kMarcas = `vistos:${tipo}:${room}`, antes = primeira ? null : await kvLe(kMarcas);
+    const vistos = antes && antes.id === cfg.id ? antes.m : null;
+    const r = Rot.respostasNovas({ cab, linhas, tipo, vistos, desde: cfg.em || 0, jaTem: vistos || primeira ? undefined : await salaJaTem(room, tipo) });   // ao conectar: não despeja o histórico, só o que chegar depois
+    // listas curtas usadas pelo painel, pelo bom dia e pelas mensagens prontas (sem CPF nem endereço residencial)
+    if (tipo === 'contratos') await kvGrava('fest:' + room, { em: Date.now(), festas: Rot.festasDosContratos(cab, linhas, hoje) });
+    else { const i = cab.findIndex((h) => /seu nome/i.test(h)), corte = Date.now() - 120 * 864e5; await kvGrava('rec:' + room, { em: Date.now(), respostas: linhas.map((l) => ({ nome: String(l[i] ?? '').trim(), ts: carimboMs(l[0]) })).filter((x) => x.nome && x.ts > corte) }) }
+    // muitas de uma vez (alguém colou um lote ou trocou o formato da planilha): mostra só as últimas, para não encher a conversa
+    let novas = 0; const muitas = r.novas.length > 12, mostra = muitas ? r.novas.slice(-5) : r.novas;
+    if (muitas) await postaAgente(room, `Entraram ${r.novas.length} respostas de uma vez em ${TIPOS_GS[tipo]}. Mostro as 5 mais recentes; as outras estão em Criar documento › Contrato, buscando pelo nome.`, { id: idDe('lote', room, tipo, r.novas.at(-1).m.a) });
+    for (const x of mostra) {
+      if (!(await postaAgente(room, Rot.linhaTexto(cab, x.linha), { id: idDe('resp', room, tipo, x.m.a), ts: Date.now() }))) continue;
       novas++;
+      if (x.repetida) await postaAgente(room, `🔁 ${x.m.nome} respondeu de novo para a mesma festa.${x.mudou.length ? ` Mudou: ${x.mudou.join(' · ')}.` : ''}`, { id: idDe('mudou', room, tipo, x.m.a) });
+      if (tipo === 'recreacao') await fichaAutomatica(room, cab, x).catch((e) => console.error('ficha', e?.message || e));
     }
-    if (novas) { cfg.vistos = resp.length; pushToRoom(room, 'agente', { title: 'Agente', body: `${novas} resposta${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} de ${TIPOS_GS[tipo]}`, room, tag: 'porta-' + room }).catch(() => {}) }
-    await gsSalva(tipo, room, { ...cfg, aba, ok: Date.now(), erro: null, total: resp.length });
-    return { ok: true, novas, total: resp.length };
+    if (!vistos || Object.keys(r.vistos).length !== Object.keys(vistos).length || r.novas.length) await kvGrava(kMarcas, { id: cfg.id, m: r.vistos });
+    if (novas) avisaSala(room, `${novas} resposta${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} de ${TIPOS_GS[tipo]}`);
+    const { vistos: _v, ...resto } = cfg;
+    await gsSalva(tipo, room, { ...resto, aba, ok: Date.now(), erro: null, total: linhas.length });
+    return { ok: true, novas, total: linhas.length };
   } catch (e) {
     await gsSalva(tipo, room, { ...cfg, erro: String(e.message || e).slice(0, 200), tentou: Date.now() });
     return { ok: false, erro: String(e.message || e) };
   }
 }
+const carimboMs = (s) => { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{1,2}):(\d{2})/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] + 3, +m[5]) : 0 };
+// Ficha de recreação: sai sozinha assim que a mãe responde, já com data e endereço da festa quando o contrato dela é encontrado
+async function fichaAutomatica(room, cab, x) {
+  const pairs = cab.map((h, i) => [h, String(x.linha[i] ?? '').trim()]).filter(([h]) => h), nome = x.m.nome, hoje = hojeBR(); if (!nome) return;
+  const acha = async () => { const { festas } = await dadosDoDia(room); const cands = festas.filter((f) => f.data >= hoje).map((f) => ({ names: [f.mae, f.crianca], endereco: f.endereco || f.bairro, quando: Docs.festaWhen(f.data.split('-').reverse().join('/'), fHM(f.inicio), fHM(f.fim)), data: new Date(f.data + 'T12:00:00'), fonte: 'contrato', quem: f.mae }));
+    return Docs.findFesta(nome, cands, new Date()).match };
+  let c = await acha(); if (!c && await gsCfg('contratos', room)) { await umaVez('contratos' + room, () => sincronizaForm(room, 'contratos')); c = await acha() }   // contrato que acabou de entrar
+  const local = !!(c && c.endereco && c.quando);
+  const f = { mae: nome, quando: local ? c.quando : '', endereco: local ? c.endereco : '', recreador: '', pairs, local }, name = cleanName(Docs.recreationFileName(f, 'xlsx'));
+  const bytes = Buffer.from(await Docs.makeRecreationXlsx(f, { JSZip })), type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', obj = `${room}/${idDe('ficha', room, x.m.a)}/${name}`;
+  const r = await aws.fetch(objUrl(obj), { method: 'PUT', body: bytes, headers: { 'Content-Type': type } });
+  if (!r.ok) throw new Error('s3 ' + r.status);
+  await postaAgente(room, local ? `📋 Ficha de ${nome} pronta, com a festa do contrato: ${c.quando}. Confira antes de mandar para o recreador.` : `📋 Ficha de ${nome} pronta, mas não achei a festa dela nos contratos: saiu sem data e endereço.`, { id: idDe('fichamsg', room, x.m.a), media: { obj, type, name, size: bytes.length }, ts: Date.now() + 1 });
+}
+// Uma leitura por vez de cada planilha: quem chega no meio espera a que já começou
+const lendo = new Map();
+const umaVez = (k, f) => { if (!lendo.has(k)) lendo.set(k, f().finally(() => lendo.delete(k))); return lendo.get(k) };
 async function sincronizaTudo(room, minutos = 10) {
-  for (const tipo of ['contratos', 'recreacao']) { const c = await gsCfg(tipo, room); if (c && (!c.ok || Date.now() - c.ok > minutos * 60e3)) await sincronizaForm(room, tipo).catch(() => null) }
-  const l = await gsCfg('logistica', room); if (l && (!l.ok || Date.now() - l.ok > minutos * 60e3)) await sincronizaLogistica(room).catch(() => null);
+  const velha = (c) => c && (!c.ok || Date.now() - c.ok > minutos * 60e3);
+  await Promise.all(['contratos', 'recreacao', 'logistica'].map(async (tipo) => {
+    if (velha(await gsCfg(tipo, room))) await umaVez(tipo + room, () => tipo === 'logistica' ? sincronizaLogistica(room) : sincronizaForm(room, tipo)).catch((e) => console.error('sincroniza', tipo, e?.message || e));
+  }));
 }
 
 async function sincronizaLogistica(room) {
-  const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gs:' + room]);
-  if (!rows[0]) return null;
-  const cfg = JSON.parse(rows[0].v);
+  const cfg = await gsCfg('logistica', room); if (!cfg) return null;
   try {
-    const L = parseLogistica(await lerPlanilha(cfg.id, ['Logística', 'Tabelas'], room));
-    const val = JSON.stringify({ em: Date.now(), arquivo: 'Planilha do Google' + (cfg.nome ? ' · ' + cfg.nome : ''), fonte: 'google', festas: L.festas.slice(0, 300), desloc: L.desloc, regras: L.regras });
-    await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
-    await pool.query('UPDATE kv SET v = $2 WHERE k = $1', ['gs:' + room, JSON.stringify({ ...cfg, ok: Date.now(), erro: null })]);
+    const L = parseLogistica(await lerPlanilha(cfg.id, ['Logística', 'Tabelas'], room)), festas = L.festas.slice(0, 300);
+    await kvGrava('log:' + room, { em: Date.now(), arquivo: 'Planilha do Google' + (cfg.nome ? ' · ' + cfg.nome : ''), fonte: 'google', festas, desloc: L.desloc, regras: L.regras });
+    const h = await kvLe('logh:' + room); await kvGrava('logh:' + room, { festas: Rot.historico(h?.festas || [], festas, hojeBR(), cfg.id) });   // guarda as semanas anteriores (pós-festa e hora extra)
+    await gsSalva('logistica', room, { ...cfg, ok: Date.now(), erro: null });
     return { ok: true, festas: L.festas.length };
   } catch (e) {
-    await pool.query('UPDATE kv SET v = $2 WHERE k = $1', ['gs:' + room, JSON.stringify({ ...cfg, erro: String(e.message || e).slice(0, 200), tentou: Date.now() })]);
+    await gsSalva('logistica', room, { ...cfg, erro: String(e.message || e).slice(0, 200), tentou: Date.now() });
     return { ok: false, erro: String(e.message || e) };
   }
+}
+// A logística da semana é um arquivo novo toda semana: colar o link na conversa já troca a planilha ligada (se tiver a aba "Logística" e não for mais antiga que a atual)
+async function ligaPlanilhaColada(room, texto) {
+  const id = (String(texto).match(/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]{20,})/) || [])[1]; if (!id) return null;
+  const atual = await gsCfg('logistica', room), fala = async (t) => { await postaAgente(room, t); avisaSala(room, t); return t };
+  if (atual?.id === id) { await umaVez('logistica' + room, () => sincronizaLogistica(room)); return null }
+  let info, L;
+  try { info = await abasDaPlanilha(id, room) } catch (e) { return /log[ií]stica|semana/i.test(texto) ? fala(`Não consegui abrir essa planilha: ${e.message}.`) : null }
+  if (!info.abas.includes('Logística')) return null;
+  try { L = parseLogistica(await lerPlanilha(id, ['Logística', 'Tabelas'], room)) } catch (e) { return fala(`Abri “${info.titulo}”, mas não consegui ler a aba Logística: ${e.message}.`) }
+  const datas = (fs) => (fs || []).map((f) => f.data).sort(), novas = datas(L.festas), velhas = datas((await kvLe('log:' + room))?.festas), hoje = hojeBR();
+  if (!novas.length) return fala(`Abri “${info.titulo}”, mas ainda não tem festa preenchida na aba Logística. Cole o link de novo quando tiver.`);
+  if (novas.at(-1) < hoje && velhas.length && novas.at(-1) <= velhas.at(-1)) return null;   // semana antiga colada só para consulta
+  await gsSalva('logistica', room, { id, nome: info.titulo.slice(0, 80), em: Date.now() });
+  const r = await sincronizaLogistica(room); if (!r?.ok) return fala(`Não consegui ler “${info.titulo}”: ${r?.erro || 'erro'}.`);
+  const pend = conferirLogistica(L).flatMap((d) => d.linhas).filter((l) => l.data >= hoje && l.alertas.length).length, dm = (i) => `${i.slice(8, 10)}/${i.slice(5, 7)}`;
+  return fala(`🚚 Logística trocada para “${info.titulo}”: ${novas.length} festa${novas.length > 1 ? 's' : ''}, de ${dm(novas[0])} a ${dm(novas.at(-1))}. ${pend ? `${pend} com pendência: veja no painel do dia.` : 'Nenhuma pendência por enquanto ✓'}`);
+}
+
+/* ---------- dados do dia: contratos + logística + equipe + previsão, para o painel e o bom dia ---------- */
+async function dadosDoDia(room) {
+  const hoje = hojeBR(), [fest, rec, log, logh, textos, chuva, cfg] = await Promise.all([...['fest:', 'rec:', 'log:', 'logh:', 'textos:', 'chuva:'].map((k) => kvLe(k + room)), gsCfg('logistica', room)]);
+  const L = log?.festas ? log : { festas: [] }, dAtual = new Set(L.festas.map((f) => f.data)), velhas = (logh?.festas || []).filter((f) => !dAtual.has(f.data));
+  const linhas = [...conferirLogistica({ ...L, festas: velhas }), ...conferirLogistica(L)].flatMap((d) => d.linhas), de = Rot.soma(hoje, -10), ate = Rot.soma(hoje, 30), dentro = (f) => f.data >= de && f.data <= ate;
+  const festas = Rot.juntaFestas((fest?.festas || []).filter(dentro), linhas.filter(dentro), hoje).filter((f) => f.log || f.data >= hoje);
+  const { rows } = await pool.query("SELECT body FROM messages WHERE room = $1 AND body ILIKE '%equipe le%brinquet%' ORDER BY ts ASC LIMIT 400", [room]), equipe = new Map();
+  for (const r of rows) for (const p of Rot.leEquipe(r.body)) equipe.set(Docs.nameTokens(p.nome).join(' '), p);   // a mais nova vale; nada é copiado para outro lugar
+  const logAte = L.festas.map((f) => f.data).sort().at(-1) || '';
+  return { hoje, festas, motoristas: Rot.motoristasDas(linhas), equipe: [...equipe.values()], recreacao: rec?.respostas || [], textos: textos || {}, chuva: chuva?.por || {}, chuvaEm: chuva?.em || null, logAte, planilha: { ligada: !!cfg || !!L.festas.length, nome: cfg?.nome || L.arquivo || '', ate: logAte, velha: !!logAte && logAte < hoje, erro: cfg?.erro || null }, contratos: !!fest };
+}
+// Previsão de chuva no horário de cada festa dos próximos 7 dias (Open-Meteo, grátis e sem chave)
+async function atualizaChuva(room, horas = 3) {
+  const k = 'chuva:' + room, c = await kvLe(k); if (c && Date.now() - c.em < horas * 3600e3) return c;
+  const { festas, hoje } = await dadosDoDia(room), alvo = festas.filter((f) => f.data >= hoje && f.data <= Rot.soma(hoje, 6)).map((f) => ({ f, b: Rot.bairroDe(f.bairro, f.endereco) })).filter((x) => x.b);
+  const pontos = [...new Map(alvo.map((x) => [x.b.lat + ',' + x.b.lon, x.b])).values()], por = {};
+  if (pontos.length) {
+    const u = new URL('https://api.open-meteo.com/v1/forecast');
+    for (const [a, v] of Object.entries({ latitude: pontos.map((p) => p.lat).join(','), longitude: pontos.map((p) => p.lon).join(','), hourly: 'precipitation_probability,precipitation', timezone: 'America/Sao_Paulo', forecast_days: '8' })) u.searchParams.set(a, v);
+    const r = await fetch(u, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('previsão ' + r.status);
+    const j = await r.json(), T = Array.isArray(j) ? j : [j];
+    for (const { f, b } of alvo) {
+      const h = T[pontos.findIndex((p) => p.lat === b.lat && p.lon === b.lon)]?.hourly; if (!h) continue;
+      const a = Math.max(0, Math.floor((f.inicio ?? 14 * 60) / 60) - 2), z = Math.min(23, Math.ceil((f.fim ?? (f.inicio ?? 14 * 60) + 240) / 60)), i = h.time.map((t, n) => [t, n]).filter(([t]) => t.slice(0, 10) === f.data && +t.slice(11, 13) >= a && +t.slice(11, 13) < Math.max(z, a + 1)).map(([, n]) => n);
+      if (i.length) por[f.id] = { prob: Math.max(...i.map((n) => h.precipitation_probability[n] ?? 0)), mm: Math.round(i.reduce((s, n) => s + (h.precipitation[n] || 0), 0) * 10) / 10 };
+    }
+  }
+  const v = { em: Date.now(), por }; await kvGrava(k, v); return v;
 }
 
 // Chaves VAPID: geradas uma vez e guardadas no banco (tabela kv)
@@ -276,7 +379,7 @@ async function handle(req) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
 
-  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'cfg-5' });
+  if (req.method === 'GET' && path === '/') return json(req, { ok: true, app: 'porta', api: 'cfg-6' });
   // Bom dia das 6h: chamado pelo gatilho agendado do Neon (ou manualmente por quem tem a chave da sala, para testar)
   if (req.method === 'POST' && path === '/bomdia') {
     const trig = await parseTriggerDelivery(req.clone());
@@ -287,6 +390,18 @@ async function handle(req) {
     else return json(req, { error: 'não autorizado' }, 403);
     const out = [];
     for (const sala of salas) out.push(await bomDia(sala, { enviar: trig.ok || body.enviar === true, forcar: body.forcar === true }));
+    return json(req, { ok: true, salas: out });
+  }
+
+  // Leitura das planilhas a cada meia hora (gatilho do Neon): a resposta nova chega na sala mesmo com a Porta fechada em todos os aparelhos
+  if (req.method === 'POST' && path === '/sincroniza') {
+    const trig = await parseTriggerDelivery(req.clone()); if (!trig.ok) return json(req, { error: 'não autorizado' }, 403);
+    const out = [];
+    for (const sala of (process.env.BOMDIA_ROOMS || 'p-knajxi').split(',').map((x) => x.trim()).filter(Boolean)) {
+      await sincronizaTudo(sala, 5); await atualizaChuva(sala).catch((e) => console.error('chuva', e?.message || e));
+      const st = {}; for (const t of ['contratos', 'recreacao', 'logistica']) { const c = await gsCfg(t, sala); st[t] = c ? (c.erro || 'ok') : 'não ligada' } out.push({ sala, ...st });
+    }
+    console.log('sincroniza', JSON.stringify(out));
     return json(req, { ok: true, salas: out });
   }
 
@@ -503,15 +618,30 @@ async function handle(req) {
       const val = JSON.stringify({ em: Date.now(), arquivo: String(b.arquivo || '').slice(0, 120), festas: b.festas.slice(0, 300), desloc: b.desloc || {}, regras: b.regras && typeof b.regras === 'object' ? b.regras : null });
       if (val.length > 400000) return json(req, { error: 'logística grande demais' }, 400);
       await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', ['log:' + room, val]);
+      const h = await kvLe('logh:' + room); await kvGrava('logh:' + room, { festas: Rot.historico(h?.festas || [], b.festas.slice(0, 300).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f?.data || '')), hojeBR()) });
       return json(req, { ok: true });
     }
     // ligada ao Google: atualiza sozinha se a última leitura tem mais de 10 minutos.
     // fresh: quem abre a Logística ou gera o PDF quer o que está na planilha AGORA (relê se a última leitura passou de 15 s)
     const lg = b.fresh ? await gsCfg('logistica', room) : null;
-    if (lg && (!lg.ok || Date.now() - lg.ok > 15e3)) await sincronizaLogistica(room);
+    if (lg && (!lg.ok || Date.now() - lg.ok > 15e3)) await umaVez('logistica' + room, () => sincronizaLogistica(room));
     else await sincronizaTudo(room, 3);
     const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + room]);
     return json(req, rows[0] ? JSON.parse(rows[0].v) : { festas: [] });
+  }
+
+  // Painel Hoje: festas dos contratos e da logística juntas, equipe, previsão e textos, para montar as mensagens prontas
+  if (path === '/dia') {
+    await sincronizaTudo(room, 10);
+    await Promise.race([atualizaChuva(room, 6), new Promise((ok) => setTimeout(ok, 4000))]).catch((e) => console.error('chuva', e?.message || e));
+    return json(req, await dadosDoDia(room));
+  }
+  // Textos das mensagens prontas que a Maria trocou (vazio ou igual ao original = volta ao original)
+  if (path === '/textos') {
+    const chave = String(b.chave || ''), k = 'textos:' + room; if (!Object.hasOwn(Rot.TEXTOS, chave)) return json(req, { error: 'texto desconhecido' }, 400);
+    const T = (await kvLe(k)) || {}, novo = String(b.texto ?? '').slice(0, 4000).trim();
+    if (!novo || novo === Rot.TEXTOS[chave].trim()) delete T[chave]; else T[chave] = novo;
+    await kvGrava(k, T); return json(req, { ok: true, textos: T });
   }
 
   // Conectar a conta Google da Maria (OAuth)
@@ -536,7 +666,10 @@ async function handle(req) {
   // Planilhas do Google ligadas à sala (logística, acervo, contratos, recreação)
   if (path === '/gsheet') {
     const tipo = TIPOS_GS[b.tipo] ? b.tipo : 'logistica';
-    if (b.desconectar) { await pool.query('DELETE FROM kv WHERE k = $1', [gsKey(tipo, room)]); return json(req, { ok: true }) }
+    if (b.desconectar) {   // sai a ligação e as cópias tiradas dessa planilha
+      await pool.query('DELETE FROM kv WHERE k = ANY($1)', [[gsKey(tipo, room), ...(tipo === 'contratos' ? ['fest:' + room, 'vistos:contratos:' + room] : tipo === 'recreacao' ? ['rec:' + room, 'vistos:recreacao:' + room] : [])]]);
+      return json(req, { ok: true });
+    }
     if (typeof b.link === 'string') {
       const id = (b.link.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || b.link.match(/^([a-zA-Z0-9_-]{30,})$/) || [])[1];
       if (!id) return json(req, { error: 'link de planilha inválido' }, 400);
@@ -572,13 +705,8 @@ async function handle(req) {
   if (path === '/contratos') {
     const c = await gsCfg('contratos', room); if (!c) return json(req, { error: 'conecte a planilha Dados para contrato em Contas e planilhas' }, 400);
     try {
-      const { abas } = await abasDaPlanilha(c.id, room);
-      const aba = c.aba && abas.includes(c.aba) ? c.aba : abas[0];
-      const [linhas] = await lerFaixas(c.id, [`'${aba}'!A1:BZ3000`], room, true);
-      const limpa = (v) => String(v ?? '').replace(/[\t\n\r]+/g, ' ').trim();
-      const cab = (linhas[0] || []).map(limpa);
-      const rows = linhas.slice(1).filter((l) => l.some((x) => String(x).trim())).map((l) => cab.map((_, i) => limpa(l[i]))).reverse().slice(0, 400);
-      return json(req, { cab, rows, total: linhas.length - 1 });
+      const { cab, linhas } = await lerRespostas(c, room), limpa = (v) => String(v ?? '').replace(/[\t\n\r]+/g, ' ').trim();
+      return json(req, { cab, rows: linhas.map((l) => cab.map((_, i) => limpa(l[i]))).reverse().slice(0, 400), total: linhas.length });
     } catch (e) { return json(req, { error: String(e.message || e) }, 502) }
   }
 
@@ -588,7 +716,7 @@ async function handle(req) {
     if (typeof b.id === 'string') {
       const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', [k]);
       const feitos = new Set(rows[0] ? JSON.parse(rows[0].v) : []);
-      if (b.feito) feitos.add(b.id.slice(0, 40)); else feitos.delete(b.id);
+      if (b.feito) feitos.add(b.id.slice(0, 60)); else feitos.delete(b.id);
       await pool.query('INSERT INTO kv (k, v) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v', [k, JSON.stringify([...feitos])]);
       return json(req, { ok: true, feitos: [...feitos] });
     }
@@ -657,6 +785,7 @@ async function handle(req) {
     })().catch((e) => console.error(e));
     if (body.startsWith('Respostas da enquete ')) enqueteSeguimento(room, body, String(b.sender || '')).catch((e) => console.error('enquete', e));
     if (body) agenteResponde(room, body, String(b.dev || ''), String(b.sender || '')).catch((e) => console.error('agente', e));
+    if (body.includes('docs.google.com/spreadsheets') && !/^fin-/.test(room)) ligaPlanilhaColada(room, body).catch((e) => console.error('planilha colada', e?.message || e));
     return json(req, { ok: true, id });
   }
 
@@ -888,46 +1017,32 @@ async function bomDia(sala, { enviar, forcar }) {
   const hojeISO = agora.toISOString().slice(0, 10);
   const marca = `bomdia:${sala}:${hojeISO}`;
   if (enviar && !forcar) { const { rows } = await pool.query('SELECT 1 FROM kv WHERE k = $1', [marca]); if (rows.length) return { sala, ja_enviado: true }; }
-  const { rows: msgs } = await pool.query('SELECT body, media, ts FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 400', [sala]);
-  const arquivos = msgs.filter((m) => m.media?.name).map((m) => ({ n: foldN(m.media.name).replace(/20(?=[a-z])/g, ' '), ts: Number(m.ts) }));
-  const h0 = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate());
-  const festas = [], pend = [];
+  // primeiro relê as planilhas: o que entrou de madrugada já aparece no bom dia
+  await sincronizaTudo(sala, 0).catch(() => null);
+  await atualizaChuva(sala).catch((e) => console.error('chuva', e?.message || e));
+  const { rows: msgs } = await pool.query('SELECT body, ts FROM messages WHERE room = $1 ORDER BY ts DESC LIMIT 400', [sala]);
+  const arquivos = await arquivosDaSala(sala), dados = await dadosDoDia(sala), dm = (i) => `${i.slice(8, 10)}/${i.slice(5, 7)}`;
+  // o que ainda falta gerar: compara nome + data da festa com os arquivos da conversa, sem repetir a mesma pessoa
+  const pend = new Map();
   for (const m of msgs) {
     if (!m.body || !m.body.includes('\t')) continue;
     let f; try { f = parseFormPaste(m.body); } catch { f = null; }
     if (!f) continue;
     if (f.kind === 'contract') {
-      const d = contractFromForm(f), dt = parseDateBR(d.data);
-      const feito = arquivos.some((a) => a.ts > Number(m.ts) && a.n.startsWith('contrato_le_brinquet_') && a.n.includes(primeiro(d.responsavel)));
-      if (dt) {
-        const dd = Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()), dias = Math.round((dd - h0) / 864e5);
-        if (dias >= 0 && dias <= 3) festas.push({ dias, txt: `${DIAS_CURTO[new Date(dd).getUTCDay()]} ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} · ${d.responsavel}${d.inicio ? ` (${d.inicio}${d.fim ? '–' + d.fim : ''})` : ''}` });
-        if (!feito && dias >= 0) pend.push(`contrato de ${d.responsavel}`);
-      }
+      const d = contractFromForm(f), dt = parseDateBR(d.data); if (!dt || !d.responsavel) continue;
+      const data = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      if (data >= hojeISO && !Rot.jaGerado(arquivos, { tipo: 'contrato', nome: d.responsavel, data, ts: Number(m.ts) })) pend.set('c' + primeiro(d.responsavel) + data, `contrato de ${d.responsavel} (festa ${dm(data)})`);
     } else {
       const nome = (f.pairs.find(([q]) => /seu nome/i.test(q)) || [])[1] || '';
-      const feito = arquivos.some((a) => a.ts > Number(m.ts) && a.n.startsWith('recreacao') && a.n.includes(primeiro(nome)));
-      if (!feito && Number(m.ts) > Date.now() - 30 * 864e5) pend.push(`ficha de recreação de ${nome || 'sem nome'}`);
+      if (Number(m.ts) > Date.now() - 30 * 864e5 && !Rot.jaGerado(arquivos, { tipo: 'recreacao', nome, ts: Number(m.ts) })) pend.set('r' + primeiro(nome), `ficha de recreação de ${nome || 'sem nome'}`);
     }
   }
-  // logística guardada: festas e alertas de hoje e amanhã
-  const logAlertas = [];
-  try {
-    await sincronizaTudo(sala, 0).catch(() => null);
-    const { rows: lr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['log:' + sala]);
-    if (lr[0]) {
-      const LOG = JSON.parse(lr[0].v), amanhaISO = new Date(h0 + 864e5).toISOString().slice(0, 10);
-      for (const dia of conferirLogistica(LOG)) {
-        const dd = Date.UTC(+dia.data.slice(0, 4), +dia.data.slice(5, 7) - 1, +dia.data.slice(8, 10)), dias = Math.round((dd - h0) / 864e5);
-        if (dias < 0 || dias > 3) continue;
-        for (const l of dia.linhas) {
-          if (!festas.some((x) => foldN(x.txt).includes(primeiro(l.festa)))) festas.push({ dias, txt: `${DIAS_CURTO[new Date(dd).getUTCDay()]} ${dia.data.slice(8, 10)}/${dia.data.slice(5, 7)} · ${l.festa.split(/\s+[—–-]\s+/)[0]} (${fHM(l.inicio)}–${fHM(l.fim)})` });
-          if ((dia.data === hojeISO || dia.data === amanhaISO) && l.alertas.length) logAlertas.push(`${dia.data === hojeISO ? 'Hoje' : 'Amanhã'} · ${l.festa.split(/\s+[—–-]\s+/)[0]}: ${l.alertas.join(', ')}`);
-        }
-      }
-    }
-  } catch (e) { console.error('log', e); }
-  festas.sort((a, b) => a.dias - b.dias);
+  const amanhaISO = Rot.soma(hojeISO, 1);
+  const prox = dados.festas.filter((f) => f.data >= hojeISO && f.data <= Rot.soma(hojeISO, 7));
+  const festas = prox.map((f) => `${DIAS_CURTO[Rot.dow(f.data)]} ${dm(f.data)} · ${f.log ? f.festa.split(/\s+[—–-]\s+/)[0] : f.mae}${f.inicio != null ? ` (${fHM(f.inicio)}${f.fim != null ? '–' + fHM(f.fim) : ''})` : ''}${f.data === hojeISO ? ' — hoje!' : ''}${!f.log && !dados.planilha.velha && dados.logAte >= f.data ? ' — não está na planilha da logística' : ''}`);
+  const logAlertas = prox.filter((f) => f.log && f.data <= amanhaISO && f.alertas.length).map((f) => `${f.data === hojeISO ? 'Hoje' : 'Amanhã'} · ${f.festa.split(/\s+[—–-]\s+/)[0]}: ${f.alertas.join(', ')}`);
+  const chuva = prox.filter((f) => f.data <= Rot.soma(hojeISO, 3) && dados.chuva[f.id] && Rot.chove(dados.chuva[f.id])).map((f) => `${DIAS_CURTO[Rot.dow(f.data)]} ${dm(f.data)} · ${f.mae.split(' ')[0]}${f.bairro ? ' em ' + f.bairro : ''}: ${dados.chuva[f.id].prob}% de chance no horário da festa`);
+  const pronto = Rot.resumoPronto({ ...dados, saudacao: 'Bom dia' });
   let tr = null; try { tr = await trelloLe(agora, sala); } catch (e) { tr = { erro: e.message }; }
   const L = [BOM_DIA[agora.getUTCDate() % BOM_DIA.length], ''];
   if (tr && !tr.erro) {
@@ -935,13 +1050,18 @@ async function bomDia(sala, { enviar, forcar }) {
     else if (tr.lista) L.push(`📋 Trello: nada pendente em ${tr.lista} 🎉`, '');
     if (tr.vencendo.length) L.push('⏰ Vencendo hoje ou atrasado:', ...tr.vencendo.map((t) => '• ' + t), '');
   } else if (tr?.erro) L.push(`📋 Não consegui ler o Trello (${tr.erro}).`, '');
-  if (festas.length) L.push('🎈 Próximas festas:', ...festas.map((x) => '• ' + x.txt + (x.dias === 0 ? ' — hoje!' : '')), '');
+  if (festas.length) L.push('🎈 Próximas festas:', ...festas.slice(0, 14).map((t) => '• ' + t), ...(festas.length > 14 ? [`• e mais ${festas.length - 14}`] : []), '');
   if (logAlertas.length) L.push('⚠️ Logística para conferir:', ...logAlertas.slice(0, 10).map((t) => '• ' + t), '');
-  if (pend.length) L.push('📝 Ainda falta gerar (toque em Criar):', ...[...new Set(pend)].slice(0, 10).map((t) => '• ' + t), '');
-  if (!festas.length && !pend.length && !logAlertas.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕', '');
+  if (prox.length && dados.planilha.ligada && dados.planilha.velha) L.push('🚚 Logística da semana:', `• A planilha ligada terminou em ${dm(dados.logAte)}. Cole aqui na conversa o link da planilha desta semana que eu troco sozinha.`, '');
+  const erros = []; for (const [k, n] of Object.entries(TIPOS_GS)) { const c = await gsCfg(k, sala); if (c?.erro) erros.push(`• ${n}: ${c.erro}`) }
+  if (erros.length) L.push('⚠️ Planilhas que não consegui ler:', ...erros, '');
+  if (chuva.length) L.push('⚠️ Previsão de chuva:', ...chuva.map((t) => '• ' + t), '');
+  if (pronto) L.push('✉️ Já deixei escrito (abra o painel do dia):', '• ' + pronto, '');
+  if (pend.size) L.push('📝 Ainda falta gerar (toque em Criar):', ...[...pend.values()].slice(0, 10).map((t) => '• ' + t), '');
+  if (!festas.length && !pend.size && !logAlertas.length && !(tr && !tr.erro && (tr.doDia.length || tr.vencendo.length))) L.push('Tudo em dia por aqui. Aproveita o café ☕', '');
   // segunda-feira: resumo da semana anterior (o que a Porta gerou e o feedback)
   if (agora.getUTCDay() === 1) {
-    const semana = Date.now() - 7 * 864e5, gerados = arquivos.filter((a) => a.ts > semana && /^(contrato_le_brinquet_|recreacao|acervo )/.test(a.n));
+    const semana = Date.now() - 7 * 864e5, gerados = arquivos.map((a) => ({ n: foldN(a.n).replace(/20(?=[a-z])/g, ' '), ts: a.ts })).filter((a) => a.ts > semana && /^(contrato_le_brinquet_|recreacao|acervo )/.test(a.n));
     const { rows: fr } = await pool.query('SELECT v FROM kv WHERE k = $1', ['fb:' + sala]);
     const fb = (fr[0] ? JSON.parse(fr[0].v) : []).filter((x) => x.t > semana);
     const ruins = fb.filter((x) => !x.ok);
@@ -959,6 +1079,39 @@ async function bomDia(sala, { enviar, forcar }) {
   return { sala, enviado: true, id };
 }
 
+// Pedidos que não precisam de IA: "@agente contrato da Natasha" traz a resposta da planilha com o botão de gerar; "@agente atualiza as planilhas" relê tudo agora
+async function agenteAtalho(room, texto, responde) {
+  const t = foldN(texto).replace(/[@＠]agente\b/g, ' ');
+  if (/\bplanilhas?\b/.test(t) && /\b(atualiza|atualizar|sincroniza|sincronizar|le|ler|rele|reler)\b/.test(t)) {
+    await sincronizaTudo(room, 0); const st = []; for (const [k, n] of Object.entries(TIPOS_GS)) { if (k === 'acervo') continue; const c = await gsCfg(k, room); if (c) st.push(`${c.erro ? '⚠️' : '✓'} ${n}${c.erro ? ': ' + c.erro : ''}`) }
+    return responde(st.length ? `Li as planilhas agora:\n${st.join('\n')}` : 'Nenhuma planilha está ligada nesta conversa.');
+  }
+  // "@agente quais festas temos no fim de semana?": responde direto dos contratos e da logística (nada disso vai para a IA)
+  if (/\b(quais|quantas|lista|listar|mostra|mostrar|que|tem|temos|proximas?)\b[^?]*\bfestas?\b/.test(t) && !/\b(quem|onde|monitor\w*|motorist\w*|recreador\w*|enderec\w*|horari\w*|kits?|brinquedos?|contratos?|valor\w*|pag\w*)\b/.test(t)) {
+    const { festas, hoje, planilha } = await dadosDoDia(room), seg = Rot.segundaDe(hoje), wd = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'].findIndex((n) => new RegExp(`\\b${n}\\b`).test(t)), dm = (i) => `${i.slice(8, 10)}/${i.slice(5, 7)}`;
+    const dt = t.match(/\b(\d{1,2})\/(\d{1,2})\b/) || t.match(/\bdia (\d{1,2})\b/); let de = hoje, ate = Rot.soma(hoje, 7), nome = 'nos próximos 7 dias';
+    if (dt) { const m = dt[2] ? +dt[2] : +hoje.slice(5, 7) + (+dt[1] < +hoje.slice(8, 10) ? 1 : 0), a = +hoje.slice(0, 4) + (m > 12 || (dt[2] && m < +hoje.slice(5, 7) - 6) ? 1 : 0); de = ate = `${a}-${String((m - 1) % 12 + 1).padStart(2, '0')}-${dt[1].padStart(2, '0')}`; nome = 'em ' + dm(de) }
+    else if (/\bhoje\b/.test(t)) { ate = hoje; nome = 'hoje' } else if (/\bamanha\b/.test(t)) { de = ate = Rot.soma(hoje, 1); nome = 'amanhã' }
+    else if (/semana que vem|proxima semana/.test(t)) { de = Rot.soma(seg, 7); ate = Rot.soma(seg, 13); nome = `de ${dm(de)} a ${dm(ate)}` } else if (/fim de semana|\bfds\b|final de semana/.test(t)) { de = [hoje, Rot.soma(seg, 4)].sort().at(-1); ate = Rot.soma(seg, 6); nome = `de ${dm(de)} a ${dm(ate)}` }
+    else if (wd >= 0) { const d = Rot.soma(hoje, (wd - Rot.dow(hoje) + 7) % 7); de = ate = d; nome = `${Rot.DIA[wd]} (${dm(d)})` }
+    const L = festas.filter((f) => f.data >= de && f.data <= ate);
+    return responde(L.length ? `🎈 ${L.length} festa${L.length > 1 ? 's' : ''} ${nome}\n${L.slice(0, 25).map((f) => `• ${DIAS_CURTO[Rot.dow(f.data)].toLowerCase()} ${dm(f.data)} · ${f.inicio != null ? `${Rot.hora(f.inicio)}–${Rot.hora(f.fim)} · ` : ''}${f.mae}${f.crianca ? ` (${f.crianca})` : ''}${f.kit ? ' · ' + f.kit : ''}${f.bairro ? ' · ' + f.bairro : ''}${f.data < hoje ? '' : f.log ? (f.alertas.length ? ' · ⚠️ ' + f.alertas.join(', ').toLowerCase() : ' · ✓ pronta') : ' · só no contrato'}`).join('\n')}${planilha.velha ? `\nA planilha de logística ligada terminou em ${dm(planilha.ate)}: cole o link da desta semana para eu conferir a equipe.` : ''}` : `Nenhuma festa ${nome} nos contratos nem na logística.`);
+  }
+  if (!/\bcontratos?\b/.test(t) || !/\b(gera|gerar|gere|faz|fazer|faca|cria|criar|crie|monta|montar|abre|abrir|puxa|puxar|acha|achar|busca|buscar|procura|manda|mandar|traz|contrato d[aeo])\b/.test(t)) return null;
+  const q = Docs.nameTokens(t).filter((w) => !/^(gera|gerar|gere|faz|fazer|faca|cria|criar|crie|monta|montar|abre|abrir|puxa|puxar|acha|achar|busca|buscar|procura|manda|mandar|traz|contratos?|pra|para|por|favor|me|um|uma|novo|nova|pode|consegue|o|a|os|as|cliente|no|na|em|com|esse|essa|este|esta|aqui|ai|pfv|pf|oi|ola|bom|boa|dia|tarde|noite)$/.test(w));
+  if (!q.length) return null;
+  const cfg = await gsCfg('contratos', room); if (!cfg) return responde('A planilha “Dados para contrato” não está ligada nesta conversa. Ligue em Contas e planilhas.');
+  let cab, linhas; try { ({ cab, linhas } = await lerRespostas(cfg, room)) } catch (e) { return responde(`Não consegui ler a planilha de contratos agora: ${e.message}.`) }
+  const hoje = hojeBR(), ach = new Map();
+  for (const l of linhas) { const m = Rot.marcas(cab, l, 'contratos'), tk = Docs.nameTokens(m.nome); if (q.every((w) => tk.some((u) => u === w || (w.length >= 4 && u.startsWith(w))))) ach.set(m.b, { m, l }) }
+  const br = (i) => i ? i.split('-').reverse().join('/') : 'sem data', todas = [...ach.values()].sort((a, b) => b.m.data.localeCompare(a.m.data)), fut = todas.filter((x) => x.m.data >= hoje), alvo = fut.length ? fut : todas.slice(0, 1);
+  if (!todas.length) return responde(`Não achei resposta de “${q.join(' ')}” na planilha Dados para contrato (${linhas.length} respostas lidas agora). Confira o nome ou se ela já preencheu o formulário.`);
+  if (alvo.length > 1) return responde(`Achei ${alvo.length} festas com esse nome:\n${alvo.slice(0, 6).map((x) => `• ${x.m.nome}, festa ${br(x.m.data)}`).join('\n')}\nMe diz o nome completo.`);
+  const { m, l } = alvo[0], feito = Rot.jaGerado(await arquivosDaSala(room), { tipo: 'contrato', nome: m.nome, data: m.data, ts: Date.now() });
+  await postaAgente(room, Rot.linhaTexto(cab, l));
+  return responde(`Achei a resposta de ${m.nome}, festa ${br(m.data)}. ${feito ? 'O contrato dela já foi gerado; se precisar refazer, toque em Gerar no quadro acima.' : 'Toque em 📄 Gerar contrato no quadro acima: já vem preenchido, falta só conferir kit, frete e brinquedos.'}`);
+}
+
 // @agente: quem escreve "@agente ..." na conversa recebe uma resposta da IA (Gemini), como mensagem do Agente.
 // Roda depois de gravar a mensagem, sem segurar o envio. A chave fica só na variável GEMINI_API_KEY da Function.
 async function agenteResponde(room, texto, dev, sender) {
@@ -969,6 +1122,7 @@ async function agenteResponde(room, texto, dev, sender) {
     pushToRoom(room, 'agente', { title: 'Agente', body: msg.split('\n')[0].slice(0, 140), room, tag: 'porta-' + room }).catch((e) => console.error(e));
     return msg;
   };
+  if (!/^fin-/.test(room)) { const at = await agenteAtalho(room, texto, responde); if (at) return at; }
   const KEY = process.env.GEMINI_API_KEY;
   if (!KEY) return responde('Ainda não consigo responder: falta configurar a chave da IA no servidor.');
   // limite por sala: 60 perguntas por dia (protege a cota grátis); a chave termina na data para a faxina do bom dia
@@ -980,7 +1134,7 @@ async function agenteResponde(room, texto, dev, sender) {
   const conversa = msgs.reverse().map((m) => {
     const quem = m.dev === 'agente' ? 'Agente' : (m.sender || 'Alguém');
     const b = String(m.body || '');
-    const t = b.includes('\t') ? '[tabela]' : b.replace(/\s+/g, ' ').slice(0, 300);
+    const t = b.includes('\t') ? '[tabela]' : m.dev === 'agente' && /^(🎈|📋|🔁|🚚|Achei a resposta)/u.test(b) ? '[lista do Agente]' : b.replace(/\s+/g, ' ').slice(0, 300);   // listas tiradas das planilhas não vão para a IA
     return `${quem}: ${t || (m.media ? '[arquivo ' + (m.media.name || '') + ']' : '')}`;
   }).join('\n');
   // contexto: festas de hoje até daqui a 3 dias, da logística guardada na sala
