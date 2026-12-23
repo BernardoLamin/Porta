@@ -14,6 +14,8 @@ Nenhum segredo fica neste repositório: as credenciais estão só nas variáveis
 
 > **Como a rotina se move sozinha:** o gatilho `leitura-planilhas` chama `/sincroniza` a cada meia hora, das 7h às 20h30. Resposta nova de formulário vira mensagem na sala (controle por resposta, não por número de linhas), a ficha de recreação sai pronta e a previsão de chuva é atualizada. O gatilho `bom-dia-6h` chama `/bomdia`. `rotinas.js` junta contratos e logística e escreve a mensagem de cada tarefa do Trello; a Porta nunca envia nada para mães ou equipe, só deixa pronto.
 
+> **Contrato:** `contrato.js` escreve em cima do PDF oficial da empresa, que fica só no armazenamento privado da sala (rota `/modelo`, conferido por sha256). O fundo, as cláusulas e a assinatura são os do arquivo oficial; não existe contrato desenhado pelo código. Se o modelo mudar, é preciso conferir as zonas de `ZONAS` e o `ESPERADO`.
+
 > **Logística da semana:** colar na conversa o link da planilha nova (com a aba "Logística") troca a planilha ligada.
 
 > Publicar mudanças: `./publicar.sh "mensagem"` — troca a versão em `index.html` e `version.json`; quem estiver com a Porta aberta recebe a atualização sozinho.

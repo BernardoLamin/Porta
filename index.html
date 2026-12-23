@@ -589,6 +589,7 @@ body.gossip h1,body.gossip h2,body.gossip .hsec,body.gossip .hk b{font-family:'P
 import { createRealtimeClient } from './realtime-client.js';
 import * as Docs from './docs.js?v=20261221224352';
 import * as Rot from './rotinas.js?v=20261221224352';
+import * as CT from './contrato.js?v=20261221224352';
 Rot.usa(Docs);
 
 const API = 'https://br-curly-haze-bcx55vqy-porta.compute.c-16.us-east-1.aws.neon.tech/';
@@ -1130,6 +1131,13 @@ const kitPrice = k => { try { const m = JSON.parse(LS.get('porta.kits') || '{}')
 const saveKit = (k, v) => { try { const m = JSON.parse(LS.get('porta.kits') || '{}'); m[k.toLowerCase()] = v; LS.set('porta.kits', JSON.stringify(m)) } catch {} };
 // busca nas mensagens recentes: lista de brinquedos (linhas "Nome - G/M/P"), endereço e "Dom 13/12 15h - 18h"
 const recent = () => [...msgs].sort((a, b) => b.ts - a.ts).filter(m => m.body);
+// preço do serviço adicional: lembra o último usado para cada um
+const adicPrice = a => { try { return JSON.parse(LS.get('porta.adic') || '{}')[a.toLowerCase()] ?? (/^mesa (picnic|desenho)/i.test(a) ? 480 : '') } catch { return '' } };
+const saveAdic = (a, v) => { try { const m = JSON.parse(LS.get('porta.adic') || '{}'); m[a.toLowerCase()] = v; LS.set('porta.adic', JSON.stringify(m)) } catch {} };
+// o PDF oficial da Le Brinquet, guardado na sala: é o fundo de todo contrato
+let modeloP = null;
+const modeloContrato = () => modeloP ??= fetch(API + 'modelo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, key }) })
+  .then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'não consegui abrir o contrato oficial'); return r.arrayBuffer() }).catch(e => { modeloP = null; throw e });
 const lastToys = () => (recent().find(m => (m.body.match(/ - [GMP]\b/g) || []).length >= 3) || {}).body || '';
 /* Endereço e horário da ficha de recreação: vêm da festa DESTA mãe (contrato ou mensagem com o nome dela), nunca do último endereço colado. */
 const ADDR_RE = /^(rua|r\.|av\.?|avenida|estrada|estr\.|praia|travessa|tv\.|alameda|al\.|rodovia|largo|pra[çc]a|condom[ií]nio)\s/i;
@@ -1209,25 +1217,29 @@ function openGen(kind, mid, blank, origem){
       fld('responsavel', 'Responsável', d.responsavel) + fld('qualificacao', 'Qualificação civil', d.qualificacao) +
       fld('cpf', 'CPF', d.cpf) + fld('telefone', 'Telefone', d.telefone) +
       fld('enderecoRes', 'Endereço residencial', d.enderecoRes, { w: 1 }) +
-      fld('aniversariante', 'Aniversariante', d.aniversariante) + fld('data', 'Data da festa', d.data) +
+      fld('aniversariante', 'Aniversariante', d.aniversariante) + fld('tipo', 'Tipo de evento', 'Aniversário') + fld('data', 'Data da festa', d.data) +
       fld('inicio', 'Início', d.inicio) + fld('fim', 'Fim', d.fim) +
       fld('enderecoEvento', 'Endereço da festa', d.enderecoEvento, { w: 1 }) +
       fld('local', 'Local (ex.: salão de festas)', '') + fld('kit', 'Kit', d.kit, { list: 'kitList' }) +
-      fld('valorKit', 'Valor do kit (R$)', kitPrice(d.kit)) + fld('frete', 'Frete (R$)', frete) +
-      fld('monitoria', 'Monitoras', '1') + fld('adicional', 'Serviço adicional', d.adicional || 'N/A') +
+      fld('valorKit', 'Valor do kit (R$)', kitPrice(d.kit)) + fld('monitoria', 'Monitoras', '1') +
+      fld('adicional', 'Serviço adicional', d.adicional || 'N/A') + fld('valorAdic', 'Valor do adicional (R$)', adicPrice(d.adicional || '')) +
+      fld('frete', 'Frete (R$)', frete) + fld('desconto', 'Desconto no kit e adicional (%)', '') +
       fld('entrada', 'Entrada na assinatura (R$)', '') + fld('venc', '2ª parcela até', due) +
-      fld('brinquedos', 'Brinquedos (um por linha)', lastToys(), { area: 1, w: 1, rows: 5 }) +
-      `<div class="sum" id="genSum"></div><datalist id="kitList"><option>Oui (pequeno)</option><option>Merci (médio)</option></datalist>`;
+      fld('brinquedos', 'Brinquedos (um por linha; em branco sai "A definir")', lastToys(), { area: 1, w: 1, rows: 5 }) +
+      `<label class="w ck"><span><input type="checkbox" id="g_permuta"> Permuta / parceria: inclui a cláusula dos cartões da Le Brinquet</span></label>` +
+      `<div class="sum" id="genSum"></div><datalist id="kitList"><option>Oui (pequeno)</option><option>Merci (médio)</option><option>Jolie (grande)</option></datalist>`;
     if (gen.blank || origem) ligaPickContrato();
     const upd = () => {
-      const tot = num(gv('valorKit')) + num(gv('frete'));
-      if (!gv('entrada') || $('g_entrada').dataset.auto) { $('g_entrada').value = tot ? Docs.brl(Math.round(tot / 2)).replace('R$', '') : ''; $('g_entrada').dataset.auto = 1 }
-      const e1 = num(gv('entrada')), e2 = Math.max(0, tot - e1);
-      $('genSum').innerHTML = `Total <b>${Docs.brl(tot)}</b> · entrada ${Docs.brl(e1)} · 2ª parcela ${Docs.brl(e2)} até ${esc(gv('venc') || '—')}`;
+      const tot = CT.total(dadosContrato()), semValor = !/^(n\/?a|n[aã]o|-)?$/i.test(gv('adicional')) && !num(gv('valorAdic'));
+      if (!gv('entrada') || $('g_entrada').dataset.auto) { $('g_entrada').value = tot ? CT.brl(Math.round(tot / 2)).replace('R$', '').trim() : ''; $('g_entrada').dataset.auto = 1 }
+      const e1 = Math.min(num(gv('entrada')), tot), e2 = Math.round((tot - e1) * 100) / 100;
+      $('genSum').innerHTML = `Total <b>${CT.brl(tot)}</b> · ` + (e2 > 0 ? `entrada ${CT.brl(e1)} · 2ª parcela ${CT.brl(e2)} até ${esc(gv('venc') || '—')}` : 'pagamento único na assinatura') + (semValor ? `<br><span style="color:var(--warn)">⚠️ ${esc(gv('adicional'))} está sem valor: não entra no total.</span>` : '');
     };
     $('g_entrada').dataset.auto = 1;
     $('g_entrada').oninput = () => { delete $('g_entrada').dataset.auto; upd() };
-    ['valorKit', 'frete', 'venc'].forEach(k => $('g_' + k).addEventListener('input', upd));
+    ['valorKit', 'valorAdic', 'adicional', 'desconto', 'frete', 'venc'].forEach(k => $('g_' + k).addEventListener('input', upd));
+    $('g_adicional').addEventListener('change', () => { const p = adicPrice(gv('adicional')); if (p && !gv('valorAdic')) { $('g_valorAdic').value = p; upd() } });
+    modeloContrato().catch(() => {});   // já vai buscando o arquivo oficial enquanto a pessoa confere os campos
     $('g_kit').addEventListener('change', () => { const p = kitPrice(gv('kit')); if (p) { $('g_valorKit').value = p; upd() } });
     upd();
     $('genGo').textContent = 'Gerar contrato e enviar';
@@ -1260,15 +1272,20 @@ function openGen(kind, mid, blank, origem){
   }
   open('dlgGen');
 }
+// campos da tela -> dados do contrato oficial
+function dadosContrato(){
+  const iso = t => { const d = Docs.parseDateBR(t); return d ? isoDia(d) : '' }, h = t => { const m = String(t).match(/(\d{1,2})(?:\s*[:hH]\s*(\d{2})?)?/); return m ? m[1].padStart(2, '0') + ':' + (m[2] || '00') : '' };
+  const c = { nome: gv('responsavel'), profissao: gv('qualificacao'), cpf: gv('cpf'), telefone: gv('telefone'), endereco_contratante: gv('enderecoRes'), data: iso(gv('data')), inicio: h(gv('inicio')), termino: h(gv('fim')), endereco_evento: gv('enderecoEvento') + (gv('local') ? ` (${gv('local')})` : ''),
+    tipo_evento: gv('tipo'), kit: gv('kit'), monitoria: gv('monitoria'), adicional: gv('adicional'), brinquedos: gv('brinquedos'), valor_kit: num(gv('valorKit')), valor_adicional: num(gv('valorAdic')), frete: num(gv('frete')), desconto: num(gv('desconto')), permuta: !!$('g_permuta')?.checked, vencimento_saldo: iso(gv('venc')) || gv('venc'), data_contrato: isoDia(new Date()) };
+  const t = CT.total(c), e = num(gv('entrada')); c.dividir = e > 0 && e < t; c.sinal = c.dividir ? e : t; return c;
+}
 async function buildGen(){
   if (gen.kind === 'contract'){
-    const tot = num(gv('valorKit')) + num(gv('frete')), e1 = num(gv('entrada'));
-    const d = { responsavel: gv('responsavel'), qualificacao: gv('qualificacao'), cpf: gv('cpf'), telefone: gv('telefone'), enderecoRes: gv('enderecoRes'), aniversariante: gv('aniversariante'), data: gv('data'), inicio: gv('inicio'), fim: gv('fim'), enderecoEvento: gv('enderecoEvento'), local: gv('local'), kit: gv('kit'), valorKit: num(gv('valorKit')), frete: num(gv('frete')), monitoria: gv('monitoria') || '1', adicional: gv('adicional'), brinquedos: gv('brinquedos'), parcelas: [{ valor: e1 }, { valor: Math.max(0, tot - e1), ate: gv('venc') }] };
-    if (!d.responsavel || !d.data) throw new Error('Falta o nome do responsável ou a data');
-    saveKit(d.kit, gv('valorKit')); if (gv('frete')) LS.set('porta.frete', gv('frete'));
-    d.cfg = await getCfg();
-    if (!d.cfg.banco) throw new Error('não consegui buscar os dados da empresa — confira a internet');
-    const bytes = await Docs.makeContract(d, await pdfLibs());
+    const c = dadosContrato();
+    const falta = [!c.nome && 'o nome do responsável', !c.data && 'a data da festa (dia/mês/ano)', !(c.inicio && c.termino) && 'o horário', !c.endereco_evento && 'o endereço da festa', !(c.valor_kit || c.valor_adicional) && 'o valor do kit ou do adicional'].filter(Boolean);
+    if (falta.length) throw new Error('falta ' + falta.join(', '));
+    saveKit(c.kit, gv('valorKit')); if (gv('frete')) LS.set('porta.frete', gv('frete')); if (c.valor_adicional) saveAdic(c.adicional, gv('valorAdic'));
+    const libs = await pdfLibs(), { bytes } = await CT.gerar(c, { modelo: await modeloContrato(), fonte: n => libs.fetchBytes(`fonts/${n}.ttf`) }, libs), d = { responsavel: c.nome, data: gv('data') };
     return new File([bytes], Docs.contractFileName(d), { type: 'application/pdf' });
   }
   const local = !!$('g_local')?.checked, fmt = document.querySelector('input[name="g_fmt"]:checked')?.value || 'xlsx';

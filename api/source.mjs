@@ -212,6 +212,23 @@ async function ligaPlanilhaColada(room, texto) {
   return fala(`🚚 Logística trocada para “${info.titulo}”: ${novas.length} festa${novas.length > 1 ? 's' : ''}, de ${dm(novas[0])} a ${dm(novas.at(-1))}. ${pend ? `${pend} com pendência: veja no painel do dia.` : 'Nenhuma pendência por enquanto ✓'}`);
 }
 
+// Arquivo oficial do contrato (fundo, cláusulas e dados da empresa): é o PDF da própria Le Brinquet, já guardado nesta sala.
+// Fica só no armazenamento privado, nunca no código público. A conferência por sha256 garante que é exatamente o arquivo testado.
+const MODELOS_CONTRATO = { df22255004bc5ad8d342126e1b094b9c348077fc57d5bdfce1270347c49129a1: 1901452, '79ddff77c898b3fac1da0e6465ff7e06a381694f17d9fa949bf98a826cff7f70': 1891520 };
+async function modeloContrato(room) {
+  const k = 'modelo:' + room, m = await kvLe(k), confere = (b) => { const h = createHash('sha256').update(b).digest('hex'); return MODELOS_CONTRATO[h] ? h : null };
+  if (m?.obj) { const r = await aws.fetch(objUrl(m.obj)); if (r.ok) { const b = Buffer.from(await r.arrayBuffer()); if (confere(b)) return b } }
+  const { rows } = await pool.query("SELECT media FROM messages WHERE room = $1 AND media->>'size' = ANY($2) ORDER BY ts DESC LIMIT 10", [room, Object.values(MODELOS_CONTRATO).map(String)]);
+  for (const { media } of rows) {
+    const r = await aws.fetch(objUrl(media.obj)); if (!r.ok) continue;
+    const b = Buffer.from(await r.arrayBuffer()), sha = confere(b); if (!sha) continue;
+    const obj = `modelos/${room}/contrato-oficial.pdf`, p = await aws.fetch(objUrl(obj), { method: 'PUT', body: b, headers: { 'Content-Type': 'application/pdf' } });
+    if (p.ok) await kvGrava(k, { obj, sha, em: Date.now() });   // cópia própria: continua valendo mesmo se a conversa for apagada
+    return b;
+  }
+  return null;
+}
+
 /* ---------- dados do dia: contratos + logística + equipe + previsão, para o painel e o bom dia ---------- */
 async function dadosDoDia(room) {
   const hoje = hojeBR(), [fest, rec, log, logh, textos, chuva, cfg] = await Promise.all([...['fest:', 'rec:', 'log:', 'logh:', 'textos:', 'chuva:'].map((k) => kvLe(k + room)), gsCfg('logistica', room)]);
@@ -635,6 +652,11 @@ async function handle(req) {
     await sincronizaTudo(room, 10);
     await Promise.race([atualizaChuva(room, 6), new Promise((ok) => setTimeout(ok, 4000))]).catch((e) => console.error('chuva', e?.message || e));
     return json(req, await dadosDoDia(room));
+  }
+  // Arquivo oficial do contrato, usado como fundo de todo contrato gerado
+  if (path === '/modelo') {
+    const pdf = await modeloContrato(room); if (!pdf) return json(req, { error: 'falta o PDF oficial do contrato nesta conversa. Mande aqui o arquivo do modelo' }, 404);
+    return new Response(pdf, { headers: { ...cors(req), 'content-type': 'application/pdf', 'cache-control': 'no-store' } });
   }
   // Textos das mensagens prontas que a Maria trocou (vazio ou igual ao original = volta ao original)
   if (path === '/textos') {
