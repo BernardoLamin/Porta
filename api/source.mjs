@@ -54,8 +54,8 @@ async function tokenDaConta(room) {
   const c = uTok.get(room); if (c && c.exp > Date.now() + 60e3) return c.t;
   const { rows } = await pool.query('SELECT v FROM kv WHERE k = $1', ['gu:' + room]);
   if (!rows[0]) return null;
-  const u = JSON.parse(rows[0].v);
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, refresh_token: decifra(u.rt), grant_type: 'refresh_token' }) });
+  const u = JSON.parse(rows[0].v); let rt; try { rt = decifra(u.rt) } catch { throw new Error('a conexão com a conta Google precisa ser refeita: conecte de novo') }
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, refresh_token: rt, grant_type: 'refresh_token' }) });
   const j = await r.json().catch(() => ({}));
   if (!j.access_token) throw new Error(j.error === 'invalid_grant' ? 'a conexão com a conta Google expirou ou foi removida: conecte de novo' : 'o Google não renovou o acesso (' + (j.error || r.status) + ')');
   uTok.set(room, { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
@@ -217,7 +217,7 @@ async function dadosDoDia(room) {
   const hoje = hojeBR(), [fest, rec, log, logh, textos, chuva, cfg] = await Promise.all([...['fest:', 'rec:', 'log:', 'logh:', 'textos:', 'chuva:'].map((k) => kvLe(k + room)), gsCfg('logistica', room)]);
   const L = log?.festas ? log : { festas: [] }, dAtual = new Set(L.festas.map((f) => f.data)), velhas = (logh?.festas || []).filter((f) => !dAtual.has(f.data));
   const linhas = [...conferirLogistica({ ...L, festas: velhas }), ...conferirLogistica(L)].flatMap((d) => d.linhas), de = Rot.soma(hoje, -10), ate = Rot.soma(hoje, 30), dentro = (f) => f.data >= de && f.data <= ate;
-  const festas = Rot.juntaFestas((fest?.festas || []).filter(dentro), linhas.filter(dentro), hoje).filter((f) => f.log || f.data >= hoje);
+  const festas = Rot.juntaFestas((fest?.festas || []).filter(dentro), linhas.filter(dentro), hoje);
   const { rows } = await pool.query("SELECT body FROM messages WHERE room = $1 AND body ILIKE '%equipe le%brinquet%' ORDER BY ts ASC LIMIT 400", [room]), equipe = new Map();
   for (const r of rows) for (const p of Rot.leEquipe(r.body)) equipe.set(Docs.nameTokens(p.nome).join(' '), p);   // a mais nova vale; nada é copiado para outro lugar
   const logAte = L.festas.map((f) => f.data).sort().at(-1) || '';
@@ -1034,7 +1034,8 @@ async function bomDia(sala, { enviar, forcar }) {
       if (data >= hojeISO && !Rot.jaGerado(arquivos, { tipo: 'contrato', nome: d.responsavel, data, ts: Number(m.ts) })) pend.set('c' + primeiro(d.responsavel) + data, `contrato de ${d.responsavel} (festa ${dm(data)})`);
     } else {
       const nome = (f.pairs.find(([q]) => /seu nome/i.test(q)) || [])[1] || '';
-      if (Number(m.ts) > Date.now() - 30 * 864e5 && !Rot.jaGerado(arquivos, { tipo: 'recreacao', nome, ts: Number(m.ts) })) pend.set('r' + primeiro(nome), `ficha de recreação de ${nome || 'sem nome'}`);
+      const fd = Rot.festaDaMae(nome, dados.festas, hojeISO); if (fd && fd.data < hojeISO) continue;   // a festa já passou: não cobra mais
+      if (Number(m.ts) > Date.now() - (fd ? 30 : 10) * 864e5 && !Rot.jaGerado(arquivos, { tipo: 'recreacao', nome, ts: Number(m.ts) })) pend.set('r' + primeiro(nome), `ficha de recreação de ${nome || 'sem nome'}`);
     }
   }
   const amanhaISO = Rot.soma(hojeISO, 1);

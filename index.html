@@ -1759,6 +1759,7 @@ function pendDocs(){
   for (const x of msgs){
     const f = formOf(x); if (!f || x.ts < Date.now() - 30 * 864e5) continue;
     const q = quemForm(x, f), k = q.tipo + nrm(q.nome) + (q.data || ''); if (vistos.has(k) || (q.data && q.data < hoje)) continue; vistos.add(k); total++;   // a mesma resposta repetida conta uma vez
+    const fd = q.tipo === 'recreacao' && DIASRV?.festas ? Rot.festaDaMae(q.nome, DIASRV.festas, hoje) : null; if (fd && fd.data < hoje) { total--; continue }   // a festa já passou
     if (!Rot.jaGerado(files, q)) out.push(`${q.tipo === 'recreacao' ? 'Ficha de recreação' : 'Contrato'} · ${q.nome || 'sem nome'}${q.data ? ' (' + dd(q.data) + ')' : ''}`);
   }
   return { pend: out, total };

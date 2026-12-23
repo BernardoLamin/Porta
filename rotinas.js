@@ -139,6 +139,13 @@ export function juntaFestas(contratos, linhas, hoje) {   // linhas = festas da l
   return out;
 }
 
+// a festa de uma mãe pelo nome: a próxima, ou a última que passou (a ficha de recreação não traz a data da festa)
+export function festaDaMae(nome, festas, hoje) {
+  const q = Docs.nameTokens(nome); if (!q.length) return null;
+  const xs = festas.filter((f) => { const t = new Set(Docs.nameTokens(f.mae)); return t.has(q[0]) && (q.length < 2 || q.slice(1).some((x) => t.has(x))) });
+  return xs.find((f) => f.data >= hoje) || xs.at(-1) || null;
+}
+
 /* ---------------- equipe: quem está em cada festa ---------------- */
 export function pessoasDe(txt) {
   return String(txt || '').replace(/\bn\s*\/\s*a\b/gi, '').replace(/\ba definir[^+,;]*/gi, '').split(/,|\/|;|\+|\s+e\s+/).map((x) => limpa(x.replace(/\(.*?\)/g, '')).replace(/\s*-\s*$/, '')).filter((x) => x && x.length > 1 && !/^—$|vaga|treinamento|novata|^apoio$|definir/i.test(x));
